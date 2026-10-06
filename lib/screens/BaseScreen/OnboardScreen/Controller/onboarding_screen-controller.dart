@@ -54,11 +54,7 @@ class OnboardingScreenController extends GetxController {
 
   void onSkip() => _goToRoleSelect();
 
-  void _goToRoleSelect() {
-    // TODO: Role Select / Signup screen not built yet.
-    // Get.offAllNamed(AppRoutes.roleSelectScreen);
-    Get.offAllNamed(AppRoutes.signInScreen);
-  }
+  void _goToRoleSelect() => Get.offAllNamed(AppRoutes.roleSelectScreen);
 
   @override
   void onClose() {

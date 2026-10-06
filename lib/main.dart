@@ -1,6 +1,8 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_quill/flutter_quill.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:imusa04_landlord_app/routes/app_routes/app_routes.dart';
@@ -39,11 +41,27 @@ class MainApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           themeMode: ThemeMode.light,
           navigatorKey: AppLoader.navigatorKey,
-          theme: ThemeData(scaffoldBackgroundColor: Colors.white),
+          localizationsDelegates: const [
+            FlutterQuillLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [
+            Locale('en', 'US'),
+          ],
+          theme: ThemeData(
+            scaffoldBackgroundColor: Colors.white,
+            dialogTheme: const DialogThemeData(backgroundColor: Colors.white),
+            datePickerTheme: const DatePickerThemeData(
+              backgroundColor: Colors.white,
+              surfaceTintColor: Colors.transparent,
+            ),
+          ),
           defaultTransition: Transition.fadeIn,
           transitionDuration: const Duration(milliseconds: 200),
           getPages: appRouteFile,
-          initialRoute: AppRoutes.signInScreen,
+          initialRoute: AppRoutes.navBar,
         );
       },
     );
