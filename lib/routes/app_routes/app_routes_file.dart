@@ -244,32 +244,16 @@ List<GetPage> appRouteFile = <GetPage>[
   // app_routes_file.dart
   GetPage(name: AppRoutes.safetyAlarmsScreen, page: () => const SafetyAlarmsScreen()),
   GetPage(name: AppRoutes.appliancesScreen, page: () => const AppliancesScreen()),
-  GetPage(
-    name: AppRoutes.inspectionsScreen,
-    page: () => const InspectionsScreen(),
-    binding: BindingsBuilder(() => Get.lazyPut(() => InspectionsController(), fenix: true)),
-  ),
+  GetPage(name: AppRoutes.inspectionsScreen, page: () => const InspectionsScreen(), binding: BindingsBuilder(() => Get.lazyPut(() => InspectionsController(), fenix: true)),),
   GetPage(name: AppRoutes.conductInspectionScreen, page: () => const ConductInspectionScreen()),
   GetPage(name: AppRoutes.inspectionReportScreen, page: () => const InspectionReportScreen()),
-  GetPage(
-    name: AppRoutes.houseRulesScreen,
-    page: () => const HouseRulesScreen(),
-    binding: BindingsBuilder(() => Get.lazyPut(() => HouseRulesController(), fenix: true)),
-  ),
+  GetPage(name: AppRoutes.houseRulesScreen, page: () => const HouseRulesScreen(), binding: BindingsBuilder(() => Get.lazyPut(() => HouseRulesController(), fenix: true)),),
   GetPage(name: AppRoutes.editHouseRulesScreen, page: () => const EditHouseRulesScreen()),
-  GetPage(
-    name: AppRoutes.inventoryScreen,
-    page: () => const InventoryScreen(),
-    binding: BindingsBuilder(() => Get.lazyPut(() => InventoryController(), fenix: true)),
-  ),
+  GetPage(name: AppRoutes.inventoryScreen, page: () => const InventoryScreen(), binding: BindingsBuilder(() => Get.lazyPut(() => InventoryController(), fenix: true)),),
   GetPage(name: AppRoutes.roomItemsScreen, page: () => const RoomItemsScreen()),
   // app_routes_file.dar
   GetPage(name: AppRoutes.unitDetailScreen, page: () => const UnitDetailScreen()),
-  GetPage(
-    name: AppRoutes.addUnitScreen,
-    page: () => const AddUnitScreen(),
-    binding: BindingsBuilder(() => Get.put(UnitDetailController())),
-  ),
+  GetPage(name: AppRoutes.addUnitScreen, page: () => const AddUnitScreen(), binding: BindingsBuilder(() => Get.put(UnitDetailController())),),
   GetPage(name: AppRoutes.keysAccessScreen, page: () => const KeysAccessScreen()),
   GetPage(name: AppRoutes.addKeySetScreen, page: () => const KeySetFormScreen()),
   GetPage(name: AppRoutes.editKeySetScreen, page: () => const KeySetFormScreen()),
