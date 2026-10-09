@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:imusa04_landlord_app/screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/HomeScreen/home_screen.dart';
-import 'package:imusa04_landlord_app/screens/UserScreen/TenantAllScreen/telentMaintenanceTapScreen/maintenanceTapScreen/maintenanceTapScreen.dart';
 import '../../../../constant/const_icons.dart';
 import '../../../../utils/app_role.dart';
 import '../../../../utils/log_print.dart';
 import '../../../UserScreen/LandlordAllScreen/PropertiesAllScreen/Properties/properties_list_screen.dart';
+import '../../../UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantMainHomeScreen/tenantMainHomeScreen.dart';
+import '../../../UserScreen/TenantAllScreen/tenantMaintenanceTapScreen/maintenanceTapScreen/maintenanceTapScreen.dart';
 import '../../MessagesScreen/MessagesListScreen/messages_screen.dart';
 import '../../ProfileAllScreen/profile_screen.dart';
 import '../widgets/coming_soon_placeholder.dart';
@@ -53,7 +54,7 @@ class NavbarController extends GetxController {
           ConstIcons.profileTabIcon,
         ];
         pages = const [
-          ComingSoonPlaceholder(label: 'Home'),
+          TenantMainHomeScreen(),
           MaintenanceTapScreen(),
           MessagesListScreen(),
           ProfileScreen(),

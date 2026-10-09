@@ -143,6 +143,13 @@ class ConstString {
   static const medium = 'Medium';
   static const high = 'High';
   static const highPriority = 'High priority';
+  static const issueTypePlumber = 'Plumber — Plumbing & Heating';
+  static const issueTypeHeating = 'Heating engineer — Heating & Gas';
+  static const issueTypeElectrician = 'Electrician — Electrical';
+  static const issueTypeHandyman = 'Handyman — General Maintenance';
+  static const issueTypeRoofer = 'Roofer — Roofing';
+  static const issueTypeCarpenter = 'Carpenter — Carpentry';
+  static const issueTypeDecorator = 'Decorator — Painting & Decorating';
   static const maintenanceIssue = 'Maintenance issue';
   static const finances = 'Finances';
   static const thisMonth = 'THIS MONTH';
@@ -525,5 +532,21 @@ class ConstString {
   static const reviewsLabel = 'Reviews';
   static const verifiedReviews = 'VERIFIED REVIEWS';
   static const averageLabel = 'Average';
+  static const goodEvening = 'Good evening,';
+  static const activeTenancyUpper = 'ACTIVE TENANCY';
+  static const viewHomeDetails = 'View home details';
+  static const nextRentDue = 'Next rent due';
+  static const paymentDue = 'Payment due';
+  static const payRent = 'Pay Rent';
+  static const pendingCharges = 'Pending charges';
+  static const pay = 'Pay';
+  static const quickActions = 'Quick actions';
+  static const reportIssue = 'Report issue';
+  static const messageLandlord = 'Message landlord';
+  static const buildingAnnouncementUpper = 'BUILDING ANNOUNCEMENT';
+  static const rentBalanceUpper = 'RENT BALANCE';
+  static const oneBillOutstanding = '1 Bill Outstanding';
+  static const nextPaymentDuePrefix = 'Next payment due';
+  static const payNowWithAmount = 'Pay £2,450 now';
   static const logOut = 'Log out';
 }

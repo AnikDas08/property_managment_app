@@ -76,7 +76,15 @@ class AppRoutes {
   static const inviteContractorScreen = '/inviteContractorScreen';
   static const contractorDetailScreen = '/contractorDetailScreen';
   static const contractorReviewsScreen = '/contractorReviewsScreen';
+
+
+  ////==================================== tenant =================
   static const tenantMaintenanceTapScreen = '/tenantMaintenanceTapScreen';
   static const tenantMaintenanceIssueScreen = '/tenantMaintenanceIssueScreen';
   static const tenantViewAllContractorAssignScreen = '/tenantViewAllContractorAssignScreen';
+  static const tenantMainHomeScreen = '/tenantMainHomeScreen';
+  static const tenantViewHomeDetailsScreen = '/tenantViewHomeDetailsScreen';
+  static const tenantReportIssueScreen = '/tenantReportIssueScreen';
+  static const tenantPaymentsScreen = '/tenantPaymentsScreen';
+  static const tenantAnnouncementsScreen = '/tenantAnnouncementsScreen';
 }

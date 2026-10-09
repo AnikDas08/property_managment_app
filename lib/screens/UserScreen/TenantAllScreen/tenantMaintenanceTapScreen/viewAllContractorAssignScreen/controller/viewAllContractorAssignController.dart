@@ -4,7 +4,8 @@ import 'package:imusa04_landlord_app/constant/const_color.dart';
 import 'package:imusa04_landlord_app/screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/Maintenance/model/contractor_model.dart';
 import 'package:imusa04_landlord_app/screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/Maintenance/model/maintenance_issue_model.dart';
 import 'package:imusa04_landlord_app/screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/Maintenance/model/maintenance_property_model.dart';
-import 'package:imusa04_landlord_app/screens/UserScreen/TenantAllScreen/telentMaintenanceTapScreen/maintenanceIssue/controller/maintenanceIssueContrller.dart';
+
+import '../../maintenanceIssue/controller/maintenanceIssueContrller.dart';
 
 class ViewAllContractorAssignController extends GetxController {
   final TextEditingController searchTextController = TextEditingController();
