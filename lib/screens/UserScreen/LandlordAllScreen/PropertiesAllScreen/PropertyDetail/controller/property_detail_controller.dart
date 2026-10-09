@@ -316,7 +316,7 @@ class PropertyDetailController extends GetxController {
 
   void openDocuments() {
     tenantDocumentsRx.value = List.of(selectedTenant.value?.documents ?? []);
-    Get.toNamed(AppRoutes.tenantDocumentsScreen);
+    Get.toNamed(AppRoutes.landlordTenantDocumentsScreen);
   }
 
   void showUploadDocumentPicker() {

@@ -54,7 +54,7 @@ class AppRoutes {
   static const tenantEditKeysScreen = '/tenantEditKeysScreen';
   static const tenantNotesScreen = '/tenantNotesScreen';
   static const tenantAddNoteScreen = '/tenantAddNoteScreen';
-  static const tenantDocumentsScreen = '/tenantDocumentsScreen';
+  static const landlordTenantDocumentsScreen = '/landlordTenantDocumentsScreen';
   static const inviteTenantStep1Screen = '/inviteTenantStep1Screen';
   static const inviteTenantStep2Screen = '/inviteTenantStep2Screen';
   static const inviteTenantStep3Screen = '/inviteTenantStep3Screen';
@@ -83,8 +83,22 @@ class AppRoutes {
   static const tenantMaintenanceIssueScreen = '/tenantMaintenanceIssueScreen';
   static const tenantViewAllContractorAssignScreen = '/tenantViewAllContractorAssignScreen';
   static const tenantMainHomeScreen = '/tenantMainHomeScreen';
-  static const tenantViewHomeDetailsScreen = '/tenantViewHomeDetailsScreen';
+
+
+  static const tenantActiveTenancyScreen = '/tenantActiveTenancyScreen';
   static const tenantReportIssueScreen = '/tenantReportIssueScreen';
   static const tenantPaymentsScreen = '/tenantPaymentsScreen';
   static const tenantAnnouncementsScreen = '/tenantAnnouncementsScreen';
+  static const tenantAnnouncementDetailsScreen = '/tenantAnnouncementDetailsScreen';
+  static const tenantGalleryScreen = '/tenantGalleryScreen';
+  static const tenantHouseRulesScreen = '/tenantHouseRulesScreen';
+  static const tenantServicesMetersScreen = '/tenantServicesMetersScreen';
+  static const tenantServicesMetersDetailsScreen = '/tenantServicesMetersDetailsScreen';
+  static const tenantDocumentsScreen = '/tenantDocumentsScreen';
+
+  ////==================================== contractor =================
+  static const contractorJobTapScreen = '/contractorJobTapScreen';
+  static const contractorJobDetailsScreen = '/contractorJobDetailsScreen';
+  static const contractorScheduleVisitScreen = '/contractorScheduleVisitScreen';
+  static const contractorInvoiceSubmissionScreen = '/contractorInvoiceSubmissionScreen';
 }

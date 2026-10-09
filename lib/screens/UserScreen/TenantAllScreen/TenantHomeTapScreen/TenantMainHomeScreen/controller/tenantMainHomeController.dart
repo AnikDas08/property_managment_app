@@ -20,6 +20,7 @@ class TenantMainHomeController extends GetxController {
       'Annual Boiler Service Next Week — Heating Co. will access units on Mon 28 Jul, 9–11am. Please ensure someo...'.obs;
 
   void onNotificationTap() {
+    Get.toNamed(AppRoutes.notificationScreen);
     // Empty for now as requested
   }
 
@@ -28,7 +29,7 @@ class TenantMainHomeController extends GetxController {
   }
 
   void onViewHomeDetails() {
-    Get.toNamed(AppRoutes.tenantViewHomeDetailsScreen);
+    Get.toNamed(AppRoutes.tenantActiveTenancyScreen);
   }
 
   void onPayRent() {
