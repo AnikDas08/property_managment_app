@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:imusa04_landlord_app/screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/HomeScreen/home_screen.dart';
+import 'package:imusa04_landlord_app/screens/UserScreen/TenantAllScreen/telentMaintenanceTapScreen/maintenanceTapScreen/maintenanceTapScreen.dart';
 import '../../../../constant/const_icons.dart';
 import '../../../../utils/app_role.dart';
 import '../../../../utils/log_print.dart';
@@ -44,7 +45,7 @@ class NavbarController extends GetxController {
         break;
 
       case AppUserType.tenant:
-        labels = const ['Home', 'Issues', 'Messages', 'Profile'];
+        labels = const ['Home', 'Maintenance', 'Messages', 'Profile'];
         icons = const [
           ConstIcons.homeTabIcon,
           ConstIcons.issuesTabIcon,
@@ -53,7 +54,7 @@ class NavbarController extends GetxController {
         ];
         pages = const [
           ComingSoonPlaceholder(label: 'Home'),
-          ComingSoonPlaceholder(label: 'Issues'),
+          MaintenanceTapScreen(),
           MessagesListScreen(),
           ProfileScreen(),
         ];

@@ -35,7 +35,7 @@ class FinanceScreen extends GetView<FinanceController> {
             SizedBox(height: 16.h),
             CustomElevatedButton(
               onPressed: controller.openRecordPaymentStep1,
-              icon: Icon(Icons.check_circle_outline_rounded, color: Colors.white, size: 18.sp),
+              // icon: Icon(Icons.check_circle_outline_rounded, color: Colors.white, size: 18.sp),
               child: CustomText(title: ConstString.recordRentReceived, textColor: Colors.white, textSize: 14.sp, fontWeight: FontWeight.w600),
             ),
             SizedBox(height: 10.h),

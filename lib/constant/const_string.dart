@@ -114,6 +114,7 @@ class ConstString {
   static const tenantReports = 'Tenant reports';
   static const myLogs = 'My logs';
   static const assign = 'Assign';
+  static const assigned = 'Assigned';
   static const suggested = 'Suggested';
   static const tenantPays = 'Tenant pays';
   static const progress = 'Progress';
@@ -141,6 +142,7 @@ class ConstString {
   static const low = 'Low';
   static const medium = 'Medium';
   static const high = 'High';
+  static const highPriority = 'High priority';
   static const maintenanceIssue = 'Maintenance issue';
   static const finances = 'Finances';
   static const thisMonth = 'THIS MONTH';
@@ -497,6 +499,7 @@ class ConstString {
   static const sqFtSuffix = 'sq ft';
   static const payments = 'Payments';
   static const contractors = 'Contractors';
+  static const constructors = 'Constructors';
   static const helpAndFaq = 'Help & FAQ';
   static const dueSoon = 'Due Soon';
   static const certificateLabel = 'Certificate';

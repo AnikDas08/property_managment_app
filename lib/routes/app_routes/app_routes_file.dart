@@ -3,6 +3,12 @@ import 'package:get/get_instance/src/bindings_interface.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:get/get_navigation/src/routes/get_route.dart';
 import 'package:imusa04_landlord_app/screens/BaseScreen/NavBar/nav_bar.dart';
+import '../../screens/UserScreen/TenantAllScreen/telentMaintenanceTapScreen/maintenanceIssue/controller/maintenanceIssueContrller.dart';
+import '../../screens/UserScreen/TenantAllScreen/telentMaintenanceTapScreen/maintenanceIssue/maintenanceIssueScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/telentMaintenanceTapScreen/maintenanceTapScreen/controller/mantenanceTapController.dart';
+import '../../screens/UserScreen/TenantAllScreen/telentMaintenanceTapScreen/maintenanceTapScreen/maintenanceTapScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/telentMaintenanceTapScreen/viewAllContractorAssignScreen/controller/viewAllContractorAssignController.dart';
+import '../../screens/UserScreen/TenantAllScreen/telentMaintenanceTapScreen/viewAllContractorAssignScreen/viewAllContractorAssignScreen.dart';
 import '../../screens/BaseScreen/AuthScreen/CreateNewPasswordScreen/create_new_password_screen.dart';
 import '../../screens/BaseScreen/AuthScreen/ForgotPasswordScreen/forgot_password_screen.dart';
 import '../../screens/BaseScreen/AuthScreen/OtpVerificationScreen/otp_verification_screen.dart';
@@ -278,4 +284,19 @@ List<GetPage> appRouteFile = <GetPage>[
   GetPage(name: AppRoutes.inviteContractorScreen, page: () => const InviteContractorScreen()),
   GetPage(name: AppRoutes.contractorDetailScreen, page: () => const ContractorDetailScreen()),
   GetPage(name: AppRoutes.contractorReviewsScreen, page: () => const ContractorReviewsScreen()),
+  GetPage(
+    name: AppRoutes.tenantMaintenanceTapScreen,
+    page: () => const MaintenanceTapScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => MantenanceTapController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantMaintenanceIssueScreen,
+    page: () => const MaintenanceIssueScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => MaintenanceIssueContrller(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantViewAllContractorAssignScreen,
+    page: () => const ViewAllContractorAssignScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => ViewAllContractorAssignController(), fenix: true)),
+  ),
 ];
