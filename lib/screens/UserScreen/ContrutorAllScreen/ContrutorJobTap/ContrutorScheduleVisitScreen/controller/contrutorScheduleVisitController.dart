@@ -68,11 +68,24 @@ class ContrutorScheduleVisitController extends GetxController {
   }
 
   void onConfirmVisit() {
+    if (dateController.text.trim().isEmpty) {
+      AppSnackBar.error('Please select a visit date');
+      return;
+    }
+    if (timeController.text.trim().isEmpty) {
+      AppSnackBar.error('Please select a visit time');
+      return;
+    }
+    if (messageController.text.trim().isEmpty) {
+      AppSnackBar.error('Please enter a message for tenant');
+      return;
+    }
+
     final updatedJob = job.value.copyWith(
       status: ContractorJobStatus.scheduled,
-      visitDate: dateController.text,
-      visitTime: timeController.text,
-      visitMessage: messageController.text,
+      visitDate: dateController.text.trim(),
+      visitTime: timeController.text.trim(),
+      visitMessage: messageController.text.trim(),
     );
 
     if (Get.isRegistered<ContrutorJobDetailsController>()) {
@@ -84,8 +97,8 @@ class ContrutorScheduleVisitController extends GetxController {
       Get.find<ContrutorJobTapController>().updateJob(updatedJob);
     }
 
-    AppSnackBar.success('Visit scheduled successfully');
     Get.back();
+    AppSnackBar.success('Visit scheduled successfully');
   }
 
   @override

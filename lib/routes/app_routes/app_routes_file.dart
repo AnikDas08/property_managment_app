@@ -25,6 +25,8 @@ import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewH
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantServicesAndMeters/TenantServicesMetersScreen/controller/TenantServicesMetersController.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantDocuments/controller/tenantDocumentsContrller.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantDocuments/tenantDocumentsScreen.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContrutorHomeTapScreen/ContractorHomeTap/controller/contractorHomeTapController.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContrutorHomeTapScreen/ContractorHomeTap/contractorHomeTapScreen.dart';
 import '../../screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobTapScreen/controller/contrutorJobTapController.dart';
 import '../../screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobTapScreen/contrutorJobTapScreen.dart';
 import '../../screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobDetailsScreen/controller/contrutorJobDetailsController.dart';
@@ -400,6 +402,11 @@ List<GetPage> appRouteFile = <GetPage>[
   ),
 
   //============================================== Contractor ================================
+  GetPage(
+    name: AppRoutes.contractorHomeTapScreen,
+    page: () => const ContractorHomeTapScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => ContractorHomeTapController(), fenix: true)),
+  ),
   GetPage(
     name: AppRoutes.contractorJobTapScreen,
     page: () => const ContrutorJobTapScreen(),

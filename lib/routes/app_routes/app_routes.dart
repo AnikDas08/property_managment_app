@@ -97,8 +97,10 @@ class AppRoutes {
   static const tenantDocumentsScreen = '/tenantDocumentsScreen';
 
   ////==================================== contractor =================
+  static const contractorHomeTapScreen = '/contractorHomeTapScreen';
   static const contractorJobTapScreen = '/contractorJobTapScreen';
   static const contractorJobDetailsScreen = '/contractorJobDetailsScreen';
   static const contractorScheduleVisitScreen = '/contractorScheduleVisitScreen';
   static const contractorInvoiceSubmissionScreen = '/contractorInvoiceSubmissionScreen';
 }
+

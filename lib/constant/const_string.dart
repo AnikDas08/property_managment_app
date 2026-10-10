@@ -623,5 +623,13 @@ class ConstString {
   static const gasOrSafetyCertHint = 'Gas or safety certificate (optional)';
   static const submitForApproval = 'Submit for approval';
   static const jobCompleted = 'Job completed';
+  static const nextScheduleUpper = 'NEXT SCHEDULE';
+  static const viewDetails = 'View Details';
+  static const pendingReview = 'Pending review';
+  static const needsAction = 'Needs action';
+  static const scheduledJobs = 'Scheduled jobs';
+  static const activeNow = 'Active now';
+  static const thisMonthLabel = 'This month';
+  static const upcomingJobs = 'Upcoming Jobs';
   static const logOut = 'Log out';
 }

@@ -102,8 +102,8 @@ class TenantReportIssueController extends GetxController {
       return;
     }
 
-    AppSnackBar.success('Maintenance issue submitted successfully');
     Get.back();
+    AppSnackBar.success('Maintenance issue submitted successfully');
   }
 
   @override

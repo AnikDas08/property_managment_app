@@ -54,13 +54,17 @@ class ContrutorInvoiceSubmissionController extends GetxController {
       AppSnackBar.error('Please enter invoice amount');
       return;
     }
+    if (notesController.text.trim().isEmpty) {
+      AppSnackBar.error('Please enter notes or breakdown');
+      return;
+    }
 
     final double amount = double.tryParse(amountController.text.trim()) ?? 150.00;
 
     final updatedJob = job.value.copyWith(
       status: ContractorJobStatus.completed,
       invoiceAmount: amount,
-      invoiceNotes: notesController.text,
+      invoiceNotes: notesController.text.trim(),
     );
 
     if (Get.isRegistered<ContrutorJobDetailsController>()) {
@@ -72,8 +76,8 @@ class ContrutorInvoiceSubmissionController extends GetxController {
       Get.find<ContrutorJobTapController>().updateJob(updatedJob);
     }
 
-    AppSnackBar.success('Invoice submitted for approval');
     Get.back();
+    AppSnackBar.success('Invoice submitted for approval');
   }
 
   @override
