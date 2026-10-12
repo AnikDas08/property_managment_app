@@ -11,6 +11,8 @@ import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
 import 'package:imusa04_landlord_app/widget/AppLoader/app_loader.dart';
 import 'initializer.dart';
 
+
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // await LocationService.instance.init();
