@@ -21,197 +21,72 @@ class ProfileScreenController extends GetxController {
   String get userSubtitle {
     switch (selectedUserRole) {
       case AppUserType.landlord:
-        return "Edit profile";
+        return "Landlord";
       case AppUserType.tenant:
-        return "sarah.j@email.com";
+        return "Tenant · Flat 2A";
       case AppUserType.contractor:
-        return "Plumber Pro Ltd";
+        return "Plumber · Plumber Pro Ltd";
     }
   }
 
-  String? get userBadge => selectedUserRole == AppUserType.tenant ? "Flat 2A" : null;
+  // TODO: replace with the real avatar URL once the user model exists.
+  String? get avatarUrl => null;
 
-  void onUserCardTap() => _comingSoon("Edit Profile");
+  // ─── Sections: role-specific block + shared support/legal block ───
+  List<ProfileSectionModel> get sections => [
+    ProfileSectionModel(items: _roleItems),
+    ProfileSectionModel(items: _supportItems),
+  ];
 
-  // ─── Sections (role-based) ───
-  List<ProfileSectionModel> get sections {
+  List<ProfileMenuItemModel> get _roleItems {
     switch (selectedUserRole) {
       case AppUserType.landlord:
-        return _landlordSections;
+        return [
+          _item(Icons.person_outline_rounded, "Personal information",route: AppRoutes.personalInformationScreen),
+          _item(Icons.notifications_none_rounded, "Notification Settings"),
+          _item(Icons.vpn_key_outlined, "Change Password", route: AppRoutes.changePasswordScreen),
+          _item(Icons.credit_card_outlined, "Transaction History"),
+          _item(Icons.diamond_outlined, "Subscription"),
+        ];
       case AppUserType.tenant:
-        return _tenantSections;
+        return [
+          _item(Icons.person_outline_rounded, "Personal Information",route: AppRoutes.personalInformationScreen),
+          _item(Icons.home_outlined, "My Tenancy"),
+          _item(Icons.credit_card_outlined, "Transaction History"),
+          _item(Icons.notifications_none_rounded, "Notification Settings"),
+          _item(Icons.vpn_key_outlined, "Change Password", route: AppRoutes.changePasswordScreen),
+        ];
       case AppUserType.contractor:
-        return _contractorSections;
+        return [
+          _item(Icons.person_outline_rounded, "Personal Information",route: AppRoutes.personalInformationScreen),
+          _item(Icons.apartment_outlined, "Assigned Properties"),
+          _item(Icons.shield_outlined, "Certifications"),
+          _item(Icons.credit_card_outlined, "Earnings & Payouts"),
+          _item(Icons.star_border_rounded, "Reviews & Ratings"),
+          _item(Icons.notifications_none_rounded, "Notification Settings"),
+          _item(Icons.vpn_key_outlined, "Change Password", route: AppRoutes.changePasswordScreen),
+        ];
     }
   }
 
-  List<ProfileSectionModel> get _landlordSections => [
-    ProfileSectionModel(items: [
-      ProfileMenuItemModel(
-          icon: Icons.notifications_none_rounded,
-          title: "Notification Settings",
-          onTap: () => _comingSoon("Notification Settings")),
-      ProfileMenuItemModel(
-          icon: Icons.tune_rounded, title: "Preferences", onTap: () => _comingSoon("Preferences")),
-      ProfileMenuItemModel(
-          icon: Icons.credit_card_outlined,
-          title: "Payment Methods",
-          onTap: () => _comingSoon("Payment Methods")),
-      ProfileMenuItemModel(
-          icon: Icons.vpn_key_outlined,
-          title: "Change Password",
-          onTap: () => _comingSoon("Change Password")),
-      ProfileMenuItemModel(
-          icon: Icons.receipt_long_outlined,
-          title: "Transaction History",
-          onTap: () => _comingSoon("Transaction History")),
-      ProfileMenuItemModel(
-          icon: Icons.diamond_outlined, title: "Subscription", onTap: () => _comingSoon("Subscription")),
-    ]),
-    ProfileSectionModel(header: "SUPPORT & LEGAL", items: [
-      ProfileMenuItemModel(
-          icon: Icons.help_outline_rounded,
-          title: "Help & Support",
-          onTap: () => _comingSoon("Help & Support")),
-      ProfileMenuItemModel(icon: Icons.info_outline_rounded, title: "About", onTap: () => _comingSoon("About")),
-      ProfileMenuItemModel(
-          icon: Icons.shield_outlined, title: "Privacy Policy", onTap: () => _comingSoon("Privacy Policy")),
-      ProfileMenuItemModel(
-          icon: Icons.description_outlined,
-          title: "Terms & Conditions",
-          onTap: () => _comingSoon("Terms & Conditions")),
-    ]),
+  List<ProfileMenuItemModel> get _supportItems => [
+    _item(Icons.help_outline_rounded, "Help & Support", route: AppRoutes.helpSupportScreen),
+    _item(Icons.info_outline_rounded, selectedUserRole == AppUserType.landlord ? "About" : "About Landlord HQ", route: AppRoutes.aboutScreen),
+    _item(Icons.shield_outlined, "Privacy Policy", route: AppRoutes.privacyPolicyScreen),
+    _item(Icons.description_outlined, "Terms & Conditions", route: AppRoutes.termsConditionsScreen),
   ];
 
-  List<ProfileSectionModel> get _tenantSections => [
-    ProfileSectionModel(
-      header: "Your tenancy",
-      subtitle: "Flat, documents and end-of-lease tasks.",
-      items: [
-        ProfileMenuItemModel(
-            icon: Icons.home_outlined,
-            title: "Active tenancy",
-            subtitle: "12 Park Lane · Flat 2A",
-            onTap: () => _comingSoon("Active tenancy")),
-        ProfileMenuItemModel(
-            icon: Icons.call_outlined,
-            title: "Contact information",
-            subtitle: "+44 7700 900456",
-            onTap: () => _comingSoon("Contact information")),
-        ProfileMenuItemModel(
-            icon: Icons.assignment_outlined,
-            title: "Tenant referencing",
-            subtitle: "0/7 complete",
-            onTap: () => _comingSoon("Tenant referencing")),
-        ProfileMenuItemModel(
-            icon: Icons.folder_outlined,
-            title: "Documents",
-            subtitle: "4 files",
-            onTap: () => _comingSoon("Documents")),
-        ProfileMenuItemModel(
-            icon: Icons.exit_to_app_outlined,
-            title: "Check-out",
-            subtitle: "Deposit £2,450",
-            onTap: () => _comingSoon("Check-out")),
-      ],
-    ),
-    ProfileSectionModel(
-      header: "Maintenance & landlord",
-      subtitle: "Report issues and message your landlord.",
-      items: [
-        ProfileMenuItemModel(
-            icon: Icons.handyman_outlined,
-            title: "Maintenance requests",
-            subtitle: "2 open",
-            onTap: () => _comingSoon("Maintenance requests")),
-        ProfileMenuItemModel(
-            icon: Icons.chat_bubble_outline_rounded,
-            title: "Your landlord",
-            subtitle: "John Smith",
-            onTap: () => _comingSoon("Your landlord")),
-      ],
-    ),
-    ProfileSectionModel(
-      header: "Your account",
-      subtitle: "Sign-in, payments and notifications",
-      items: [
-        ProfileMenuItemModel(
-            icon: Icons.notifications_none_rounded,
-            title: "Notification settings",
-            onTap: () => _comingSoon("Notification settings")),
-        ProfileMenuItemModel(
-            icon: Icons.vpn_key_outlined,
-            title: "Change password",
-            onTap: () => _comingSoon("Change password")),
-        ProfileMenuItemModel(
-            icon: Icons.security_outlined, title: "Security", onTap: () => _comingSoon("Security")),
-        ProfileMenuItemModel(
-            icon: Icons.receipt_long_outlined,
-            title: "Payment history",
-            subtitle: "Next Jul 1, 2026",
-            onTap: () => _comingSoon("Payment history")),
-        ProfileMenuItemModel(
-            icon: Icons.campaign_outlined,
-            title: "Announcements",
-            onTap: () => _comingSoon("Announcements")),
-      ],
-    ),
-    ProfileSectionModel(
-      header: "Support & legal",
-      subtitle: "Help centre and platform policies.",
-      items: [
-        ProfileMenuItemModel(icon: Icons.quiz_outlined, title: "FAQ", onTap: () => _comingSoon("FAQ")),
-        ProfileMenuItemModel(
-            icon: Icons.support_agent_outlined,
-            title: "Help & Support",
-            onTap: () => _comingSoon("Help & Support")),
-        ProfileMenuItemModel(
-            icon: Icons.info_outline_rounded,
-            title: "About Landlord HQ",
-            onTap: () => _comingSoon("About")),
-        ProfileMenuItemModel(
-            icon: Icons.shield_outlined, title: "Privacy Policy", onTap: () => _comingSoon("Privacy Policy")),
-        ProfileMenuItemModel(
-            icon: Icons.description_outlined,
-            title: "Terms & Conditions",
-            onTap: () => _comingSoon("Terms & Conditions")),
-      ],
-    ),
-  ];
-
-  List<ProfileSectionModel> get _contractorSections => [
-    ProfileSectionModel(items: [
-      ProfileMenuItemModel(
-          icon: Icons.apartment_outlined,
-          title: "Company Information",
-          onTap: () => _comingSoon("Company Information")),
-      ProfileMenuItemModel(
-          icon: Icons.workspace_premium_outlined,
-          title: "Certifications",
-          onTap: () => _comingSoon("Certifications")),
-      ProfileMenuItemModel(
-          icon: Icons.notifications_none_rounded,
-          title: "Alerts & Notifications",
-          onTap: () => _comingSoon("Alerts & Notifications")),
-      ProfileMenuItemModel(
-          icon: Icons.vpn_key_outlined,
-          title: "Change Password",
-          onTap: () => _comingSoon("Change Password")),
-    ]),
-    ProfileSectionModel(header: "Support", items: [
-      ProfileMenuItemModel(
-          icon: Icons.help_outline_rounded,
-          title: "Help & Support",
-          onTap: () => _comingSoon("Help & Support")),
-      ProfileMenuItemModel(
-          icon: Icons.shield_outlined, title: "Privacy Policy", onTap: () => _comingSoon("Privacy Policy")),
-      ProfileMenuItemModel(
-          icon: Icons.description_outlined,
-          title: "Terms & Conditions",
-          onTap: () => _comingSoon("Terms & Conditions")),
-      ProfileMenuItemModel(icon: Icons.info_outline_rounded, title: "About", onTap: () => _comingSoon("About")),
-    ]),
-  ];
+  // Every tile is a placeholder until its screen exists.
+  // To wire one up, pass `onTap: () => Get.toNamed(AppRoutes.xyz)` here.
+  ProfileMenuItemModel _item(IconData icon, String title, {String? route, Object? arguments}) {
+    return ProfileMenuItemModel(
+      icon: icon,
+      title: title,
+      onTap: () => route == null
+          ? _comingSoon(title)
+          : Get.toNamed(route, arguments: arguments),
+    );
+  }
 
   void _comingSoon(String label) => AppSnackBar.message("$label — coming soon");
 
@@ -220,3 +95,5 @@ class ProfileScreenController extends GetxController {
     Get.offAllNamed(AppRoutes.signInScreen);
   }
 }
+
+

@@ -11,6 +11,17 @@ class AppRoutes {
   static const otpVerificationScreen = '/otpVerificationScreen';
   static const createNewPasswordScreen = '/createNewPasswordScreen';
   static const passwordUpdatedScreen = '/passwordUpdatedScreen';
+
+  //================= profile  Screen ===================
+
+  static const personalInformationScreen = '/personalInformationScreen';
+  static const changePasswordScreen = '/changePasswordScreen';
+  static const aboutScreen = '/aboutScreen';
+  static const helpSupportScreen = '/helpSupportScreen';
+  static const privacyPolicyScreen = '/privacyPolicyScreen';
+  static const termsConditionsScreen = '/termsConditionsScreen';
+
+  //================================
   static const signUpScreen = '/signUpScreen';
   static const chatDetailScreen = '/chatDetailScreen';
   static const notificationScreen = '/notificationScreen';

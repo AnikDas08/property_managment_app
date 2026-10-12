@@ -4,22 +4,22 @@ import '../../../../constant/const_color.dart';
 import '../../../../widget/AppImage/app_image.dart';
 import '../../../../widget/text/custom_text.dart';
 
-/// Reused across all 3 role Profile screens.
+/// Reused across all 3 role Profile screens: avatar, name and one subtitle line.
 class ProfileUserCard extends StatelessWidget {
   final String? avatarUrl;
   final String name;
   final String subtitle;
-  final String? badgeText;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   const ProfileUserCard({
     super.key,
     this.avatarUrl,
     required this.name,
     required this.subtitle,
-    this.badgeText,
-    required this.onTap,
+    this.onTap,
   });
+
+  bool get _hasAvatar => avatarUrl != null && avatarUrl!.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +35,14 @@ class ProfileUserCard extends StatelessWidget {
         child: Row(
           children: [
             ClipOval(
-              child: AppImage(url: avatarUrl, width: 48.w, height: 48.w, fit: BoxFit.cover),
+              child: _hasAvatar
+                  ? AppImage(url: avatarUrl, width: 48.w, height: 48.w, fit: BoxFit.cover)
+                  : Container(
+                width: 48.w,
+                height: 48.w,
+                color: ConstColor.primaryColor.withAlpha(20),
+                child: Icon(Icons.person_rounded, size: 26.sp, color: ConstColor.primaryColor),
+              ),
             ),
             SizedBox(width: 12.w),
             Expanded(
@@ -53,26 +60,12 @@ class ProfileUserCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (badgeText != null) ...[
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
-                decoration: BoxDecoration(
-                  color: ConstColor.primaryColor.withAlpha(20),
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: CustomText(
-                  title: badgeText!,
-                  textSize: 11.sp,
-                  fontWeight: FontWeight.w600,
-                  textColor: ConstColor.primaryColor,
-                ),
-              ),
-              SizedBox(width: 6.w),
-            ],
-            Icon(Icons.chevron_right_rounded, color: ConstColor.bodyColor, size: 20.sp),
           ],
         ),
       ),
     );
   }
 }
+
+
+

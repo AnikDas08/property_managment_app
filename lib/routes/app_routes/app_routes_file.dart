@@ -3,6 +3,8 @@ import 'package:get/get_instance/src/bindings_interface.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:get/get_navigation/src/routes/get_route.dart';
 import 'package:imusa04_landlord_app/screens/BaseScreen/NavBar/nav_bar.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/PersonalInformation/controller/personalInformationController.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/PersonalInformation/personalInformationScreen.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantMainHomeScreen/controller/tenantMainHomeController.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantMainHomeScreen/tenantMainHomeScreen.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantReportIssue/controller/tenantReportIssueController.dart';
@@ -128,6 +130,12 @@ import '../../screens/UserScreen/TenantAllScreen/tenantMaintenanceTapScreen/view
 import '../bindings/authBindings.dart';
 import 'app_routes.dart';
 
+import '../../screens/BaseScreen/CommonProfileScreen/ChangePasswordScreen/change_password_screen.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/AboutScreen/about_screen.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/HelpSupportScreen/help_support_screen.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/PrivacyPolicyScreen/privacy_policy_screen.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/TermsConditionsScreen/terms_conditions_screen.dart';
+
 List<GetPage> appRouteFile = <GetPage>[
   ////////////Auth Part////////////
   GetPage(name: AppRoutes.splashScreen, page: () => const SplashScreen()),
@@ -158,6 +166,41 @@ List<GetPage> appRouteFile = <GetPage>[
     name: AppRoutes.passwordUpdatedScreen,
     page: () => const PasswordUpdatedScreen(),
   ),
+
+
+  //======================= Profile =========================
+  GetPage(
+    name: AppRoutes.personalInformationScreen,
+    page: () => const PersonalInformationScreen(),
+    binding: BindingsBuilder(
+          () => Get.lazyPut(() => PersonalInformationController(), fenix: true),
+    ),
+  ),
+  GetPage(
+    name: AppRoutes.changePasswordScreen,
+    page: () => const ChangePasswordScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.aboutScreen,
+    page: () => const AboutScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.helpSupportScreen,
+    page: () => const HelpSupportScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.privacyPolicyScreen,
+    page: () => const PrivacyPolicyScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.termsConditionsScreen,
+    page: () => const TermsConditionsScreen(),
+  ),
+
+  //===========================================
+
+
+
   GetPage(name: AppRoutes.signUpScreen, page: () => const SignUpScreen()),
   GetPage(
     name: AppRoutes.chatDetailScreen,
@@ -318,15 +361,7 @@ List<GetPage> appRouteFile = <GetPage>[
   GetPage(name: AppRoutes.contractorReviewsScreen, page: () => const ContractorReviewsScreen()),
 
 
-
-
-
-
-
   //==============================================Tenant ================================
-
-
-
 
 
   GetPage(
