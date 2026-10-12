@@ -15,6 +15,15 @@ class AppRoutes {
   //================= profile  Screen ===================
 
   static const personalInformationScreen = '/personalInformationScreen';
+  static const notificationSettingsScreen = '/notificationSettingsScreen';
+  static const landlordTransactionHistoryScreen = '/landlordTransactionHistoryScreen';
+  static const landlordSubscriptionScreen = '/landlordSubscriptionScreen';
+  
+  static const assignedPropertiesScreen = '/assignedPropertiesScreen';
+  static const certificatesScreen = '/certificatesScreen';
+  static const earningsPayoutsScreen = '/earningsPayoutsScreen';
+  static const reviewsScreen = '/reviewsScreen';
+
   static const changePasswordScreen = '/changePasswordScreen';
   static const aboutScreen = '/aboutScreen';
   static const helpSupportScreen = '/helpSupportScreen';

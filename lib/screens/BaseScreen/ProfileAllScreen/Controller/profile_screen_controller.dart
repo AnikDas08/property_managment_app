@@ -43,27 +43,27 @@ class ProfileScreenController extends GetxController {
       case AppUserType.landlord:
         return [
           _item(Icons.person_outline_rounded, "Personal information",route: AppRoutes.personalInformationScreen),
-          _item(Icons.notifications_none_rounded, "Notification Settings"),
+          _item(Icons.notifications_none_rounded, "Notification Settings", route: AppRoutes.notificationSettingsScreen),
           _item(Icons.vpn_key_outlined, "Change Password", route: AppRoutes.changePasswordScreen),
-          _item(Icons.credit_card_outlined, "Transaction History"),
-          _item(Icons.diamond_outlined, "Subscription"),
+          _item(Icons.credit_card_outlined, "Transaction History", route: AppRoutes.landlordTransactionHistoryScreen),
+          _item(Icons.diamond_outlined, "Subscription", route: AppRoutes.landlordSubscriptionScreen),
         ];
       case AppUserType.tenant:
         return [
           _item(Icons.person_outline_rounded, "Personal Information",route: AppRoutes.personalInformationScreen),
           _item(Icons.home_outlined, "My Tenancy"),
           _item(Icons.credit_card_outlined, "Transaction History"),
-          _item(Icons.notifications_none_rounded, "Notification Settings"),
+          _item(Icons.notifications_none_rounded, "Notification Settings", route: AppRoutes.notificationSettingsScreen),
           _item(Icons.vpn_key_outlined, "Change Password", route: AppRoutes.changePasswordScreen),
         ];
       case AppUserType.contractor:
         return [
           _item(Icons.person_outline_rounded, "Personal Information",route: AppRoutes.personalInformationScreen),
-          _item(Icons.apartment_outlined, "Assigned Properties"),
-          _item(Icons.shield_outlined, "Certifications"),
-          _item(Icons.credit_card_outlined, "Earnings & Payouts"),
-          _item(Icons.star_border_rounded, "Reviews & Ratings"),
-          _item(Icons.notifications_none_rounded, "Notification Settings"),
+          _item(Icons.apartment_outlined, "Assigned Properties", route: AppRoutes.assignedPropertiesScreen),
+          _item(Icons.shield_outlined, "Certificates", route: AppRoutes.certificatesScreen),
+          _item(Icons.credit_card_outlined, "Earnings & Payouts", route: AppRoutes.earningsPayoutsScreen),
+          _item(Icons.star_border_rounded, "Reviews & Ratings", route: AppRoutes.reviewsScreen),
+          _item(Icons.notifications_none_rounded, "Notification Settings", route: AppRoutes.notificationSettingsScreen),
           _item(Icons.vpn_key_outlined, "Change Password", route: AppRoutes.changePasswordScreen),
         ];
     }
