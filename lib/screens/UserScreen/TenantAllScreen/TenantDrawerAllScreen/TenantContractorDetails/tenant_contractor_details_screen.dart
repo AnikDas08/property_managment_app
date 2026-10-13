@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/const_string.dart';
 import '../../../../../constant/const_color.dart';
 import '../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
 import '../../../../../widget/CustomStatusChip/custom_status_chip.dart';
@@ -133,24 +134,11 @@ class TenantContractorDetailsScreen extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: CustomElevatedButton(
-                  onPressed: controller.onCallTap,
-                  isOutLined: true,
-                  outLineColour: ConstColor.primaryColor,
-                  borderColor: ConstColor.dividerColor,
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.phone_outlined, color: ConstColor.primaryColor, size: 16.sp),
-                      SizedBox(width: 8.w),
-                      CustomText(
-                        title: "Call",
-                        textSize: 13.sp,
-                        fontWeight: FontWeight.w600,
-                        textColor: ConstColor.primaryColor,
-                      ),
-                    ],
-                  ),
+                child: OutlinedButton.icon(
+                  onPressed: () {}, // TODO: wire native call intent
+                  icon: Icon(Icons.call_outlined, size: 16.sp, color: ConstColor.titleColor),
+                  label: CustomText(title: ConstString.call, textSize: 13.sp, fontWeight: FontWeight.w600, textColor: ConstColor.titleColor),
+                  style: OutlinedButton.styleFrom(side: BorderSide(color: ConstColor.dividerColor), padding: EdgeInsets.symmetric(vertical: 12.h), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r))),
                 ),
               ),
               SizedBox(width: 12.w),

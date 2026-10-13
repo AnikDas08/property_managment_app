@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/const_string.dart';
 import '../../../../../constant/const_color.dart';
 import '../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
 import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
@@ -66,28 +67,20 @@ class TenantEmergencyContactScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    CustomElevatedButton(
-                      onPressed: controller.onCallTap,
-                      width: 80,
-                      height: 36,
-                      isOutLined: true,
-                      outLineColour: ConstColor.primaryColor,
-                      borderColor: ConstColor.dividerColor,
-                      buttonBorderRadius: 20,
-                      horizontal: 0,
-                      vertical: 0,
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.phone_outlined, color: ConstColor.primaryColor, size: 16.sp),
-                          SizedBox(width: 6.w),
-                          CustomText(
-                            title: "Call",
-                            textSize: 12.sp,
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {}, // TODO: wire native call intent
+                        icon: Icon(Icons.call_outlined, size: 18.sp,
+                            color: ConstColor.primaryColor),
+                        label: CustomText(title: ConstString.call,
+                            textSize: 14.sp,
                             fontWeight: FontWeight.w600,
-                            textColor: ConstColor.primaryColor,
-                          ),
-                        ],
+                            textColor: ConstColor.titleColor),
+                        style: OutlinedButton.styleFrom(side: BorderSide(
+                            color: ConstColor.dividerColor),
+                            padding: EdgeInsets.symmetric(vertical: 0.h),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(20.r))),
                       ),
                     ),
                   ],
