@@ -24,7 +24,7 @@ class AppDrawerController extends GetxController {
 
   void openHelpFaq() {
     Get.back();
-    // TODO: wire to Help & FAQ screen once designed
+    Get.toNamed(AppRoutes.helpSupportScreen);
   }
 
   void logout() {

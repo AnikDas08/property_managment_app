@@ -5,6 +5,7 @@ import 'package:get/get_navigation/src/routes/get_route.dart';
 import 'package:imusa04_landlord_app/screens/BaseScreen/NavBar/nav_bar.dart';
 import '../../screens/BaseScreen/CommonProfileScreen/PersonalInformation/controller/personalInformationController.dart';
 import '../../screens/BaseScreen/CommonProfileScreen/PersonalInformation/personalInformationScreen.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContractorDrawerAllScreen/ContractorEmergencyContact/contractorEmergencyContact.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantMainHomeScreen/controller/tenantMainHomeController.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantMainHomeScreen/tenantMainHomeScreen.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantReportIssue/controller/tenantReportIssueController.dart';
@@ -27,6 +28,14 @@ import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewH
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantServicesAndMeters/TenantServicesMetersScreen/controller/TenantServicesMetersController.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantDocuments/controller/tenantDocumentsContrller.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantDocuments/tenantDocumentsScreen.dart';
+
+import '../../screens/UserScreen/TenantAllScreen/TenantDrawerAllScreen/TenantContractorList/tenant_contractor_list_screen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantDrawerAllScreen/TenantContractorDetails/tenant_contractor_details_screen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantDrawerAllScreen/TenantEmergencyContact/tenant_emergency_contact_screen.dart';
+
+import '../../screens/UserScreen/ContrutorAllScreen/ContractorDrawerAllScreen/ContractorTenantList/contractor_tenant_list_screen.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContractorDrawerAllScreen/ContractorTenantDetails/contractor_tenant_details_screen.dart';
+
 import '../../screens/UserScreen/ContrutorAllScreen/ContrutorHomeTapScreen/ContractorHomeTap/controller/contractorHomeTapController.dart';
 import '../../screens/UserScreen/ContrutorAllScreen/ContrutorHomeTapScreen/ContractorHomeTap/contractorHomeTapScreen.dart';
 import '../../screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobTapScreen/controller/contrutorJobTapController.dart';
@@ -471,7 +480,33 @@ List<GetPage> appRouteFile = <GetPage>[
     binding: BindingsBuilder(() => Get.lazyPut(() => TenantDocumentController(), fenix: true)),
   ),
 
+  GetPage(
+    name: AppRoutes.tenantContractorListScreen,
+    page: () => const TenantContractorListScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.tenantContractorDetailsScreen,
+    page: () => const TenantContractorDetailsScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.tenantEmergencyContactScreen,
+    page: () => const TenantEmergencyContactScreen(),
+  ),
+
   //============================================== Contractor ================================
+  GetPage(
+    name: AppRoutes.contractorEmergencyContact,
+    page: () => const ContractorEmergencyContact(),
+  ),
+  GetPage(
+    name: AppRoutes.contractorTenantListScreen,
+    page: () => const ContractorTenantListScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.contractorTenantDetailsScreen,
+    page: () => const ContractorTenantDetailsScreen(),
+  ),
+
   GetPage(
     name: AppRoutes.contractorHomeTapScreen,
     page: () => const ContractorHomeTapScreen(),

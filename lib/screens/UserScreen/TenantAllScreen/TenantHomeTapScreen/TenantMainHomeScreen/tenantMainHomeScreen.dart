@@ -7,6 +7,7 @@ import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
 import 'package:imusa04_landlord_app/widget/CustomElevatedButton/custom_elevated_button.dart';
 import 'package:imusa04_landlord_app/widget/GlobalAppBar/global_app_bar.dart';
 import 'package:imusa04_landlord_app/widget/text/custom_text.dart';
+import '../../TenantDrawerAllScreen/TenantDrawer/tenant_drawer.dart';
 import 'controller/tenantMainHomeController.dart';
 
 class TenantMainHomeScreen extends GetView<TenantMainHomeController> {
@@ -20,7 +21,7 @@ class TenantMainHomeScreen extends GetView<TenantMainHomeController> {
 
     return Scaffold(
       backgroundColor: ConstColor.screenBackground,
-      drawer: _buildTenantDrawer(context),
+      drawer: const TenantDrawer(),
       body: SafeArea(
         child: Obx(
           () => ListView(
@@ -124,108 +125,108 @@ class TenantMainHomeScreen extends GetView<TenantMainHomeController> {
   Widget _buildActiveTenancyCard() {
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(20.r),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF0438C9),
-            Color(0xFF2563EB),
-            Color(0xFF3B82F6),
-          ],
+        gradient: LinearGradient(
+          colors: [ConstColor.primaryColor, ConstColor.cardGradientEnd],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24.r),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF2563EB).withAlpha(60),
-            blurRadius: 16.r,
-            offset: Offset(0, 6.h),
-          ),
-        ],
       ),
       child: Stack(
         children: [
           Positioned(
-            right: -10.w,
-            bottom: -10.h,
-            child: Opacity(
-              opacity: 0.25,
-              child: Image.asset(
-                'assets/images/home_screen_property.png',
-                width: 120.w,
-                height: 100.h,
-                fit: BoxFit.contain,
+            top: -45.r,
+            right: -30.r,
+            child: Container(
+              width: 110.r,
+              height: 110.r,
+              decoration: BoxDecoration(
+                color: Colors.white.withAlpha(20),
+                shape: BoxShape.circle,
               ),
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CustomText(
-                title: ConstString.activeTenancyUpper,
-                textSize: 11.sp,
-                fontWeight: FontWeight.w600,
-                textColor: Colors.white.withAlpha(200),
-                letterSpacing: 0.8,
-              ),
-              SizedBox(height: 6.h),
-              CustomText(
-                title: controller.activeFlat.value,
-                textSize: 22.sp,
-                fontWeight: FontWeight.w800,
-                textColor: Colors.white,
-              ),
-              SizedBox(height: 6.h),
-              Row(
-                children: [
-                  Icon(
-                    Icons.home_outlined,
-                    size: 15.sp,
-                    color: Colors.white.withAlpha(230),
-                  ),
-                  SizedBox(width: 4.w),
-                  CustomText(
-                    title: controller.propertyAddress.value,
-                    textSize: 13.sp,
-                    fontWeight: FontWeight.w500,
-                    textColor: Colors.white.withAlpha(230),
-                  ),
-                ],
-              ),
-              SizedBox(height: 16.h),
-              GestureDetector(
-                onTap: controller.onViewHomeDetails,
-                child: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withAlpha(45),
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(
-                      color: Colors.white.withAlpha(80),
-                      width: 1,
+          Positioned(
+            right: 18.w,
+            bottom: 67.h,
+            child: Image.asset(
+              'assets/images/home_screen_property.png',
+              height: 70.h,
+              fit: BoxFit.contain,
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.all(20.r),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                CustomText(
+                  title: ConstString.activeTenancyUpper,
+                  textSize: 11.sp,
+                  fontWeight: FontWeight.w600,
+                  textColor: Colors.white.withAlpha(200),
+                  letterSpacing: 0.8,
+                ),
+                SizedBox(height: 6.h),
+                CustomText(
+                  title: controller.activeFlat.value,
+                  textSize: 22.sp,
+                  fontWeight: FontWeight.w800,
+                  textColor: Colors.white,
+                ),
+                SizedBox(height: 6.h),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.home_outlined,
+                      size: 15.sp,
+                      color: Colors.white.withAlpha(230),
+                    ),
+                    SizedBox(width: 4.w),
+                    CustomText(
+                      title: controller.propertyAddress.value,
+                      textSize: 13.sp,
+                      fontWeight: FontWeight.w500,
+                      textColor: Colors.white.withAlpha(230),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 16.h),
+                GestureDetector(
+                  onTap: controller.onViewHomeDetails,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withAlpha(45),
+                      borderRadius: BorderRadius.circular(20.r),
+                      border: Border.all(
+                        color: Colors.white.withAlpha(80),
+                        width: 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CustomText(
+                          title: ConstString.viewHomeDetails,
+                          textSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                          textColor: Colors.white,
+                        ),
+                        SizedBox(width: 4.w),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 16.sp,
+                          color: Colors.white,
+                        ),
+                      ],
                     ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      CustomText(
-                        title: ConstString.viewHomeDetails,
-                        textSize: 12.sp,
-                        fontWeight: FontWeight.w600,
-                        textColor: Colors.white,
-                      ),
-                      SizedBox(width: 4.w),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        size: 16.sp,
-                        color: Colors.white,
-                      ),
-                    ],
-                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -529,80 +530,7 @@ class TenantMainHomeScreen extends GetView<TenantMainHomeController> {
     );
   }
 
-  //=========Tenant Drawer Structure=========//
-  Widget _buildTenantDrawer(BuildContext context) {
-    return Drawer(
-      backgroundColor: Colors.white,
-      child: Column(
-        children: [
-          UserAccountsDrawerHeader(
-            decoration: const BoxDecoration(
-              color: ConstColor.primaryColor,
-            ),
-            currentAccountPicture: CircleAvatar(
-              backgroundColor: Colors.white,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(30.r),
-                child: const AppImage(
-                  path: 'assets/images/home_screen_property.png',
-                  width: 60,
-                  height: 60,
-                  fit: BoxFit.cover,
-                ),
-              ),
-            ),
-            accountName: CustomText(
-              title: controller.tenantName.value,
-              textSize: 16.sp,
-              fontWeight: FontWeight.w700,
-              textColor: Colors.white,
-            ),
-            accountEmail: CustomText(
-              title: ConstString.tenantRole,
-              textSize: 12.sp,
-              fontWeight: FontWeight.w400,
-              textColor: Colors.white.withAlpha(200),
-            ),
-          ),
-          ListTile(
-            leading: Icon(
-              Icons.phone_in_talk_rounded,
-              color: ConstColor.primaryColor,
-              size: 22.sp,
-            ),
-            title: CustomText(
-              title: ConstString.emergencyContact,
-              textSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              textColor: ConstColor.titleColor,
-            ),
-            onTap: () {
-              Navigator.pop(context);
-            },
-          ),
-          const Divider(color: ConstColor.dividerColor),
-          const Spacer(),
-          ListTile(
-            leading: Icon(
-              Icons.logout_rounded,
-              color: ConstColor.errorColor,
-              size: 22.sp,
-            ),
-            title: CustomText(
-              title: ConstString.logOut,
-              textSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              textColor: ConstColor.errorColor,
-            ),
-            onTap: () {
-              Navigator.pop(context);
-            },
-          ),
-          SizedBox(height: 20.h),
-        ],
-      ),
-    );
-  }
+  //=========Tenant Drawer Structure Removed to Separate File=========//
 }
 
 class _QuickActionItem extends StatelessWidget {

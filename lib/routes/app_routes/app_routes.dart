@@ -115,8 +115,16 @@ class AppRoutes {
   static const tenantServicesMetersScreen = '/tenantServicesMetersScreen';
   static const tenantServicesMetersDetailsScreen = '/tenantServicesMetersDetailsScreen';
   static const tenantDocumentsScreen = '/tenantDocumentsScreen';
+  ////==================================== tenant drawer =================
+
+  static const tenantContractorListScreen = '/tenantContractorListScreen';
+  static const tenantContractorDetailsScreen = '/tenantContractorDetailsScreen';
+  static const tenantEmergencyContactScreen = '/tenantEmergencyContactScreen';
 
   ////==================================== contractor =================
+  static const contractorEmergencyContact = '/contractorEmergencyContact';
+  static const contractorTenantListScreen = '/contractorTenantListScreen';
+  static const contractorTenantDetailsScreen = '/contractorTenantDetailsScreen';
   static const contractorHomeTapScreen = '/contractorHomeTapScreen';
   static const contractorJobTapScreen = '/contractorJobTapScreen';
   static const contractorJobDetailsScreen = '/contractorJobDetailsScreen';
