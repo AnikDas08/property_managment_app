@@ -29,6 +29,10 @@ import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewH
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantDocuments/controller/tenantDocumentsContrller.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantDocuments/tenantDocumentsScreen.dart';
 
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantInventory/TenantInventoryList/tenant_inventory_list_screen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantInventory/TenantInventoryDetails/tenant_inventory_details_screen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantSafetyAndAlarms/tenant_safety_and_alarms_screen.dart';
+
 import '../../screens/UserScreen/TenantAllScreen/TenantDrawerAllScreen/TenantContractorList/tenant_contractor_list_screen.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantDrawerAllScreen/TenantContractorDetails/tenant_contractor_details_screen.dart';
 import '../../screens/UserScreen/TenantAllScreen/TenantDrawerAllScreen/TenantEmergencyContact/tenant_emergency_contact_screen.dart';
@@ -407,6 +411,18 @@ List<GetPage> appRouteFile = <GetPage>[
 
   //==============================================Tenant ================================
 
+  GetPage(
+    name: AppRoutes.tenantInventoryListScreen,
+    page: () => const TenantInventoryListScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.tenantInventoryDetailsScreen,
+    page: () => const TenantInventoryDetailsScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.tenantSafetyAndAlarmsScreen,
+    page: () => const TenantSafetyAndAlarmsScreen(),
+  ),
 
   GetPage(
     name: AppRoutes.tenantMaintenanceTapScreen,

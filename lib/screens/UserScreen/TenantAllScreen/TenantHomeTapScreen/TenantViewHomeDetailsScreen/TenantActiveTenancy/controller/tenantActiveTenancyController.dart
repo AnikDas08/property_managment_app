@@ -22,11 +22,11 @@ class TenantActiveTenancyController extends GetxController {
   }
 
   void onInventoryTap() {
-
+    Get.toNamed(AppRoutes.tenantInventoryListScreen);
   }
 
   void onSafetyAlarmsTap() {
-
+    Get.toNamed(AppRoutes.tenantSafetyAndAlarmsScreen);
   }
 
   void onServicesMetersTap() {
