@@ -88,18 +88,43 @@ class MaintenanceController extends GetxController {
         descriptionController.text.trim().isNotEmpty;
   }
 
+  List<UnitModel> get availableFilterUnits {
+    if (filterProperty.value != null && filterProperty.value!.units.isNotEmpty) {
+      return filterProperty.value!.units;
+    }
+    final allUnits = <UnitModel>[];
+    for (final p in properties) {
+      allUnits.addAll(p.units);
+    }
+    if (allUnits.isNotEmpty) return allUnits;
+    return const [
+      UnitModel(id: 'u1', label: 'Flat 1A'),
+      UnitModel(id: 'u2', label: 'Flat 1B'),
+      UnitModel(id: 'u3', label: 'Flat 1C'),
+    ];
+  }
+
   // TODO: Replace with Dio API call once backend endpoint is ready.
   Future<void> fetchProperties() async {
     properties.value = const [
       PropertyModel(id: 'p1', name: '12 Park Lane', units: [
-        UnitModel(id: 'u1', label: 'Flat 1 · 1st Floor (occupied)'),
-        UnitModel(id: 'u2', label: 'Flat 2A · 2nd Floor (occupied)'),
-        UnitModel(id: 'u3', label: 'Flat 2B · 2nd Floor (occupied)'),
-        UnitModel(id: 'u4', label: 'Flat 3 · 3rd Floor (occupied)'),
+        UnitModel(id: 'u1', label: 'Flat 1A'),
+        UnitModel(id: 'u2', label: 'Flat 1B'),
+        UnitModel(id: 'u3', label: 'Flat 1C'),
+        UnitModel(id: 'u4', label: 'Flat 2A'),
       ]),
-      PropertyModel(id: 'p2', name: '45 Queens Road'),
-      PropertyModel(id: 'p3', name: '88 King Street'),
-      PropertyModel(id: 'p4', name: '15 Victoria Ave'),
+      PropertyModel(id: 'p2', name: '45 Queens Road', units: [
+        UnitModel(id: 'u5', label: 'Flat 1A'),
+        UnitModel(id: 'u6', label: 'Flat 1B'),
+        UnitModel(id: 'u7', label: 'Flat 1C'),
+      ]),
+      PropertyModel(id: 'p3', name: '88 King Street', units: [
+        UnitModel(id: 'u8', label: 'Flat 1A'),
+        UnitModel(id: 'u9', label: 'Flat 1B'),
+      ]),
+      PropertyModel(id: 'p4', name: '15 Victoria Ave', units: [
+        UnitModel(id: 'u10', label: 'Flat 1A'),
+      ]),
     ];
   }
 

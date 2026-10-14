@@ -47,16 +47,65 @@ class MaintenanceListScreen extends GetView<MaintenanceController> {
             ),
             SizedBox(height: 8.h),
             Obx(
-                  () => Row(
+              () => Row(
                 children: [
                   Expanded(
                     child: CustomDropdownField<PropertyModel?>(
                       backgroundColor: Colors.white,
                       value: controller.filterProperty.value,
                       hintText: ConstString.allProperties,
+                      selectedItemBuilder: (context) {
+                        return [
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: CustomText(title: ConstString.allProperties, textSize: 13.sp, textColor: ConstColor.titleColor),
+                          ),
+                          ...controller.properties.map(
+                            (p) => Align(
+                              alignment: Alignment.centerLeft,
+                              child: CustomText(title: p.name, textSize: 13.sp, textColor: ConstColor.titleColor),
+                            ),
+                          ),
+                        ];
+                      },
                       items: [
-                        DropdownMenuItem(value: null, child: CustomText(title: ConstString.allProperties, textSize: 13.sp)),
-                        ...controller.properties.map((p) => DropdownMenuItem(value: p, child: CustomText(title: p.name, textSize: 13.sp))),
+                        DropdownMenuItem<PropertyModel?>(
+                          value: null,
+                          child: Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                            decoration: BoxDecoration(
+                              color: controller.filterProperty.value == null ? ConstColor.primaryColor : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8.r),
+                            ),
+                            child: CustomText(
+                              title: ConstString.allProperties,
+                              textSize: 13.sp,
+                              fontWeight: FontWeight.w600,
+                              textColor: controller.filterProperty.value == null ? Colors.white : ConstColor.titleColor,
+                            ),
+                          ),
+                        ),
+                        ...controller.properties.map((p) {
+                          final isSelected = controller.filterProperty.value == p;
+                          return DropdownMenuItem<PropertyModel?>(
+                            value: p,
+                            child: Container(
+                              width: double.infinity,
+                              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                              decoration: BoxDecoration(
+                                color: isSelected ? ConstColor.primaryColor : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8.r),
+                              ),
+                              child: CustomText(
+                                title: p.name,
+                                textSize: 13.sp,
+                                fontWeight: FontWeight.w500,
+                                textColor: isSelected ? Colors.white : ConstColor.titleColor,
+                              ),
+                            ),
+                          );
+                        }),
                       ],
                       onChanged: controller.selectFilterProperty,
                     ),
@@ -67,11 +116,61 @@ class MaintenanceListScreen extends GetView<MaintenanceController> {
                       backgroundColor: Colors.white,
                       value: controller.filterUnit.value,
                       hintText: ConstString.allUnit,
+                      selectedItemBuilder: (context) {
+                        final units = controller.availableFilterUnits;
+                        return [
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: CustomText(title: ConstString.allUnit, textSize: 13.sp, textColor: ConstColor.titleColor),
+                          ),
+                          ...units.map(
+                            (u) => Align(
+                              alignment: Alignment.centerLeft,
+                              child: CustomText(title: u.label.split(' · ').first, textSize: 13.sp, textColor: ConstColor.titleColor, maxLine: 1),
+                            ),
+                          ),
+                        ];
+                      },
                       items: [
-                        DropdownMenuItem(value: null, child: CustomText(title: ConstString.allUnit, textSize: 13.sp)),
-                        ...?controller.filterProperty.value?.units.map(
-                              (u) => DropdownMenuItem(value: u, child: CustomText(title: u.label, textSize: 13.sp, maxLine: 1)),
+                        DropdownMenuItem<UnitModel?>(
+                          value: null,
+                          child: Container(
+                            width: double.infinity,
+                            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                            decoration: BoxDecoration(
+                              color: controller.filterUnit.value == null ? ConstColor.primaryColor : Colors.transparent,
+                              borderRadius: BorderRadius.circular(8.r),
+                            ),
+                            child: CustomText(
+                              title: ConstString.allUnit,
+                              textSize: 13.sp,
+                              fontWeight: FontWeight.w600,
+                              textColor: controller.filterUnit.value == null ? Colors.white : ConstColor.titleColor,
+                            ),
+                          ),
                         ),
+                        ...controller.availableFilterUnits.map((u) {
+                          final isSelected = controller.filterUnit.value == u;
+                          final label = u.label.split(' · ').first;
+                          return DropdownMenuItem<UnitModel?>(
+                            value: u,
+                            child: Container(
+                              width: double.infinity,
+                              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                              decoration: BoxDecoration(
+                                color: isSelected ? ConstColor.primaryColor : Colors.transparent,
+                                borderRadius: BorderRadius.circular(8.r),
+                              ),
+                              child: CustomText(
+                                title: label,
+                                textSize: 13.sp,
+                                fontWeight: FontWeight.w500,
+                                textColor: isSelected ? Colors.white : ConstColor.titleColor,
+                                maxLine: 1,
+                              ),
+                            ),
+                          );
+                        }),
                       ],
                       onChanged: controller.selectFilterUnit,
                     ),
@@ -93,7 +192,7 @@ class MaintenanceListScreen extends GetView<MaintenanceController> {
                 final list = controller.filteredIssues;
                 return ListView.separated(
                   itemCount: list.length,
-                  separatorBuilder: (_, __) => SizedBox(height: 10.h),
+                  separatorBuilder: (_, _) => SizedBox(height: 10.h),
                   itemBuilder: (context, index) => _IssueTile(data: list[index], onTap: () => controller.openDetail(list[index])),
                 );
               }),
