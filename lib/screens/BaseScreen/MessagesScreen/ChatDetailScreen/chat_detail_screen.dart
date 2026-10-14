@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/const_icons.dart';
 import '../../../../constant/const_color.dart';
 import '../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../widget/text/custom_text.dart';
@@ -62,22 +64,86 @@ class ChatDetailScreen extends StatelessWidget {
               ],
             ),
             actions: [
-              InkWell(
-                onTap: controller.onCall,
-                child: Container(
-                  width: 36.w,
-                  height: 36.w,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(10.r),
-                  ),
-                  child: Icon(Icons.call_outlined, size: 18.sp, color: ConstColor.titleColor),
+              PopupMenuButton<String>(
+                onSelected: (value) {
+                  switch (value) {
+                    case 'mute':
+                      controller.onMuteNotifications();
+                      break;
+                    case 'clear':
+                      controller.onClearMessages();
+                      break;
+                    case 'delete':
+                      controller.onDeleteChat();
+                      break;
+                  }
+                },
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16.r),
                 ),
-              ),
-              SizedBox(width: 6.w),
-              InkWell(
-                onTap: controller.onChatOptions,
+                color: Colors.white,
+                elevation: 6,
+                offset: Offset(0, 48.h),
+                itemBuilder: (context) => [
+                  PopupMenuItem<String>(
+                    value: 'mute',
+                    height: 44.h,
+                    child: Row(
+                      children: [
+                        SvgPicture.asset(
+                          ConstIcons.muteNotificationIcon,
+                          width: 20.sp,
+                          height: 20.sp,
+                          colorFilter: ColorFilter.mode(ConstColor.primaryColor, BlendMode.srcIn),
+                        ),
+                        SizedBox(width: 12.w),
+                        CustomText(
+                          title: 'Mute notifications',
+                          textSize: 14.sp,
+                          fontWeight: FontWeight.w500,
+                          textColor: ConstColor.titleColor,
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'clear',
+                    height: 44.h,
+                    child: Row(
+                      children: [
+                        SvgPicture.asset(
+                          ConstIcons.clearMessageIcon,
+                          width: 20.sp,
+                          height: 20.sp,
+                          colorFilter: ColorFilter.mode(ConstColor.primaryColor, BlendMode.srcIn),
+                        ),
+                        SizedBox(width: 12.w),
+                        CustomText(
+                          title: 'Clear message',
+                          textSize: 14.sp,
+                          fontWeight: FontWeight.w500,
+                          textColor: ConstColor.titleColor,
+                        ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuItem<String>(
+                    value: 'delete',
+                    height: 44.h,
+                    child: Row(
+                      children: [
+                        Icon(Icons.delete_outline_rounded, size: 20.sp, color: ConstColor.errorColor),
+                        SizedBox(width: 12.w),
+                        CustomText(
+                          title: 'Delete chat',
+                          textSize: 14.sp,
+                          fontWeight: FontWeight.w500,
+                          textColor: ConstColor.errorColor,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 child: Container(
                   width: 36.w,
                   height: 36.w,

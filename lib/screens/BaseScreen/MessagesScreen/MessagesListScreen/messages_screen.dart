@@ -23,25 +23,16 @@ class MessagesListScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   controller.isContractor
-                      ? _ContractorHeader(onCompose: controller.onComposeNewMessage)
+                      ? const _ContractorHeader()
                       : Padding(
-                    padding: EdgeInsets.only(top: 12.h, bottom: 4.h),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        CustomText(
-                          title: 'Messages',
-                          textSize: 24.sp,
-                          fontWeight: FontWeight.w700,
-                          textColor: ConstColor.titleColor,
+                          padding: EdgeInsets.only(top: 12.h, bottom: 4.h),
+                          child: CustomText(
+                            title: 'Messages',
+                            textSize: 24.sp,
+                            fontWeight: FontWeight.w700,
+                            textColor: ConstColor.titleColor,
+                          ),
                         ),
-                        InkWell(
-                          onTap: controller.onComposeNewMessage,
-                          child: Icon(Icons.edit_square, size: 22.sp, color: ConstColor.titleColor),
-                        ),
-                      ],
-                    ),
-                  ),
                   SizedBox(height: 12.h),
                   _SearchBar(onChanged: controller.onSearchChanged),
                   SizedBox(height: 4.h),
@@ -71,9 +62,7 @@ class MessagesListScreen extends StatelessWidget {
 }
 
 class _ContractorHeader extends StatelessWidget {
-  final VoidCallback onCompose;
-
-  const _ContractorHeader({required this.onCompose});
+  const _ContractorHeader();
 
   @override
   Widget build(BuildContext context) {
@@ -82,16 +71,7 @@ class _ContractorHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(Icons.menu_rounded, size: 24.sp, color: ConstColor.titleColor), // TODO: wire drawer later
-              InkWell(
-                onTap: onCompose,
-                child: Icon(Icons.edit_square, size: 22.sp, color: ConstColor.titleColor),
-              ),
-            ],
-          ),
+          Icon(Icons.menu_rounded, size: 24.sp, color: ConstColor.titleColor), // TODO: wire drawer later
           SizedBox(height: 10.h),
           CustomText(
             title: 'Messages',
