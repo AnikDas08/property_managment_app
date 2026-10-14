@@ -63,7 +63,7 @@ class MainApp extends StatelessWidget {
           defaultTransition: Transition.fadeIn,
           transitionDuration: const Duration(milliseconds: 200),
           getPages: appRouteFile,
-          initialRoute: AppRoutes.splashScreen,
+          initialRoute: AppRoutes.navBar,
         );
       },
     );

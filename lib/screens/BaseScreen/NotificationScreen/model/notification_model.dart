@@ -2,7 +2,8 @@
 import 'package:flutter/material.dart';
 
 class NotificationItemModel {
-  final IconData icon;
+  final IconData? icon;
+  final String? svgPath;
   final Color iconColor;
   final Color iconBg;
   final String title;
@@ -11,14 +12,15 @@ class NotificationItemModel {
   final bool isUnread;
 
   const NotificationItemModel({
-    required this.icon,
+    this.icon,
+    this.svgPath,
     required this.iconColor,
     required this.iconBg,
     required this.title,
     required this.subtitle,
     required this.time,
     this.isUnread = false,
-  });
+  }) : assert(icon != null || svgPath != null, 'Provide either icon or svgPath');
 }
 
 class NotificationGroupModel {

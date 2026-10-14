@@ -19,16 +19,21 @@ class NotificationScreen extends GetView<NotificationController> {
       appBar: GlobalAppBar(
         title: ConstString.notifications,
         actions: [
-          AppBarTextAction(label: ConstString.markAllRead, onTap: controller.markAllAsRead),
+          AppBarTextAction(
+            label: ConstString.markAllRead,
+            onTap: controller.markAllAsRead,
+          ),
         ],
       ),
       body: Column(
         children: [
-          Obx(() => _NotificationTabBar(
-            selectedIndex: controller.selectedTabIndex.value,
-            unreadCount: controller.unreadCount,
-            onChanged: controller.selectTab,
-          )),
+          Obx(
+                () => _NotificationTabBar(
+              selectedIndex: controller.selectedTabIndex.value,
+              unreadCount: controller.unreadCount,
+              onChanged: controller.selectTab,
+            ),
+          ),
           Expanded(
             child: Obx(() {
               final groups = controller.filteredGroups;
@@ -41,7 +46,10 @@ class NotificationScreen extends GetView<NotificationController> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Padding(
-                        padding: EdgeInsets.only(bottom: 8.h, top: index == 0 ? 0 : 16.h),
+                        padding: EdgeInsets.only(
+                          bottom: 8.h,
+                          top: index == 0 ? 0 : 16.h,
+                        ),
                         child: CustomText(
                           title: group.sectionLabel.toUpperCase(),
                           textSize: 11.sp,
@@ -50,10 +58,7 @@ class NotificationScreen extends GetView<NotificationController> {
                           letterSpacing: 0.5,
                         ),
                       ),
-                      ...group.items.map((item) => Padding(
-                        padding: EdgeInsets.only(bottom: 10.h),
-                        child: _NotificationTile(data: item),
-                      )),
+                      _NotificationGroupCard(items: group.items),
                     ],
                   );
                 },
@@ -67,7 +72,12 @@ class NotificationScreen extends GetView<NotificationController> {
 }
 
 class _NotificationTabBar extends StatelessWidget {
-  const _NotificationTabBar({required this.selectedIndex, required this.unreadCount, required this.onChanged});
+  const _NotificationTabBar({
+    required this.selectedIndex,
+    required this.unreadCount,
+    required this.onChanged,
+  });
+
   final int selectedIndex;
   final int unreadCount;
   final ValueChanged<int> onChanged;
@@ -76,12 +86,24 @@ class _NotificationTabBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 16.w),
-      decoration: BoxDecoration(color: Colors.white, border: Border(bottom: BorderSide(color: ConstColor.dividerColor))),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: ConstColor.dividerColor)),
+      ),
       child: Row(
         children: [
-          _TabItem(label: ConstString.all, isSelected: selectedIndex == 0, onTap: () => onChanged(0)),
+          _TabItem(
+            label: ConstString.all,
+            isSelected: selectedIndex == 0,
+            onTap: () => onChanged(0),
+          ),
           SizedBox(width: 24.w),
-          _TabItem(label: ConstString.unread, isSelected: selectedIndex == 1, onTap: () => onChanged(1), badgeCount: unreadCount),
+          _TabItem(
+            label: ConstString.unread,
+            isSelected: selectedIndex == 1,
+            onTap: () => onChanged(1),
+            badgeCount: unreadCount,
+          ),
         ],
       ),
     );
@@ -89,7 +111,13 @@ class _NotificationTabBar extends StatelessWidget {
 }
 
 class _TabItem extends StatelessWidget {
-  const _TabItem({required this.label, required this.isSelected, required this.onTap, this.badgeCount = 0});
+  const _TabItem({
+    required this.label,
+    required this.isSelected,
+    required this.onTap,
+    this.badgeCount = 0,
+  });
+
   final String label;
   final bool isSelected;
   final VoidCallback onTap;
@@ -105,19 +133,38 @@ class _TabItem extends StatelessWidget {
           children: [
             Row(
               children: [
-                CustomText(title: label, textSize: 14.sp, fontWeight: FontWeight.w600, textColor: isSelected ? ConstColor.primaryColor : ConstColor.bodyColor),
+                CustomText(
+                  title: label,
+                  textSize: 14.sp,
+                  fontWeight: FontWeight.w600,
+                  textColor: isSelected
+                      ? ConstColor.primaryColor
+                      : ConstColor.bodyColor,
+                ),
                 if (badgeCount > 0) ...[
                   SizedBox(width: 6.w),
                   Container(
                     padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.h),
-                    decoration: BoxDecoration(color: ConstColor.errorColor, borderRadius: BorderRadius.circular(10.r)),
-                    child: CustomText(title: '$badgeCount', textSize: 10.sp, fontWeight: FontWeight.w700, textColor: Colors.white),
+                    decoration: BoxDecoration(
+                      color: ConstColor.errorColor,
+                      borderRadius: BorderRadius.circular(10.r),
+                    ),
+                    child: CustomText(
+                      title: '$badgeCount',
+                      textSize: 10.sp,
+                      fontWeight: FontWeight.w700,
+                      textColor: Colors.white,
+                    ),
                   ),
                 ],
               ],
             ),
             SizedBox(height: 6.h),
-            Container(height: 2.h, width: 24.w, color: isSelected ? ConstColor.primaryColor : Colors.transparent),
+            Container(
+              height: 2.h,
+              width: 24.w,
+              color: isSelected ? ConstColor.primaryColor : Colors.transparent,
+            ),
           ],
         ),
       ),
@@ -125,27 +172,88 @@ class _TabItem extends StatelessWidget {
   }
 }
 
-class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({required this.data});
-  final NotificationItemModel data;
+/// Ekta group (Today / Earlier) er sob notification ekta white card e.
+class _NotificationGroupCard extends StatelessWidget {
+  const _NotificationGroupCard({required this.items});
+
+  final List<NotificationItemModel> items;
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14.r),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withAlpha(12),
+            blurRadius: 2,
+            offset: const Offset(0, 1),
+          ),
+          BoxShadow(
+            color: const Color(0xFF0F172A).withAlpha(18),
+            blurRadius: 3,
+            offset: const Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          for (int i = 0; i < items.length; i++) ...[
+            _NotificationTile(data: items[i]),
+            if (i != items.length - 1)
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: ConstColor.dividerColor,
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _NotificationTile extends StatelessWidget {
+  const _NotificationTile({required this.data});
+
+  final NotificationItemModel data;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
       padding: EdgeInsets.all(12.r),
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14.r)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          CustomIconBadge(icon: data.icon, iconColor: data.iconColor, backgroundColor: data.iconBg, size: 42, isCircle: false, borderRadius: 12),
+          CustomIconBadge(
+            icon: data.icon,
+            svgPath: data.svgPath,
+            iconColor: data.iconColor,
+            backgroundColor: data.iconBg,
+            size: 42,
+            isCircle: false,
+            borderRadius: 12,
+          ),
           SizedBox(width: 12.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CustomText(title: data.title, textSize: 13.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor, maxLine: 1),
+                CustomText(
+                  title: data.title,
+                  textSize: 13.sp,
+                  fontWeight: data.isUnread ? FontWeight.w700 : FontWeight.w600,
+                  textColor: ConstColor.titleColor,
+                  maxLine: 1,
+                ),
                 SizedBox(height: 2.h),
-                CustomText(title: data.subtitle, textSize: 12.sp, textColor: ConstColor.bodyColor, maxLine: 2),
+                CustomText(
+                  title: data.subtitle,
+                  textSize: 12.sp,
+                  textColor: ConstColor.bodyColor,
+                  maxLine: 2,
+                ),
               ],
             ),
           ),
@@ -153,10 +261,21 @@ class _NotificationTile extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              CustomText(title: data.time, textSize: 11.sp, textColor: ConstColor.bodyColor),
+              CustomText(
+                title: data.time,
+                textSize: 11.sp,
+                textColor: ConstColor.bodyColor,
+              ),
               if (data.isUnread) ...[
                 SizedBox(height: 6.h),
-                Container(width: 6.r, height: 6.r, decoration: BoxDecoration(color: ConstColor.primaryColor, shape: BoxShape.circle)),
+                Container(
+                  width: 6.r,
+                  height: 6.r,
+                  decoration: BoxDecoration(
+                    color: ConstColor.primaryColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
               ],
             ],
           ),
