@@ -18,6 +18,7 @@ class SignInScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<SignInScreenController>(
       init: SignInScreenController(),
+      global: false, // <-- Add this to prevent Duplicate GlobalKey issue
       builder: (controller) {
         return Scaffold(
           backgroundColor: Colors.white,

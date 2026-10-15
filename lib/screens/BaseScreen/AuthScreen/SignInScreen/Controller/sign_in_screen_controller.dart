@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../../../constant/app_api_url.dart';
 import '../../../../../routes/app_routes/app_routes.dart';
+import '../../../../../service/api/non_auth_api.dart';
+import '../../../../../service/storage/storage_services.dart';
+import '../../../../../widget/app_snack_bar/app_snack_bar.dart';
 
 class SignInScreenController extends GetxController {
   final formKey = GlobalKey<FormState>();
@@ -8,16 +12,54 @@ class SignInScreenController extends GetxController {
   final passwordController = TextEditingController();
 
   final RxBool isLoading = false.obs;
+  
+  final _api = NonAuthApi.instance.sendRequest;
+  final _storage = StorageServices.instance;
 
   Future<void> onSignIn() async {
     if (!formKey.currentState!.validate()) return;
 
     isLoading.value = true;
-    await Future.delayed(const Duration(seconds: 2)); // TODO: replace with Dio API call
-    isLoading.value = false;
+    
+    try {
+      final response = await _api.post(
+        AppApiUrl.instance.singIn,
+        data: {
+          "email": emailController.text.trim(),
+          "password": passwordController.text,
+        },
+      );
 
-    // Role was set on Role Select screen (selectedUserRole) -> NavBar reads it to build correct tabs
-    Get.offAllNamed(AppRoutes.navBar);
+      if (response.statusCode == 200) {
+        final data = response.data;
+        if (data["success"] == true) {
+          final responseData = data["data"];
+          
+          // Save tokens
+          await _storage.setToken(responseData["token"]);
+          await _storage.setRefreshToken(responseData["refreshToken"]);
+          
+          // Save user data
+          final userData = responseData["data"];
+          await _storage.setAppRoll(userData["role"]);
+          await _storage.setLogDedData(userData);
+          
+          AppSnackBar.success(data["message"] ?? "Login successfully");
+          
+          Get.offAllNamed(AppRoutes.navBar);
+        } else {
+          AppSnackBar.error(data["message"] ?? "Login failed");
+        }
+      }
+    } catch (e) {
+      if (e is num) {
+         // It might be DioException handled earlier, but let's just log and show error
+      } else {
+         AppSnackBar.error("Please Write correct email or password");
+      }
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   void onGoogleSignIn() {

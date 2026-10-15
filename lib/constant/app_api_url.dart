@@ -16,7 +16,7 @@ class AppApiUrl {
   final String imgBaseUrl = domain;
 
   // ==================== Auth ====================
-  final String register = "/users";
+  final String register = "/auth/signup";
   final String registerVerifyOtp = "/auth/verify-email";
   final String singIn = "/auth/login";
   final String forgotPassword = "/auth/forget-password";
@@ -73,7 +73,7 @@ class AppApiUrl {
 }
 
 String _getDomain() {
-  const String liveServer = "http://148.230.126.149:5001"; // 🔴live URL
+  const String liveServer = "http://10.10.7.10:8000"; // 🔴live URL
   // const String localServer = "http://10.10.7.93:5001"; // 🟡 local Server
 
   try {
