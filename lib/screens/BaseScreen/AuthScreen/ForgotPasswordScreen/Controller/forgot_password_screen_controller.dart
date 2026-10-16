@@ -15,9 +15,7 @@ class ForgotPasswordScreenController extends GetxController {
 
   Future<void> onSendCode() async {
     if (!formKey.currentState!.validate()) return;
-
     isLoading.value = true;
-    
     try {
       final response = await _api.post(
         AppApiUrl.instance.forgotPassword,

@@ -24,21 +24,11 @@ class AppApiUrl {
   final String resetPassword = "/auth/reset-password";
 
   // ==================== Home Screen ====================
-  final String nearbyListingProperty = "/listings/nearby";
-  final String listingById = "/listings";
-  final String listingsSearch = "/listings/search";
-  final String popularLocations = "/popular-locations";
 
-  // ==================== Saved Screen ====================
-  final String addFavouriteProperty = "/favorite-properties/toggle";
-  final String favouriteProperties = "/favorite-properties";
-  final String savedSearches = "/saved-searches";
-  final String deleteSavedSearch = "/saved-searches";
 
-  // ==================== Enquires ====================
-  final String createEnquiries = "/enquiries";
-  final String myEnquiries = "/enquiries/my-enqueries";
-  final String myEnquiriesById = "/enquiries/my-enqueries";
+
+
+
 
   // ==================== Profile ====================
   final String userProfile = "/users";

@@ -3,18 +3,12 @@ class ConstString {
   static const skip = 'Skip';
   static const next = 'Next';
   static const getStarted = 'Get Started';
-
   static const onboardingTitle1 = 'Manage Properties Effortlessly';
-  static const onboardingSubTitle1 =
-      'Add properties, manage tenants, track rent and keep everything organized in one place.';
-
+  static const onboardingSubTitle1 = 'Add properties, manage tenants, track rent and keep everything organized in one place.';
   static const onboardingTitle2 = 'Stay on Top of Maintenance';
-  static const onboardingSubTitle2 =
-      'Report issues, assign contractors, track progress and maintain hassle-free.';
-
+  static const onboardingSubTitle2 ='Report issues, assign contractors, track progress and maintain hassle-free.';
   static const onboardingTitle3 = 'Never Miss Important Things';
-  static const onboardingSubTitle3 =
-      'Smart reminders for certificates, inspections, rent, and more.';
+  static const onboardingSubTitle3 ='Smart reminders for certificates, inspections, rent, and more.';
   static const signInTitle = 'Welcome Back!';
   static const signInSubtitle = 'Sign in to continue to Landlord HQ';
   static const emailOrPhone = 'Email or Phone';
