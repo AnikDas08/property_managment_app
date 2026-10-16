@@ -68,12 +68,30 @@ class OtpVerificationScreenController extends GetxController {
             AppSnackBar.error(data["message"] ?? "OTP verification failed");
           }
         }
-      } else {
-        // Handle reset password OTP verification here if needed later
-        // ...
-        
-        await Future.delayed(const Duration(seconds: 2));
-        Get.toNamed(AppRoutes.createNewPasswordScreen);
+      } else if (purpose == 'resetPassword') {
+        final response = await _api.post(
+          AppApiUrl.instance.forgotVerifyOtp,
+          data: {
+            "email": email,
+            "oneTimeCode": otpController.text.trim(), // sent as string
+          },
+        );
+
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          final data = response.data;
+          if (data["success"] == true) {
+            final resetToken = data["data"]?.toString() ?? "";
+            if (resetToken.isNotEmpty) {
+              await _storage.setResetToken(resetToken);
+              AppSnackBar.success(data["message"] ?? "Verification successful.");
+              Get.toNamed(AppRoutes.createNewPasswordScreen);
+            } else {
+              AppSnackBar.error("Failed to retrieve reset token");
+            }
+          } else {
+            AppSnackBar.error(data["message"] ?? "OTP verification failed");
+          }
+        }
       }
     } on DioException catch (e) {
       if (e.response != null) {
@@ -90,11 +108,30 @@ class OtpVerificationScreenController extends GetxController {
     }
   }
 
-  void onResendCode() {
+  void onResendCode() async {
     if (secondsRemaining.value > 0) return;
     otpController.clear();
-    _startTimer();
-    // TODO: trigger resend-code API call
+    
+    // Resend OTP logic depending on the purpose
+    try {
+      isLoading.value = true;
+      if (purpose == 'signUp') {
+        // usually it's resend-otp or we can just ignore it for now or call signup again, but we leave it as TODO or call forgetPassword
+      } else if (purpose == 'resetPassword') {
+        final response = await _api.post(
+          AppApiUrl.instance.forgotPassword,
+          data: {"email": email},
+        );
+        if (response.statusCode == 200 || response.statusCode == 201) {
+          AppSnackBar.success("A password reset OTP has been sent to your email.");
+        }
+      }
+      _startTimer();
+    } catch (e) {
+      AppSnackBar.error("Failed to resend code");
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   @override
