@@ -20,6 +20,7 @@ class SignUpScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<SignUpScreenController>(
       init: SignUpScreenController(),
+      global: false, // <-- Add this to prevent Duplicate GlobalKey issue
       builder: (controller) {
         return Scaffold(
           backgroundColor: Colors.white,

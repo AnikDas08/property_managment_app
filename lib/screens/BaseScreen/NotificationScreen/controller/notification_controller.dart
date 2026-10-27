@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../constant/const_color.dart';
+import '../../../../constant/const_icons.dart';
 import '../../../../constant/const_string.dart';
 import '../model/notification_model.dart';
 
@@ -37,6 +38,7 @@ class NotificationController extends GetxController {
       items: g.items
           .map((i) => NotificationItemModel(
         icon: i.icon,
+        svgPath: i.svgPath,
         iconColor: i.iconColor,
         iconBg: i.iconBg,
         title: i.title,
@@ -56,7 +58,7 @@ class NotificationController extends GetxController {
         sectionLabel: ConstString.today,
         items: [
           NotificationItemModel(
-            icon: Icons.build_rounded,
+            svgPath: ConstIcons.issuesTabIcon,
             iconColor: ConstColor.errorColor,
             iconBg: ConstColor.errorBg,
             title: 'Maintenance completed',
@@ -65,7 +67,7 @@ class NotificationController extends GetxController {
             isUnread: true,
           ),
           NotificationItemModel(
-            icon: Icons.local_fire_department_rounded,
+            svgPath: ConstIcons.gasCertificateExpiryIcon,
             iconColor: ConstColor.contractorIconColor,
             iconBg: ConstColor.contractorIconBg,
             title: 'Compliance alert',
@@ -79,7 +81,7 @@ class NotificationController extends GetxController {
         sectionLabel: ConstString.earlier,
         items: [
           NotificationItemModel(
-            icon: Icons.account_balance_wallet_rounded,
+            svgPath: ConstIcons.overdueRentIcon,
             iconColor: ConstColor.tenantIconColor,
             iconBg: ConstColor.tenantIconBg,
             title: 'Rent received',
@@ -87,7 +89,7 @@ class NotificationController extends GetxController {
             time: '1d ago',
           ),
           NotificationItemModel(
-            icon: Icons.assignment_rounded,
+            svgPath: ConstIcons.inspectionScheduled,
             iconColor: ConstColor.primaryColor,
             iconBg: ConstColor.infoBg,
             title: 'Inspection scheduled',

@@ -3,7 +3,6 @@ import 'package:get/get.dart';
 import '../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../utils/app_role.dart';
 import '../../Widget/conversation_tile.dart';
-import '../../Widget/new_message_sheet.dart';
 
 class MessagesListScreenController extends GetxController {
   final searchController = TextEditingController();
@@ -25,14 +24,6 @@ class MessagesListScreenController extends GetxController {
 
   void onOpenConversation(ConversationModel conversation) {
     Get.toNamed(AppRoutes.chatDetailScreen, arguments: conversation);
-  }
-
-  void onComposeNewMessage() {
-    Get.bottomSheet(
-      NewMessageSheet(conversations: _allConversations, onSelect: onOpenConversation),
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-    );
   }
 
   @override

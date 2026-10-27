@@ -364,6 +364,19 @@ class _QuickActionsRow extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16.r),
+
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withAlpha(12),
+            blurRadius: 2,
+            offset: const Offset(0, 1),
+          ),
+          BoxShadow(
+            color: const Color(0xFF0F172A).withAlpha(18),
+            blurRadius: 3,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
       child: IntrinsicHeight(
         child: Row(
@@ -464,15 +477,28 @@ class _AttentionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(12.r),
+      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14.r),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withAlpha(12),
+            blurRadius: 2,
+            offset: const Offset(0, 1),
+          ),
+          BoxShadow(
+            color: const Color(0xFF0F172A).withAlpha(18),
+            blurRadius: 3,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
       child: Row(
         children: [
           CustomIconBadge(
             icon: data.icon,
+            svgPath: data.svgPath,
             iconColor: data.iconColor,
             backgroundColor: data.iconBg,
             size: 42,
@@ -483,6 +509,7 @@ class _AttentionTile extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 CustomText(
                   title: data.title,
@@ -520,50 +547,82 @@ class _ReminderTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14.r),
-        border: Border(
-          left: BorderSide(color: data.iconColor, width: 3.w),
-        ),
-      ),
-      child: Row(
-        children: [
-          CustomIconBadge(
-            icon: data.icon,
-            iconColor: data.iconColor,
-            backgroundColor: data.iconBg,
-            size: 40,
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF0F172A).withAlpha(12),
+            blurRadius: 2,
+            offset: const Offset(0, 1),
           ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                CustomText(
-                  title: data.title,
-                  textSize: 13.sp,
-                  fontWeight: FontWeight.w600,
-                  textColor: ConstColor.titleColor,
-                  maxLine: 1,
-                ),
-                SizedBox(height: 2.h),
-                CustomText(
-                  title: data.subtitle,
-                  textSize: 12.sp,
-                  textColor: ConstColor.bodyColor,
-                  maxLine: 1,
-                ),
-              ],
-            ),
-          ),
-          Icon(
-            Icons.chevron_right_rounded,
-            color: ConstColor.bodyColor,
-            size: 20.sp,
+          BoxShadow(
+            color: const Color(0xFF0F172A).withAlpha(18),
+            blurRadius: 3,
+            offset: const Offset(0, 1),
           ),
         ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(14.r),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // left rangin strip
+              Container(width: 3.w, color: data.iconColor),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 14.w,
+                    vertical: 12.h,
+                  ),
+                  child: Row(
+                    children: [
+                      CustomIconBadge(
+                        icon: data.icon,
+                        svgPath: data.svgPath,
+                        iconColor: data.iconColor,
+                        backgroundColor: data.iconBg,
+                        size: 42,
+                        isCircle: false,
+                        borderRadius: 12,
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            CustomText(
+                              title: data.title,
+                              textSize: 13.sp,
+                              fontWeight: FontWeight.w600,
+                              textColor: ConstColor.titleColor,
+                              maxLine: 1,
+                            ),
+                            SizedBox(height: 2.h),
+                            CustomText(
+                              title: data.subtitle,
+                              textSize: 12.sp,
+                              textColor: ConstColor.bodyColor,
+                              maxLine: 1,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: ConstColor.bodyColor,
+                        size: 20.sp,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

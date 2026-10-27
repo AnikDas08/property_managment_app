@@ -1,0 +1,18 @@
+import 'package:get/get.dart';
+import '../../../../../../routes/app_routes/app_routes.dart';
+
+class TenantDrawerController extends GetxController {
+  final RxString tenantName = "John Smith".obs;
+  
+  void onContractorsTap() {
+    Get.toNamed(AppRoutes.tenantContractorListScreen);
+  }
+
+  void onEmergencyContactTap() {
+    Get.toNamed(AppRoutes.tenantEmergencyContactScreen);
+  }
+
+  void onLogOutTap() {
+    Get.offAllNamed(AppRoutes.signInScreen);
+  }
+}

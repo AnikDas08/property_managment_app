@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../../widget/app_snack_bar/app_snack_bar.dart';
 import '../../Widget/chat_bubble.dart';
-import '../../Widget/chat_options_sheet.dart';
 import '../../Widget/conversation_tile.dart';
 
 class ChatDetailScreenController extends GetxController {
@@ -37,26 +36,17 @@ class ChatDetailScreenController extends GetxController {
     ]);
   }
 
-  void onChatOptions() {
-    Get.bottomSheet(
-      ChatOptionsSheet(
-        onMute: () {
-          Get.back();
-          AppSnackBar.message("Notifications muted"); // TODO: call mute API
-        },
-        onClearMessages: () {
-          Get.back();
-          messages.clear(); // TODO: clear via API too
-        },
-        onDeleteChat: () {
-          Get.back();
-          Get.back(); // close sheet + chat, back to list
-          // TODO: call delete-chat API
-        },
-      ),
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-    );
+  void onMuteNotifications() {
+    AppSnackBar.message("Notifications muted"); // TODO: call mute API
+  }
+
+  void onClearMessages() {
+    messages.clear(); // TODO: clear via API too
+  }
+
+  void onDeleteChat() {
+    Get.back(); // close chat detail screen, back to messages list
+    // TODO: call delete-chat API
   }
 
   void onSend() {
@@ -71,9 +61,7 @@ class ChatDetailScreenController extends GetxController {
     // TODO: send message via Dio API / socket
   }
 
-  void onCall() => AppSnackBar.message(
-    "Calling ${conversation.title}...",
-  ); // TODO: integrate real call
+
 
   @override
   void onClose() {

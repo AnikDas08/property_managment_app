@@ -36,6 +36,7 @@ class OtpVerificationScreen extends StatelessWidget {
 
     return GetBuilder<OtpVerificationScreenController>(
       init: OtpVerificationScreenController(),
+      global: false, // <-- Add this to prevent Duplicate GlobalKey issue
       builder: (controller) {
         return Scaffold(
           backgroundColor: Colors.white,

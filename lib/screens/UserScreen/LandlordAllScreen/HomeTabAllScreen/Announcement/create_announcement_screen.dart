@@ -61,8 +61,7 @@ class CreateAnnouncementScreen extends GetView<AnnouncementController> {
                 ),
               ],
             ),
-            if (controller.audience.value == AnnouncementAudience.selectedFlats &&
-                controller.selectedProperty.value != null) ...[
+            if (controller.audience.value == AnnouncementAudience.selectedFlats) ...[
               SizedBox(height: 16.h),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -86,7 +85,7 @@ class CreateAnnouncementScreen extends GetView<AnnouncementController> {
                 ],
               ),
               SizedBox(height: 6.h),
-              ...controller.selectedProperty.value!.units.map(
+              ...controller.availableFlats.map(
                 (unit) => Padding(
                   padding: EdgeInsets.only(bottom: 8.h),
                   child: _FlatSelectableTile(
@@ -221,18 +220,31 @@ class _FlatSelectableTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Checkbox(value: isSelected, onChanged: (_) => onTap(), activeColor: ConstColor.primaryColor, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            SizedBox(width: 4.w),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20.r),
-              child: AppImage(url: data.primaryTenantAvatar, width: 32.r, height: 32.r, fit: BoxFit.cover),
+            Checkbox(
+              value: isSelected, 
+              onChanged: (_) => onTap(), 
+              activeColor: ConstColor.primaryColor, 
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.r)),
+              side: BorderSide(color: ConstColor.dividerColor, width: 1.5.w),
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            SizedBox(width: 10.w),
+            SizedBox(width: 8.w),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8.r),
+              child: AppImage(
+                path: 'assets/images/home_screen_property.png', // Fallback to property mock image
+                width: 40.r, 
+                height: 40.r, 
+                fit: BoxFit.cover
+              ),
+            ),
+            SizedBox(width: 12.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CustomText(title: data.label, textSize: 13.sp, fontWeight: FontWeight.w600, textColor: ConstColor.titleColor),
+                  SizedBox(height: 2.h),
                   CustomText(title: data.occupancyLabel, textSize: 11.sp, textColor: ConstColor.bodyColor),
                 ],
               ),

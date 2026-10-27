@@ -24,7 +24,7 @@ class AppSnackBar {
         borderRadius: 12.r,
         padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 5.h),
         margin: EdgeInsets.only(
-          top: 20.h,
+          top: 10.h,
           left: 16.w,
           right: 16.w,
         ),

@@ -3,6 +3,53 @@ import 'package:get/get_instance/src/bindings_interface.dart';
 import 'package:get/get_instance/src/extension_instance.dart';
 import 'package:get/get_navigation/src/routes/get_route.dart';
 import 'package:imusa04_landlord_app/screens/BaseScreen/NavBar/nav_bar.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/PersonalInformation/controller/personalInformationController.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/PersonalInformation/personalInformationScreen.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContractorDrawerAllScreen/ContractorEmergencyContact/contractorEmergencyContact.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantMainHomeScreen/controller/tenantMainHomeController.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantMainHomeScreen/tenantMainHomeScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantReportIssue/controller/tenantReportIssueController.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantReportIssue/tenantReportIssueScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantPaymentsScreen/controller/tenantPaymentsController.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantPaymentsScreen/tenantPaymentsScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantAnnouncementsScreen/tenantAnnouncementDetails/controller/tenantAnnouncementDetailsController.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantAnnouncementsScreen/tenantAnnouncementDetails/tenantAnnouncementDetailsScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantAnnouncementsScreen/tenantAnnouncements/controller/tenantAnnouncementsController.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantAnnouncementsScreen/tenantAnnouncements/tenantAnnouncementsScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantActiveTenancy/controller/tenantActiveTenancyController.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantActiveTenancy/tenantActiveTenancyScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/tenantGallery/controller/tenantGalleryController.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/tenantGallery/tenantGalleryScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantHouserRules/controller/tenantHouserRulesController.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantHouserRules/tenantHouserRulesScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantServicesAndMeters/TenantServicesMetersDetailsScreen/TenantServicesMetersDetailsScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantServicesAndMeters/TenantServicesMetersDetailsScreen/controller/TenantServicesMetersDetailsController.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantServicesAndMeters/TenantServicesMetersScreen/TenantServicesMetersScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantServicesAndMeters/TenantServicesMetersScreen/controller/TenantServicesMetersController.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantDocuments/controller/tenantDocumentsContrller.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantDocuments/tenantDocumentsScreen.dart';
+
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantInventory/TenantInventoryList/tenant_inventory_list_screen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantInventory/TenantInventoryDetails/tenant_inventory_details_screen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantViewHomeDetailsScreen/TenantSafetyAndAlarms/tenant_safety_and_alarms_screen.dart';
+
+import '../../screens/UserScreen/TenantAllScreen/TenantDrawerAllScreen/TenantContractorList/tenant_contractor_list_screen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantDrawerAllScreen/TenantContractorDetails/tenant_contractor_details_screen.dart';
+import '../../screens/UserScreen/TenantAllScreen/TenantDrawerAllScreen/TenantEmergencyContact/tenant_emergency_contact_screen.dart';
+
+import '../../screens/UserScreen/ContrutorAllScreen/ContractorDrawerAllScreen/ContractorTenantList/contractor_tenant_list_screen.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContractorDrawerAllScreen/ContractorTenantDetails/contractor_tenant_details_screen.dart';
+
+import '../../screens/UserScreen/ContrutorAllScreen/ContrutorHomeTapScreen/ContractorHomeTap/controller/contractorHomeTapController.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContrutorHomeTapScreen/ContractorHomeTap/contractorHomeTapScreen.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobTapScreen/controller/contrutorJobTapController.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobTapScreen/contrutorJobTapScreen.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobDetailsScreen/controller/contrutorJobDetailsController.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobDetailsScreen/contrutorJobDetailsScreen.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorScheduleVisitScreen/controller/contrutorScheduleVisitController.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorScheduleVisitScreen/contrutorScheduleVisitScreen.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorInvoiceSubmissionScreen/controller/contrutorInvoiceSubmissionController.dart';
+import '../../screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorInvoiceSubmissionScreen/contrutorInvoiceSubmissionScreen.dart';
 import '../../screens/BaseScreen/AuthScreen/CreateNewPasswordScreen/create_new_password_screen.dart';
 import '../../screens/BaseScreen/AuthScreen/ForgotPasswordScreen/forgot_password_screen.dart';
 import '../../screens/BaseScreen/AuthScreen/OtpVerificationScreen/otp_verification_screen.dart';
@@ -69,7 +116,7 @@ import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyD
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Tenant/nid_document_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Tenant/tenant_add_note_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Tenant/tenant_deposit_screen.dart';
-import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Tenant/tenant_documents_screen.dart';
+import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Tenant/tenant_documents_screen.dart' as landlord_doc;
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Tenant/tenant_edit_keys_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Tenant/tenant_keys_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Tenant/tenant_notes_screen.dart';
@@ -87,8 +134,27 @@ import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyD
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Info/service_edit_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Info/services_meters_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Tenant/tenant_details_screen.dart';
+import '../../screens/UserScreen/TenantAllScreen/tenantMaintenanceTapScreen/maintenanceIssue/controller/maintenanceIssueContrller.dart';
+import '../../screens/UserScreen/TenantAllScreen/tenantMaintenanceTapScreen/maintenanceIssue/maintenanceIssueScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/tenantMaintenanceTapScreen/maintenanceTapScreen/controller/mantenanceTapController.dart';
+import '../../screens/UserScreen/TenantAllScreen/tenantMaintenanceTapScreen/maintenanceTapScreen/maintenanceTapScreen.dart';
+import '../../screens/UserScreen/TenantAllScreen/tenantMaintenanceTapScreen/viewAllContractorAssignScreen/controller/viewAllContractorAssignController.dart';
+import '../../screens/UserScreen/TenantAllScreen/tenantMaintenanceTapScreen/viewAllContractorAssignScreen/viewAllContractorAssignScreen.dart';
 import '../bindings/authBindings.dart';
 import 'app_routes.dart';
+
+import '../../screens/BaseScreen/CommonProfileScreen/ChangePasswordScreen/change_password_screen.dart';
+import '../../screens/UserScreen/ProfileDetailsScreen/landlordAllProfileScreen/LandlordSubscription/landlord_subscription_screen.dart';
+import '../../screens/UserScreen/ProfileDetailsScreen/landlordAllProfileScreen/LandlordTransactionHistory/landlord_transaction_history_screen.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/NotificationSettings/notification_settings_screen.dart';
+import '../../screens/UserScreen/ProfileDetailsScreen/ContractorAllProfileScreen/AssignedProperties/assigned_properties_screen.dart';
+import '../../screens/UserScreen/ProfileDetailsScreen/ContractorAllProfileScreen/Certificates/certificates_screen.dart';
+import '../../screens/UserScreen/ProfileDetailsScreen/ContractorAllProfileScreen/EarningsPayouts/earnings_payouts_screen.dart';
+import '../../screens/UserScreen/ProfileDetailsScreen/ContractorAllProfileScreen/Reviews/reviews_screen.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/AboutScreen/about_screen.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/HelpSupportScreen/help_support_screen.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/PrivacyPolicyScreen/privacy_policy_screen.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/TermsConditionsScreen/terms_conditions_screen.dart';
 
 List<GetPage> appRouteFile = <GetPage>[
   ////////////Auth Part////////////
@@ -120,6 +186,69 @@ List<GetPage> appRouteFile = <GetPage>[
     name: AppRoutes.passwordUpdatedScreen,
     page: () => const PasswordUpdatedScreen(),
   ),
+
+
+  //======================= Profile =========================
+  GetPage(
+    name: AppRoutes.personalInformationScreen,
+    page: () => const PersonalInformationScreen(),
+    binding: BindingsBuilder(
+          () => Get.lazyPut(() => PersonalInformationController(), fenix: true),
+    ),
+  ),
+  GetPage(
+    name: AppRoutes.landlordTransactionHistoryScreen,
+    page: () => const LandlordTransactionHistoryScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.landlordSubscriptionScreen,
+    page: () => const LandlordSubscriptionScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.assignedPropertiesScreen,
+    page: () => const AssignedPropertiesScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.certificatesScreen,
+    page: () => const CertificatesScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.earningsPayoutsScreen,
+    page: () => const EarningsPayoutsScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.reviewsScreen,
+    page: () => const ReviewsScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.notificationSettingsScreen,
+    page: () => const NotificationSettingsScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.changePasswordScreen,
+    page: () => const ChangePasswordScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.aboutScreen,
+    page: () => const AboutScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.helpSupportScreen,
+    page: () => const HelpSupportScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.privacyPolicyScreen,
+    page: () => const PrivacyPolicyScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.termsConditionsScreen,
+    page: () => const TermsConditionsScreen(),
+  ),
+
+  //===========================================
+
+
+
   GetPage(name: AppRoutes.signUpScreen, page: () => const SignUpScreen()),
   GetPage(
     name: AppRoutes.chatDetailScreen,
@@ -237,39 +366,23 @@ List<GetPage> appRouteFile = <GetPage>[
   GetPage(name: AppRoutes.tenantEditKeysScreen, page: () => const TenantEditKeysScreen()),
   GetPage(name: AppRoutes.tenantNotesScreen, page: () => const TenantNotesScreen()),
   GetPage(name: AppRoutes.tenantAddNoteScreen, page: () => const TenantAddNoteScreen()),
-  GetPage(name: AppRoutes.tenantDocumentsScreen, page: () => const TenantDocumentsScreen()),
+  GetPage(name: AppRoutes.landlordTenantDocumentsScreen, page: () => const landlord_doc.TenantDocumentsScreen()),
   GetPage(name: AppRoutes.inviteTenantStep1Screen, page: () => const InviteTenantStep1Screen()),
   GetPage(name: AppRoutes.inviteTenantStep2Screen, page: () => const InviteTenantStep2Screen()),
   GetPage(name: AppRoutes.inviteTenantStep3Screen, page: () => const InviteTenantStep3Screen()),
   // app_routes_file.dart
   GetPage(name: AppRoutes.safetyAlarmsScreen, page: () => const SafetyAlarmsScreen()),
   GetPage(name: AppRoutes.appliancesScreen, page: () => const AppliancesScreen()),
-  GetPage(
-    name: AppRoutes.inspectionsScreen,
-    page: () => const InspectionsScreen(),
-    binding: BindingsBuilder(() => Get.lazyPut(() => InspectionsController(), fenix: true)),
-  ),
+  GetPage(name: AppRoutes.inspectionsScreen, page: () => const InspectionsScreen(), binding: BindingsBuilder(() => Get.lazyPut(() => InspectionsController(), fenix: true)),),
   GetPage(name: AppRoutes.conductInspectionScreen, page: () => const ConductInspectionScreen()),
   GetPage(name: AppRoutes.inspectionReportScreen, page: () => const InspectionReportScreen()),
-  GetPage(
-    name: AppRoutes.houseRulesScreen,
-    page: () => const HouseRulesScreen(),
-    binding: BindingsBuilder(() => Get.lazyPut(() => HouseRulesController(), fenix: true)),
-  ),
+  GetPage(name: AppRoutes.houseRulesScreen, page: () => const HouseRulesScreen(), binding: BindingsBuilder(() => Get.lazyPut(() => HouseRulesController(), fenix: true)),),
   GetPage(name: AppRoutes.editHouseRulesScreen, page: () => const EditHouseRulesScreen()),
-  GetPage(
-    name: AppRoutes.inventoryScreen,
-    page: () => const InventoryScreen(),
-    binding: BindingsBuilder(() => Get.lazyPut(() => InventoryController(), fenix: true)),
-  ),
+  GetPage(name: AppRoutes.inventoryScreen, page: () => const InventoryScreen(), binding: BindingsBuilder(() => Get.lazyPut(() => InventoryController(), fenix: true)),),
   GetPage(name: AppRoutes.roomItemsScreen, page: () => const RoomItemsScreen()),
   // app_routes_file.dar
   GetPage(name: AppRoutes.unitDetailScreen, page: () => const UnitDetailScreen()),
-  GetPage(
-    name: AppRoutes.addUnitScreen,
-    page: () => const AddUnitScreen(),
-    binding: BindingsBuilder(() => Get.put(UnitDetailController())),
-  ),
+  GetPage(name: AppRoutes.addUnitScreen, page: () => const AddUnitScreen(), binding: BindingsBuilder(() => Get.put(UnitDetailController())),),
   GetPage(name: AppRoutes.keysAccessScreen, page: () => const KeysAccessScreen()),
   GetPage(name: AppRoutes.addKeySetScreen, page: () => const KeySetFormScreen()),
   GetPage(name: AppRoutes.editKeySetScreen, page: () => const KeySetFormScreen()),
@@ -294,4 +407,145 @@ List<GetPage> appRouteFile = <GetPage>[
   GetPage(name: AppRoutes.inviteContractorScreen, page: () => const InviteContractorScreen()),
   GetPage(name: AppRoutes.contractorDetailScreen, page: () => const ContractorDetailScreen()),
   GetPage(name: AppRoutes.contractorReviewsScreen, page: () => const ContractorReviewsScreen()),
+
+
+  //==============================================Tenant ================================
+
+  GetPage(
+    name: AppRoutes.tenantInventoryListScreen,
+    page: () => const TenantInventoryListScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.tenantInventoryDetailsScreen,
+    page: () => const TenantInventoryDetailsScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.tenantSafetyAndAlarmsScreen,
+    page: () => const TenantSafetyAndAlarmsScreen(),
+  ),
+
+  GetPage(
+    name: AppRoutes.tenantMaintenanceTapScreen,
+    page: () => const MaintenanceTapScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => MantenanceTapController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantMaintenanceIssueScreen,
+    page: () => const MaintenanceIssueScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => MaintenanceIssueContrller(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantViewAllContractorAssignScreen,
+    page: () => const ViewAllContractorAssignScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => ViewAllContractorAssignController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantMainHomeScreen,
+    page: () => const TenantMainHomeScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => TenantMainHomeController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantReportIssueScreen,
+    page: () => const TenantReportIssueScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => TenantReportIssueController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantPaymentsScreen,
+    page: () => const TenantPaymentsScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => TenantPaymentsController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantAnnouncementsScreen,
+    page: () => const TenantAnnouncementsScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => TenantAnnouncementsController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantAnnouncementDetailsScreen,
+    page: () => const TenantAnnouncementDetailsScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => TenantAnnouncementDetailsController(), fenix: true)),
+  ),
+
+  GetPage(
+    name: AppRoutes.tenantActiveTenancyScreen,
+    page: () => const TenantActiveTenancyScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => TenantActiveTenancyController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantGalleryScreen,
+    page: () => const TenantGalleryScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => TenantGalleryController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantHouseRulesScreen,
+    page: () => const TenantHouserRulesScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => TenantHouserRulesController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantServicesMetersScreen,
+    page: () => const TenantServicesMetersScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => TenantServicesMetersController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantServicesMetersDetailsScreen,
+    page: () => const TenantServicesMetersDetailsScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => TenantServicesMetersDetailsController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.tenantDocumentsScreen,
+    page: () => const TenantDocumentScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => TenantDocumentController(), fenix: true)),
+  ),
+
+  GetPage(
+    name: AppRoutes.tenantContractorListScreen,
+    page: () => const TenantContractorListScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.tenantContractorDetailsScreen,
+    page: () => const TenantContractorDetailsScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.tenantEmergencyContactScreen,
+    page: () => const TenantEmergencyContactScreen(),
+  ),
+
+  //============================================== Contractor ================================
+  GetPage(
+    name: AppRoutes.contractorEmergencyContact,
+    page: () => const ContractorEmergencyContact(),
+  ),
+  GetPage(
+    name: AppRoutes.contractorTenantListScreen,
+    page: () => const ContractorTenantListScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.contractorTenantDetailsScreen,
+    page: () => const ContractorTenantDetailsScreen(),
+  ),
+
+  GetPage(
+    name: AppRoutes.contractorHomeTapScreen,
+    page: () => const ContractorHomeTapScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => ContractorHomeTapController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.contractorJobTapScreen,
+    page: () => const ContrutorJobTapScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => ContrutorJobTapController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.contractorJobDetailsScreen,
+    page: () => const ContrutorJobDetailsScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => ContrutorJobDetailsController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.contractorScheduleVisitScreen,
+    page: () => const ContrutorScheduleVisitScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => ContrutorScheduleVisitController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.contractorInvoiceSubmissionScreen,
+    page: () => const ContrutorInvoiceSubmissionScreen(),
+    binding: BindingsBuilder(() => Get.lazyPut(() => ContrutorInvoiceSubmissionController(), fenix: true)),
+  ),
 ];

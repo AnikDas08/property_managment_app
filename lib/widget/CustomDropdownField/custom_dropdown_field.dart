@@ -14,6 +14,7 @@ class CustomDropdownField<T> extends StatelessWidget {
     required this.onChanged,
     this.hintText = 'Select',
     this.backgroundColor,
+    this.selectedItemBuilder,
   });
 
   final String? label;
@@ -23,6 +24,7 @@ class CustomDropdownField<T> extends StatelessWidget {
   final ValueChanged<T?> onChanged;
   final String hintText;
   final Color? backgroundColor;
+  final DropdownButtonBuilder? selectedItemBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -66,13 +68,14 @@ class CustomDropdownField<T> extends StatelessWidget {
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButton<T>(
-              borderRadius: BorderRadius.all(Radius.circular(12)),
+              borderRadius: BorderRadius.all(Radius.circular(16.r)),
               value: value,
               isExpanded: true,
               dropdownColor: Colors.white,
               hint: CustomText(title: hintText, textSize: 14.sp, textColor: ConstColor.bodyColor),
               icon: Icon(Icons.keyboard_arrow_down_rounded, color: ConstColor.bodyColor),
               items: items,
+              selectedItemBuilder: selectedItemBuilder,
               onChanged: onChanged,
             ),
           ),

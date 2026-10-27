@@ -27,7 +27,14 @@ class AnnouncementController extends GetxController {
   final canSendRx = false.obs;
 
   bool get allFlatsSelected =>
-      selectedProperty.value != null && selectedFlatIds.length == selectedProperty.value!.units.length;
+      availableFlats.isNotEmpty && selectedFlatIds.length == availableFlats.length;
+
+  List<UnitModel> get availableFlats {
+    if (selectedProperty.value != null) {
+      return selectedProperty.value!.units;
+    }
+    return properties.expand((p) => p.units).toList();
+  }
 
   @override
   void onInit() {
@@ -42,8 +49,7 @@ class AnnouncementController extends GetxController {
   }
 
   void _validate() {
-    canSendRx.value = selectedProperty.value != null &&
-        titleController.text.trim().isNotEmpty &&
+    canSendRx.value = titleController.text.trim().isNotEmpty &&
         messageController.text.trim().isNotEmpty &&
         (audience.value == AnnouncementAudience.entireProperty || selectedFlatIds.isNotEmpty);
   }
@@ -123,11 +129,10 @@ class AnnouncementController extends GetxController {
   }
 
   void toggleAllFlats() {
-    final units = selectedProperty.value?.units ?? [];
     if (allFlatsSelected) {
       selectedFlatIds.clear();
     } else {
-      selectedFlatIds.assignAll(units.map((u) => u.id));
+      selectedFlatIds.assignAll(availableFlats.map((u) => u.id));
     }
   }
 
@@ -152,9 +157,11 @@ class AnnouncementController extends GetxController {
     isSending.value = true;
     await Future.delayed(const Duration(seconds: 1));
 
+    final propertyName = selectedProperty.value?.name ?? 'All Properties';
+
     final sentToLabel = audience.value == AnnouncementAudience.entireProperty
-        ? 'All flats in ${selectedProperty.value!.name}'
-        : selectedProperty.value!.units
+        ? 'All flats in $propertyName'
+        : availableFlats
             .where((u) => selectedFlatIds.contains(u.id))
             .map((u) => u.label)
             .join(', ');
@@ -165,7 +172,7 @@ class AnnouncementController extends GetxController {
         id: DateTime.now().millisecondsSinceEpoch.toString(),
         title: titleController.text.trim(),
         message: messageController.text.trim(),
-        propertyName: selectedProperty.value!.name,
+        propertyName: propertyName,
         imageUrl: pickedImagePath.value,
         sentToLabel: sentToLabel,
         dateTimeLabel: 'Just now',

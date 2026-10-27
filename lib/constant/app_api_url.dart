@@ -16,7 +16,7 @@ class AppApiUrl {
   final String imgBaseUrl = domain;
 
   // ==================== Auth ====================
-  final String register = "/users";
+  final String register = "/auth/signup";
   final String registerVerifyOtp = "/auth/verify-email";
   final String singIn = "/auth/login";
   final String forgotPassword = "/auth/forget-password";
@@ -24,21 +24,11 @@ class AppApiUrl {
   final String resetPassword = "/auth/reset-password";
 
   // ==================== Home Screen ====================
-  final String nearbyListingProperty = "/listings/nearby";
-  final String listingById = "/listings";
-  final String listingsSearch = "/listings/search";
-  final String popularLocations = "/popular-locations";
 
-  // ==================== Saved Screen ====================
-  final String addFavouriteProperty = "/favorite-properties/toggle";
-  final String favouriteProperties = "/favorite-properties";
-  final String savedSearches = "/saved-searches";
-  final String deleteSavedSearch = "/saved-searches";
 
-  // ==================== Enquires ====================
-  final String createEnquiries = "/enquiries";
-  final String myEnquiries = "/enquiries/my-enqueries";
-  final String myEnquiriesById = "/enquiries/my-enqueries";
+
+
+
 
   // ==================== Profile ====================
   final String userProfile = "/users";
@@ -73,7 +63,7 @@ class AppApiUrl {
 }
 
 String _getDomain() {
-  const String liveServer = "http://148.230.126.149:5001"; // 🔴live URL
+  const String liveServer = "http://10.10.7.10:8000"; // 🔴live URL
   // const String localServer = "http://10.10.7.93:5001"; // 🟡 local Server
 
   try {
@@ -85,4 +75,4 @@ String _getDomain() {
   }
 }
 
-// 10.10.7.93:5001/api/v1
+

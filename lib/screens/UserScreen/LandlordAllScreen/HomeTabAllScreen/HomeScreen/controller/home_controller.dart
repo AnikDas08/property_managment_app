@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../../../constant/const_color.dart';
+import '../../../../../../constant/const_icons.dart';
 import '../model/home_dashboard_model.dart';
 
 class HomeController extends GetxController {
@@ -52,14 +53,14 @@ class HomeController extends GetxController {
 
     attentionItems.value = [
       AttentionItemModel(
-        icon: Icons.receipt_long_rounded,
+        svgPath: ConstIcons.overdueRentIcon,
         iconColor: ConstColor.errorColor,
         iconBg: ConstColor.errorBg,
         title: '1 overdue rent',
         subtitle: '£1,850 to collect',
       ),
       AttentionItemModel(
-        icon: Icons.build_rounded,
+        svgPath: ConstIcons.issuesTabIcon,
         iconColor: ConstColor.contractorIconColor,
         iconBg: ConstColor.contractorIconBg,
         title: '3 tenant reports need contractor',
@@ -69,14 +70,14 @@ class HomeController extends GetxController {
 
     reminders.value = [
       ReminderItemModel(
-        icon: Icons.local_fire_department_rounded,
+        svgPath: ConstIcons.gasCertificateExpiryIcon,
         iconColor: ConstColor.errorColor,
         iconBg: ConstColor.errorBg,
         title: 'Gas Certificate Expiry',
         subtitle: '45 Queens Road · 342 days overdue',
       ),
       ReminderItemModel(
-        icon: Icons.local_fire_department_rounded,
+        svgPath: ConstIcons.gasCertificateExpiryIcon,
         iconColor: ConstColor.errorColor,
         iconBg: ConstColor.errorBg,
         title: 'Gas Certificate Expiry',

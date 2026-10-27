@@ -1,4 +1,3 @@
-// lib/screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/HomeScreen/model/home_dashboard_model.dart
 import 'package:flutter/material.dart';
 
 class IncomeOverviewModel {
@@ -32,33 +31,37 @@ class FinancialOverviewModel {
 }
 
 class AttentionItemModel {
-  final IconData icon;
+  final IconData? icon;
+  final String? svgPath;
   final Color iconColor;
   final Color iconBg;
   final String title;
   final String subtitle;
 
   const AttentionItemModel({
-    required this.icon,
+    this.icon,
+    this.svgPath,
     required this.iconColor,
     required this.iconBg,
     required this.title,
     required this.subtitle,
-  });
+  }) : assert(icon != null || svgPath != null, 'Provide either icon or svgPath');
 }
 
 class ReminderItemModel {
-  final IconData icon;
+  final IconData? icon;
+  final String? svgPath;
   final Color iconColor;
   final Color iconBg;
   final String title;
   final String subtitle;
 
   const ReminderItemModel({
-    required this.icon,
+    this.icon,
+    this.svgPath,
     required this.iconColor,
     required this.iconBg,
     required this.title,
     required this.subtitle,
-  });
+  }) : assert(icon != null || svgPath != null, 'Provide either icon or svgPath');
 }

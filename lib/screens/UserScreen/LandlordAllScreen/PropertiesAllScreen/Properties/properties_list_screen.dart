@@ -1,7 +1,9 @@
 // lib/screens/UserScreen/LandlordAllScreen/Properties/properties_list_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/const_icons.dart';
 import '../../../../../constant/const_color.dart';
 import '../../../../../constant/const_string.dart';
 import '../../../../../models/property_model.dart';
@@ -48,7 +50,7 @@ class PropertiesListScreen extends GetView<PropertiesController> {
                 children: [
                   Expanded(
                     child: _PortfolioStat(
-                      icon: Icons.apartment_rounded,
+                      svgPath: ConstIcons.propertiesTabIcon,
                       iconColor: ConstColor.primaryColor,
                       iconBg: ConstColor.infoBg,
                       value: '${controller.totalPropertiesCount}',
@@ -57,7 +59,7 @@ class PropertiesListScreen extends GetView<PropertiesController> {
                   ),
                   Expanded(
                     child: _PortfolioStat(
-                      icon: Icons.home_work_outlined,
+                      svgPath: ConstIcons.homeTabIcon,
                       iconColor: ConstColor.tenantIconColor,
                       iconBg: ConstColor.tenantIconBg,
                       value: '${controller.totalUnitsCount}',
@@ -98,16 +100,20 @@ class PropertiesListScreen extends GetView<PropertiesController> {
   }
 }
 
+
+
 class _PortfolioStat extends StatelessWidget {
   const _PortfolioStat({
-    required this.icon,
+    this.icon,
+    this.svgPath,
     required this.iconColor,
     required this.iconBg,
     required this.value,
     required this.label,
-  });
+  }) : assert(icon != null || svgPath != null, 'Provide either icon or svgPath');
 
-  final IconData icon;
+  final IconData? icon;
+  final String? svgPath;
   final Color iconColor;
   final Color iconBg;
   final String value;
@@ -124,7 +130,16 @@ class _PortfolioStat extends StatelessWidget {
             color: iconBg,
             borderRadius: BorderRadius.circular(10.r),
           ),
-          child: Icon(icon, color: iconColor, size: 18.sp),
+          child: Center(
+            child: svgPath != null
+                ? SvgPicture.asset(
+              svgPath!,
+              width: 18.sp,
+              height: 18.sp,
+              colorFilter: ColorFilter.mode(iconColor, BlendMode.srcIn),
+            )
+                : Icon(icon, color: iconColor, size: 18.sp),
+          ),
         ),
         SizedBox(width: 6.w),
         Expanded(
@@ -152,6 +167,7 @@ class _PortfolioStat extends StatelessWidget {
   }
 }
 
+
 class _PropertyFilterTabs extends StatelessWidget {
   const _PropertyFilterTabs({
     required this.selectedFilter,
@@ -171,19 +187,19 @@ class _PropertyFilterTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final tabs = [
       (
-        filter: PropertiesFilter.all,
-        count: allCount,
-        icon: Icons.apartment_rounded,
+      filter: PropertiesFilter.all,
+      count: allCount,
+      svgPath: ConstIcons.propertiesTabIcon,
       ),
       (
-        filter: PropertiesFilter.occupied,
-        count: occupiedCount,
-        icon: Icons.people_outline_rounded,
+      filter: PropertiesFilter.occupied,
+      count: occupiedCount,
+      svgPath: ConstIcons.peopleIconDrawer,
       ),
       (
-        filter: PropertiesFilter.vacant,
-        count: vacantCount,
-        icon: Icons.home_outlined,
+      filter: PropertiesFilter.vacant,
+      count: vacantCount,
+      svgPath: ConstIcons.homeTabIcon,
       ),
     ];
     return Row(
@@ -209,19 +225,21 @@ class _PropertyFilterTabs extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    tab.icon,
-                    size: 14.sp,
-                    color: isSelected ? Colors.white : ConstColor.titleColor,
+                  SvgPicture.asset(
+                    tab.svgPath,
+                    width: 14.sp,
+                    height: 14.sp,
+                    colorFilter: ColorFilter.mode(
+                      isSelected ? Colors.white : ConstColor.titleColor,
+                      BlendMode.srcIn,
+                    ),
                   ),
                   SizedBox(width: 4.w),
                   CustomText(
                     title: '${tab.filter.label} (${tab.count})',
                     textSize: 12.sp,
                     fontWeight: FontWeight.w600,
-                    textColor: isSelected
-                        ? Colors.white
-                        : ConstColor.titleColor,
+                    textColor: isSelected ? Colors.white : ConstColor.titleColor,
                   ),
                 ],
               ),
@@ -232,7 +250,6 @@ class _PropertyFilterTabs extends StatelessWidget {
     );
   }
 }
-
 class _PropertyCard extends StatelessWidget {
   const _PropertyCard({required this.data});
 
@@ -390,21 +407,18 @@ class _PropertyCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _PropertyStatColumn(
-                    icon: Icons.payments_outlined,
                     label: ConstString.monthlyRentLabel,
                     value: '£${(data.monthlyRent ?? 0).toStringAsFixed(0)}',
                   ),
                 ),
                 Expanded(
                   child: _PropertyStatColumn(
-                    icon: Icons.door_front_door_outlined,
                     label: ConstString.totalUnitsShort,
                     value: '${data.totalUnitsCount}',
                   ),
                 ),
                 Expanded(
                   child: _PropertyStatColumn(
-                    icon: Icons.trending_up_rounded,
                     label: ConstString.occupancyRate,
                     value: '${data.occupancyPercentage}%',
                   ),
@@ -420,12 +434,10 @@ class _PropertyCard extends StatelessWidget {
 
 class _PropertyStatColumn extends StatelessWidget {
   const _PropertyStatColumn({
-    required this.icon,
     required this.label,
     required this.value,
   });
 
-  final IconData icon;
   final String label;
   final String value;
 
@@ -434,16 +446,10 @@ class _PropertyStatColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            Icon(icon, size: 12.sp, color: ConstColor.bodyColor),
-            SizedBox(width: 4.w),
-            CustomText(
-              title: label,
-              textSize: 10.sp,
-              textColor: ConstColor.bodyColor,
-            ),
-          ],
+        CustomText(
+          title: label,
+          textSize: 10.sp,
+          textColor: ConstColor.bodyColor,
         ),
         SizedBox(height: 2.h),
         CustomText(
