@@ -61,39 +61,48 @@ class ServiceDetailScreen extends GetView<PropertyDetailController> {
             ),
           ],
         ),
-        body: ListView(
-          padding: EdgeInsets.all(16.r),
-          children: [
-            if (data.photoPath != null) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16.r),
-                child: AppImage(
-                  filePath: data.photoPath,
-                  width: double.infinity,
-                  height: 150.h,
-                  fit: BoxFit.cover,
+        body: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.all(16.r),
+            children: [
+              if (data.photoPath != null && data.photoPath!.isNotEmpty) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16.r),
+                  child: AppImage(
+                    url: (data.photoPath!.startsWith('http') ||
+                            data.photoPath!.startsWith('/'))
+                        ? data.photoPath
+                        : null,
+                    filePath: (!data.photoPath!.startsWith('http') &&
+                            !data.photoPath!.startsWith('/'))
+                        ? data.photoPath
+                        : null,
+                    width: double.infinity,
+                    height: 150.h,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                SizedBox(height: 14.h),
+              ],
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 16.r),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16.r),
+                  border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
+                ),
+                child: Column(
+                  children: data.fields.asMap().entries.map((e) {
+                    return DetailRow(
+                      label: e.value.label,
+                      value: e.value.value.isEmpty ? '-' : e.value.value,
+                      isLast: e.key == data.fields.length - 1,
+                    );
+                  }).toList(),
                 ),
               ),
-              SizedBox(height: 14.h),
             ],
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 16.r),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16.r),
-                border: Border.all(color: ConstColor.titleColor.withAlpha(30))
-              ),
-              child: Column(
-                children: data.fields.asMap().entries.map((e) {
-                  return DetailRow(
-                    label: e.value.label,
-                    value: e.value.value.isEmpty ? '-' : e.value.value,
-                    isLast: e.key == data.fields.length - 1,
-                  );
-                }).toList(),
-              ),
-            ),
-          ],
+          ),
         ),
       );
     });

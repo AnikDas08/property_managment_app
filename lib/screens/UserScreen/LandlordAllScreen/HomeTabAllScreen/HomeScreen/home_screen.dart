@@ -14,6 +14,7 @@ import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import 'controller/home_controller.dart';
 import 'model/home_dashboard_model.dart';
+import 'widget/home_reminder_tile.dart';
 
 class HomeScreen extends GetView<HomeController> {
   const HomeScreen({super.key});
@@ -36,44 +37,52 @@ class HomeScreen extends GetView<HomeController> {
           tagline: ConstString.homeAppTagline,
         ),
         actions: [
-          AppBarBell(
-            onTap: () => Get.toNamed(AppRoutes.notificationScreen),
-            badgeCount: 0,
+          Obx(
+            () => AppBarBell(
+              onTap: () async {
+                await Get.toNamed(AppRoutes.notificationScreen);
+                controller.refreshUnreadCount();
+              },
+              badgeCount: controller.unreadNotificationCount.value,
+            ),
           ),
         ],
       ),
       body: Obx(
-        () => ListView(
-          padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
-          children: [
-            _IncomeOverviewCard(data: controller.incomeOverview.value),
-            SizedBox(height: 16.h),
-            _FinancialOverviewCard(data: controller.financialOverview.value),
-            SizedBox(height: 16.h),
-            const _QuickActionsRow(),
-            SizedBox(height: 20.h),
-            CustomSectionHeader(title: ConstString.needsAttention),
-            SizedBox(height: 10.h),
-            ...controller.attentionItems.map(
-              (item) => Padding(
-                padding: EdgeInsets.only(bottom: 10.h),
-                child: _AttentionTile(data: item),
+        () => RefreshIndicator(
+          onRefresh: controller.fetchDashboard,
+          child: ListView(
+            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+            children: [
+              _IncomeOverviewCard(data: controller.incomeOverview.value),
+              SizedBox(height: 16.h),
+              _FinancialOverviewCard(data: controller.financialOverview.value),
+              SizedBox(height: 16.h),
+              const _QuickActionsRow(),
+              SizedBox(height: 20.h),
+              CustomSectionHeader(title: ConstString.needsAttention),
+              SizedBox(height: 10.h),
+              ...controller.attentionItems.map(
+                (item) => Padding(
+                  padding: EdgeInsets.only(bottom: 10.h),
+                  child: _AttentionTile(data: item),
+                ),
               ),
-            ),
-            SizedBox(height: 10.h),
-            CustomSectionHeader(
-              title: ConstString.smartReminders,
-              actionLabel: ConstString.viewAll,
-              onActionTap: () {},
-            ),
-            SizedBox(height: 10.h),
-            ...controller.reminders.map(
-              (item) => Padding(
-                padding: EdgeInsets.only(bottom: 10.h),
-                child: _ReminderTile(data: item),
+              SizedBox(height: 10.h),
+              CustomSectionHeader(
+                title: ConstString.smartReminders,
+                actionLabel: ConstString.viewAll,
+                onActionTap: () => Get.toNamed(AppRoutes.smartRemindersViewAllScreen),
               ),
-            ),
-          ],
+              SizedBox(height: 10.h),
+              ...controller.reminders.map(
+                (item) => Padding(
+                  padding: EdgeInsets.only(bottom: 10.h),
+                  child: _ReminderTile(data: item),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -135,16 +144,18 @@ class _IncomeOverviewCard extends StatelessWidget {
                 ),
                 SizedBox(height: 6.h),
                 CustomText(
-                  title:
-                      '£${data.monthlyIncome.toStringAsFixed(0).replaceAllMapped(RegExp(r"(\d{1,3})(?=(\d{3})+(?!\d))"), (Match m) => "${m[1]},")}',
+                  title: data.formattedMonthlyIncome.isNotEmpty
+                      ? data.formattedMonthlyIncome
+                      : '${data.currency}${data.monthlyIncome.toStringAsFixed(0).replaceAllMapped(RegExp(r"(\d{1,3})(?=(\d{3})+(?!\d))"), (Match m) => "${m[1]},")}',
                   textSize: 30.sp,
                   fontWeight: FontWeight.w800,
                   textColor: Colors.white,
                 ),
                 SizedBox(height: 4.h),
                 CustomText(
-                  title:
-                      'From ${data.occupiedPropertiesCount} ${ConstString.occupiedPropertiesSuffix}',
+                  title: data.occupiedPropertiesText.isNotEmpty
+                      ? data.occupiedPropertiesText
+                      : 'From ${data.occupiedPropertiesCount} ${ConstString.occupiedPropertiesSuffix}',
                   textSize: 12.sp,
                   textColor: Colors.white.withAlpha(200),
                 ),
@@ -291,18 +302,21 @@ class _FinancialOverviewCard extends StatelessWidget {
                       color: ConstColor.tenantIconColor,
                       label: ConstString.paid,
                       amount: data.paidAmount,
+                      formattedAmount: data.formattedPaidAmount,
                     ),
                     SizedBox(height: 8.h),
                     _LegendRow(
                       color: ConstColor.contractorIconColor,
                       label: ConstString.pending,
                       amount: data.pendingAmount,
+                      formattedAmount: data.formattedPendingAmount,
                     ),
                     SizedBox(height: 8.h),
                     _LegendRow(
                       color: ConstColor.errorColor,
                       label: ConstString.overdue,
                       amount: data.overdueAmount,
+                      formattedAmount: data.formattedOverdueAmount,
                     ),
                   ],
                 ),
@@ -320,14 +334,20 @@ class _LegendRow extends StatelessWidget {
     required this.color,
     required this.label,
     required this.amount,
+    this.formattedAmount,
   });
 
   final Color color;
   final String label;
   final double amount;
+  final String? formattedAmount;
 
   @override
   Widget build(BuildContext context) {
+    final displayAmount = (formattedAmount != null && formattedAmount!.isNotEmpty)
+        ? formattedAmount!
+        : '£${amount.toStringAsFixed(0)}';
+
     return Row(
       children: [
         Container(
@@ -344,7 +364,7 @@ class _LegendRow extends StatelessWidget {
           ),
         ),
         CustomText(
-          title: '£${amount.toStringAsFixed(0)}',
+          title: displayAmount,
           textSize: 13.sp,
           fontWeight: FontWeight.w600,
           textColor: ConstColor.titleColor,
@@ -539,91 +559,4 @@ class _AttentionTile extends StatelessWidget {
   }
 }
 
-class _ReminderTile extends StatelessWidget {
-  const _ReminderTile({required this.data});
-
-  final ReminderItemModel data;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14.r),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withAlpha(12),
-            blurRadius: 2,
-            offset: const Offset(0, 1),
-          ),
-          BoxShadow(
-            color: const Color(0xFF0F172A).withAlpha(18),
-            blurRadius: 3,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(14.r),
-        child: IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // left rangin strip
-              Container(width: 3.w, color: data.iconColor),
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 14.w,
-                    vertical: 12.h,
-                  ),
-                  child: Row(
-                    children: [
-                      CustomIconBadge(
-                        icon: data.icon,
-                        svgPath: data.svgPath,
-                        iconColor: data.iconColor,
-                        backgroundColor: data.iconBg,
-                        size: 42,
-                        isCircle: false,
-                        borderRadius: 12,
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            CustomText(
-                              title: data.title,
-                              textSize: 13.sp,
-                              fontWeight: FontWeight.w600,
-                              textColor: ConstColor.titleColor,
-                              maxLine: 1,
-                            ),
-                            SizedBox(height: 2.h),
-                            CustomText(
-                              title: data.subtitle,
-                              textSize: 12.sp,
-                              textColor: ConstColor.bodyColor,
-                              maxLine: 1,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(
-                        Icons.chevron_right_rounded,
-                        color: ConstColor.bodyColor,
-                        size: 20.sp,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
+typedef _ReminderTile = HomeReminderTile;

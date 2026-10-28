@@ -1,7 +1,6 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../../constant/app_api_url.dart';
+import '../../utils/log/api_log.dart';
 
 /// Non-authenticated Dio client.
 /// Used for: login, register, refresh token — any request that does NOT need Bearer token.
@@ -24,7 +23,8 @@ class NonAuthApi {
       ..contentType = 'application/json'
       ..headers["Accept"] = "application/json";
 
-    _dio.interceptors.addAll([
+    _dio.interceptors.add(apiLog());
+    _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
           options.baseUrl = AppApiUrl.instance.baseUrl;
@@ -32,17 +32,7 @@ class NonAuthApi {
         },
         onError: (error, handler) => handler.next(error),
       ),
-      if (kDebugMode)
-        PrettyDioLogger(
-          requestHeader: true,
-          request: true,
-          compact: true,
-          error: true,
-          requestBody: true,
-          responseHeader: true,
-          responseBody: true,
-        ),
-    ]);
+    );
   }
 
   Dio get sendRequest => _dio;

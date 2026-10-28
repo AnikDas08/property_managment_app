@@ -1,9 +1,9 @@
 // lib/screens/UserScreen/NotificationScreen/controller/notification_controller.dart
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../constant/const_color.dart';
 import '../../../../constant/const_icons.dart';
 import '../../../../constant/const_string.dart';
+import '../../../UserScreen/LandlordAllScreen/HomeTabAllScreen/HomeScreen/controller/home_controller.dart';
 import '../model/notification_model.dart';
 
 class NotificationController extends GetxController {
@@ -49,6 +49,10 @@ class NotificationController extends GetxController {
           .toList(),
     ))
         .toList();
+
+    if (Get.isRegistered<HomeController>()) {
+      Get.find<HomeController>().unreadNotificationCount.value = 0;
+    }
   }
 
   // TODO: Replace with Dio API call once backend endpoint is ready.

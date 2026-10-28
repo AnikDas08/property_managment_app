@@ -89,6 +89,7 @@ class AppRoutes {
   static const addKeySetScreen = '/addKeySetScreen';
   static const editKeySetScreen = '/editKeySetScreen';
   static const smartRemindersScreen = '/smartRemindersScreen';
+  static const smartRemindersViewAllScreen = '/smartRemindersViewAllScreen';
   static const smartReminderDetailScreen = '/smartReminderDetailScreen';
   static const addSmartReminderScreen = '/addSmartReminderScreen';
   static const tenantsDirectoryScreen = '/tenantsDirectoryScreen';

@@ -1,4 +1,5 @@
 // lib/screens/UserScreen/LandlordAllScreen/Properties/property_form_screen.dart
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -24,70 +25,98 @@ class PropertyFormScreen extends GetView<PropertiesController> {
     return Scaffold(
       backgroundColor: ConstColor.screenBackground,
       appBar: GlobalAppBar(title: controller.isEditing ? ConstString.editProperty : ConstString.addProperty),
-      body: Obx(
-            () => ListView(
-          padding: EdgeInsets.all(16.r),
-          children: [
-            CustomText(title: ConstString.photos, textSize: 15.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor),
-            SizedBox(height: 10.h),
-            if (controller.formPhotoPaths.isNotEmpty) ...[
-              SizedBox(
-                height: 80.h,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: controller.formPhotoPaths.length,
-                  separatorBuilder: (_, __) => SizedBox(width: 8.w),
-                  itemBuilder: (context, index) => ClipRRect(
-                    borderRadius: BorderRadius.circular(10.r),
-                    child: Stack(
-                      children: [
-                        AppImage(filePath: controller.formPhotoPaths[index], width: 80.w, height: 80.h, fit: BoxFit.cover),
-                        Positioned(
-                          top: 2.h,
-                          right: 2.w,
-                          child: GestureDetector(
-                            onTap: () => controller.removePhoto(index),
-                            child: CircleAvatar(radius: 10.r, backgroundColor: Colors.black54, child: Icon(Icons.close_rounded, size: 12.sp, color: Colors.white)),
-                          ),
+      body: SafeArea(
+        child: Obx(
+          () => ListView(
+            padding: EdgeInsets.all(16.r),
+            children: [
+              CustomText(title: ConstString.photos, textSize: 15.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor),
+              SizedBox(height: 10.h),
+              if (controller.formPhotoPaths.isNotEmpty) ...[
+                SizedBox(
+                  height: 90.h,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: controller.formPhotoPaths.length,
+                    separatorBuilder: (_, __) => SizedBox(width: 8.w),
+                    itemBuilder: (context, index) {
+                      final path = controller.formPhotoPaths[index];
+                      final isNetwork = path.startsWith('http://') ||
+                          path.startsWith('https://') ||
+                          path.startsWith('/uploads');
+
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(10.r),
+                        child: Stack(
+                          children: [
+                            AppImage(
+                              url: isNetwork ? path : null,
+                              filePath: !isNetwork ? path : null,
+                              width: 90.w,
+                              height: 90.h,
+                              fit: BoxFit.cover,
+                            ),
+                            Positioned(
+                              top: 4.h,
+                              right: 4.w,
+                              child: GestureDetector(
+                                onTap: () => controller.removePhoto(index),
+                                child: CircleAvatar(
+                                  radius: 11.r,
+                                  backgroundColor: Colors.black54,
+                                  child: Icon(
+                                    Icons.close_rounded,
+                                    size: 13.sp,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
                 ),
-              ),
-              SizedBox(height: 8.h),
-            ],
-            GestureDetector(
-              onTap: () => _pickPhoto(controller),
-              child: Container(
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(vertical: 20.h),
-                decoration: BoxDecoration(
-                  border: Border.all(color: ConstColor.primaryColor.withAlpha(60)),
-                  borderRadius: BorderRadius.circular(12.r),
-                  color: ConstColor.infoBg.withAlpha(60),
-                ),
-                child: Column(
-                  children: [
-                    Icon(Icons.add_photo_alternate_outlined, color: ConstColor.primaryColor, size: 24.sp),
-                    SizedBox(height: 6.h),
-                    CustomText(
-                      title: controller.formPhotoPaths.isEmpty ? ConstString.addPropertyPhotos : ConstString.managePropertyPhotos,
-                      textSize: 13.sp,
-                      fontWeight: FontWeight.w600,
-                      textColor: ConstColor.primaryColor,
-                    ),
-                    if (controller.formPhotoPaths.isEmpty) ...[
+                SizedBox(height: 10.h),
+              ],
+              GestureDetector(
+                onTap: () => _pickPhoto(controller),
+                child: Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(vertical: 20.h),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: ConstColor.primaryColor.withAlpha(60)),
+                    borderRadius: BorderRadius.circular(12.r),
+                    color: ConstColor.infoBg.withAlpha(60),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(Icons.add_photo_alternate_outlined, color: ConstColor.primaryColor, size: 28.sp),
+                      SizedBox(height: 6.h),
+                      CustomText(
+                        title: controller.formPhotoPaths.isNotEmpty
+                            ? 'Add more photos'
+                            : ConstString.addPropertyPhotos,
+                        textSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                        textColor: ConstColor.primaryColor,
+                      ),
                       SizedBox(height: 4.h),
                       Padding(
                         padding: EdgeInsets.symmetric(horizontal: 20.w),
-                        child: CustomText(title: ConstString.addPhotosHelper, textSize: 11.sp, textColor: ConstColor.bodyColor, textAlign: TextAlign.center, maxLine: 2),
+                        child: CustomText(
+                          title: ConstString.addPhotosHelper,
+                          textSize: 11.sp,
+                          textColor: ConstColor.bodyColor,
+                          textAlign: TextAlign.center,
+                          maxLine: 2,
+                        ),
                       ),
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
             SizedBox(height: 20.h),
             CustomText(title: ConstString.propertyDetails, textSize: 15.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor),
             SizedBox(height: 10.h),
@@ -125,10 +154,15 @@ class PropertyFormScreen extends GetView<PropertiesController> {
             SizedBox(height: 6.h),
             CustomDropdownField<PropertyType>(
               label: ConstString.propertyTypeLabel,
-              value: controller.formPropertyType.value,
+              value: controller.selectedFormPropertyType,
               hintText: controller.isEditing ? ConstString.selectType : ConstString.selectTypeOptional,
-              items: PropertyType.values.map((t) => DropdownMenuItem(value: t, child: CustomText(title: t.label, textSize: 14.sp))).toList(),
+              items: controller.propertyTypes.map((t) => DropdownMenuItem(value: t, child: CustomText(title: t.name, textSize: 14.sp))).toList(),
               onChanged: (v) => controller.formPropertyType.value = v,
+              onTap: () {
+                if (controller.propertyTypes.isEmpty) {
+                  controller.fetchPropertyTypes();
+                }
+              },
             ),
             SizedBox(height: 10.h),
             Row(
@@ -170,32 +204,6 @@ class PropertyFormScreen extends GetView<PropertiesController> {
                 Expanded(child: CustomDateField(label: ConstString.valuationDate, date: controller.formValuationDate.value, onTap: () => controller.pickFormDate(context, controller.formValuationDate))),
               ],
             ),
-            if (controller.isEditing) ...[
-              SizedBox(height: 14.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: CustomTextFormField(
-                      fromTitle: ConstString.totalSizeSqft,
-                      textController: controller.totalSizeController,
-                      keyboardType: TextInputType.number,
-                      numeric: true,
-                    ),
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: CustomTextFormField(
-                      fromTitle: ConstString.alarmCode,
-                      textController: controller.alarmCodeController,
-                      hintText: CustomText(title: ConstString.alarmCodeHint, textColor: ConstColor.bodyColor, textSize: 14.sp),
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: 8.h),
-              CustomText(title: ConstString.furnished, textSize: 14.sp, fontWeight: FontWeight.w600),
-              CustomText(title: ConstString.furnishedHelper, textSize: 11.sp, textColor: ConstColor.bodyColor, maxLine: 2),
-            ],
             SizedBox(height: 14.h),
             Row(
               children: [
@@ -215,12 +223,16 @@ class PropertyFormScreen extends GetView<PropertiesController> {
             SizedBox(height: 14.h),
             Row(
               children: [
-                Expanded(child: CustomDateField(label: ConstString.insuranceRenewal, date: controller.formInsuranceRenewal.value, onTap: () => controller.pickFormDate(context, controller.formInsuranceRenewal))),
+                Expanded(
+                  child: CustomDateField(
+                    label: ConstString.insuranceRenewal,
+                    date: controller.formInsuranceRenewal.value,
+                    onTap: () => controller.pickFormDate(context, controller.formInsuranceRenewal),
+                  ),
+                ),
                 SizedBox(width: 12.w),
                 Expanded(
-                  child: controller.isEditing
-                      ? CustomDateField(label: ConstString.mortgageRenewal, date: controller.formMortgageRenewal.value, onTap: () => controller.pickFormDate(context, controller.formMortgageRenewal))
-                      : CustomDropdownField<CouncilTaxBand>(
+                  child: CustomDropdownField<CouncilTaxBand>(
                     label: ConstString.councilTax,
                     value: controller.formCouncilTaxBand.value,
                     hintText: ConstString.selectBand,
@@ -230,16 +242,6 @@ class PropertyFormScreen extends GetView<PropertiesController> {
                 ),
               ],
             ),
-            if (controller.isEditing) ...[
-              SizedBox(height: 14.h),
-              CustomDropdownField<CouncilTaxBand>(
-                label: ConstString.councilTax,
-                value: controller.formCouncilTaxBand.value,
-                hintText: ConstString.selectBand,
-                items: CouncilTaxBand.values.map((b) => DropdownMenuItem(value: b, child: CustomText(title: b.label, textSize: 14.sp))).toList(),
-                onChanged: (v) => controller.formCouncilTaxBand.value = v,
-              ),
-            ],
             SizedBox(height: 16.h),
             CustomText(title: '${ConstString.notesOptionalLabel} (optional)', textSize: 14.sp, fontWeight: FontWeight.w600),
             SizedBox(height: 8.h),
@@ -263,8 +265,9 @@ class PropertyFormScreen extends GetView<PropertiesController> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Future<void> _pickPhoto(PropertiesController controller) async {
     await MediaPickerBottomSheet.show(
@@ -273,8 +276,12 @@ class PropertyFormScreen extends GetView<PropertiesController> {
         if (file != null) controller.addPickedPhoto(file.path);
       },
       onGallery: () async {
-        final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80);
-        if (file != null) controller.addPickedPhoto(file.path);
+        final files = await ImagePicker().pickMultiImage(imageQuality: 80);
+        if (files.isNotEmpty) {
+          for (var f in files) {
+            controller.addPickedPhoto(f.path);
+          }
+        }
       },
     );
   }

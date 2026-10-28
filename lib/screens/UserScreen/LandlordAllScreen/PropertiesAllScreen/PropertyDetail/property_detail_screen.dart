@@ -43,7 +43,15 @@ class PropertyDetailScreen extends GetView<PropertyDetailController> {
                     onTap: controller.openInviteTenant,
                   ),
                 ]
-              : null,
+              : (controller.selectedTabIndex.value == 0
+                  ? [
+                      AppBarTextAction(
+                        label: ConstString.addUnit,
+                        icon: Icons.add_rounded,
+                        onTap: controller.openAddUnit,
+                      ),
+                    ]
+                  : null),
         ),
         body: Column(
           children: [
@@ -161,12 +169,68 @@ class _OverviewTab extends StatelessWidget {
                 controller.selectUnitFilter(PropertiesFilter.values[i]),
           ),
           SizedBox(height: 14.h),
-          ...controller.filteredFloors.map(
-            (floor) => Padding(
-              padding: EdgeInsets.only(bottom: 10.h),
-              child: _FloorCard(floor: floor),
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              CustomText(
+                title: 'Flats & Units',
+                textSize: 15.sp,
+                fontWeight: FontWeight.w700,
+                textColor: ConstColor.titleColor,
+              ),
+              GestureDetector(
+                onTap: controller.openAddUnit,
+                child: Container(
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                  decoration: BoxDecoration(
+                    color: ConstColor.primaryColor.withAlpha(20),
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.add_rounded, size: 16.sp, color: ConstColor.primaryColor),
+                      SizedBox(width: 4.w),
+                      CustomText(
+                        title: 'Add Flat',
+                        textSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        textColor: ConstColor.primaryColor,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
+          SizedBox(height: 10.h),
+          if (controller.filteredFlats.isEmpty)
+            Container(
+              padding: EdgeInsets.symmetric(vertical: 36.h),
+              alignment: Alignment.center,
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.apartment_outlined,
+                    size: 40.sp,
+                    color: ConstColor.bodyColor.withAlpha(120),
+                  ),
+                  SizedBox(height: 8.h),
+                  CustomText(
+                    title: 'No flats available',
+                    textSize: 13.sp,
+                    textColor: ConstColor.bodyColor,
+                  ),
+                ],
+              ),
+            )
+          else
+            ...controller.filteredFlats.map(
+              (flat) => Padding(
+                padding: EdgeInsets.only(bottom: 10.h),
+                child: _FlatCard(unit: flat),
+              ),
+            ),
         ],
       ),
     );
@@ -199,7 +263,12 @@ class _PropertyDetailHeaderCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(10.r),
                 child: property.photoUrls.isNotEmpty
                     ? AppImage(
-                        filePath: property.photoUrls.first,
+                        url: (property.photoUrls.first.startsWith('http') || property.photoUrls.first.startsWith('/'))
+                            ? property.photoUrls.first
+                            : null,
+                        filePath: (!property.photoUrls.first.startsWith('http') && !property.photoUrls.first.startsWith('/'))
+                            ? property.photoUrls.first
+                            : null,
                         width: 66.r,
                         height: 66.r,
                         fit: BoxFit.cover,
@@ -208,17 +277,18 @@ class _PropertyDetailHeaderCard extends StatelessWidget {
                         width: 66.r,
                         height: 66.r,
                         color: ConstColor.dividerColor,
+                        child: Icon(
+                          Icons.apartment_rounded,
+                          size: 30.sp,
+                          color: ConstColor.bodyColor.withAlpha(120),
+                        ),
                       ),
               ),
+              SizedBox(width: 8.w),
               Expanded(
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _HeaderStat(
-                      icon: Icons.layers_outlined,
-                      value: '${controller.totalFloors}',
-                      label: ConstString.floors,
-                    ),
                     _HeaderStat(
                       icon: Icons.door_front_door_outlined,
                       value: '${controller.totalUnits}',
@@ -259,7 +329,7 @@ class _PropertyDetailHeaderCard extends StatelessWidget {
               ),
               SizedBox(width: 4.w),
               CustomText(
-                title: '£${controller.totalRent.toStringAsFixed(0)}/mo',
+                title: controller.formattedTotalRent,
                 textSize: 14.sp,
                 fontWeight: FontWeight.w700,
                 textColor: ConstColor.primaryColor,
@@ -311,126 +381,74 @@ class _HeaderStat extends StatelessWidget {
   }
 }
 
-class _FloorCard extends StatelessWidget {
-  const _FloorCard({required this.floor});
-
-  final FloorGroupModel floor;
-
-  @override
-  Widget build(BuildContext context) {
-    final controller = Get.find<PropertyDetailController>();
-    return Obx(() {
-      final isExpanded = controller.expandedFloors.contains(floor.floorLabel);
-      return Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: ConstColor.dividerColor),
-        ),
-        child: Column(
-          children: [
-            GestureDetector(
-              onTap: () => controller.toggleFloorExpanded(floor.floorLabel),
-              child: Padding(
-                padding: EdgeInsets.all(12.r),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.layers_outlined,
-                      size: 16.sp,
-                      color: ConstColor.bodyColor,
-                    ),
-                    SizedBox(width: 8.w),
-                    Expanded(
-                      child: CustomText(
-                        title: floor.floorLabel,
-                        textSize: 13.sp,
-                        fontWeight: FontWeight.w600,
-                        textColor: ConstColor.titleColor,
-                      ),
-                    ),
-                    CustomText(
-                      title: '${floor.units.length} ${ConstString.units}',
-                      textSize: 12.sp,
-                      textColor: ConstColor.bodyColor,
-                    ),
-                    SizedBox(width: 6.w),
-                    Icon(
-                      isExpanded
-                          ? Icons.keyboard_arrow_up_rounded
-                          : Icons.keyboard_arrow_down_rounded,
-                      size: 18.sp,
-                      color: ConstColor.bodyColor,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            if (isExpanded)
-              ...floor.units.map(
-                (u) => Padding(
-                  padding: EdgeInsets.fromLTRB(12.r, 0, 12.r, 10.h),
-                  child: _UnitRow(unit: u),
-                ),
-              ),
-          ],
-        ),
-      );
-    });
-  }
-}
-
-class _UnitRow extends StatelessWidget {
-  const _UnitRow({required this.unit});
+class _FlatCard extends StatelessWidget {
+  const _FlatCard({required this.unit});
 
   final UnitDetailModel unit;
 
   @override
   Widget build(BuildContext context) {
+    final photo = unit.photoUrl;
+    final isNetwork =
+        photo != null && (photo.startsWith('http') || photo.startsWith('/'));
+
     return GestureDetector(
       onTap: () => Get.find<PropertyDetailController>().openUnitDetail(unit),
       child: Container(
-        padding: EdgeInsets.all(8.r),
+        padding: EdgeInsets.all(12.r),
         decoration: BoxDecoration(
-          color: ConstColor.screenBackground,
-          borderRadius: BorderRadius.circular(10.r),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(color: ConstColor.dividerColor),
         ),
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(8.r),
-              child: unit.photoUrl != null
+              borderRadius: BorderRadius.circular(10.r),
+              child: photo != null && photo.isNotEmpty
                   ? AppImage(
-                      filePath: unit.photoUrl,
-                      width: 40.r,
-                      height: 40.r,
+                      url: isNetwork ? photo : null,
+                      filePath: isNetwork ? null : photo,
+                      width: 52.r,
+                      height: 52.r,
                       fit: BoxFit.cover,
                     )
                   : Container(
-                      width: 40.r,
-                      height: 40.r,
-                      color: ConstColor.dividerColor,
+                      width: 52.r,
+                      height: 52.r,
+                      color: ConstColor.screenBackground,
+                      child: Icon(
+                        Icons.apartment_rounded,
+                        size: 26.sp,
+                        color: ConstColor.bodyColor.withAlpha(120),
+                      ),
                     ),
             ),
-            SizedBox(width: 10.w),
+            SizedBox(width: 12.w),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   CustomText(
                     title: unit.label,
-                    textSize: 13.sp,
+                    textSize: 14.sp,
                     fontWeight: FontWeight.w600,
                     textColor: ConstColor.titleColor,
                   ),
+                  SizedBox(height: 2.h),
                   CustomText(
-                    title: unit.bedBathLabel,
+                    title: unit.bedBathLabel.isNotEmpty
+                        ? unit.bedBathLabel
+                        : (unit.floorLabel.isNotEmpty
+                            ? unit.floorLabel
+                            : 'Flat'),
                     textSize: 11.sp,
                     textColor: ConstColor.bodyColor,
                   ),
                 ],
               ),
             ),
+            SizedBox(width: 8.w),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
@@ -445,18 +463,22 @@ class _UnitRow extends StatelessWidget {
                       ? ConstColor.tenantIconBg
                       : ConstColor.contractorIconBg,
                 ),
-                SizedBox(height: 3.h),
+                SizedBox(height: 4.h),
                 CustomText(
-                  title: '£${unit.rent.toStringAsFixed(0)}/mo',
-                  textSize: 12.sp,
-                  fontWeight: FontWeight.w600,
+                  title: unit.formattedRent != null &&
+                          unit.formattedRent!.isNotEmpty
+                      ? unit.formattedRent!
+                      : '£${unit.rent.toStringAsFixed(0)}/mo',
+                  textSize: 13.sp,
+                  fontWeight: FontWeight.w700,
                   textColor: ConstColor.titleColor,
                 ),
               ],
             ),
+            SizedBox(width: 4.w),
             Icon(
               Icons.chevron_right_rounded,
-              size: 18.sp,
+              size: 20.sp,
               color: ConstColor.bodyColor,
             ),
           ],
@@ -472,27 +494,53 @@ class _TenantsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<PropertyDetailController>();
-    return Obx(
-      () => ListView(
-        padding: EdgeInsets.all(16.r),
-        children: [
-          CustomText(
-            title: '${controller.tenants.length} ${ConstString.activeLower}',
-            textSize: 12.sp,
-            fontWeight: FontWeight.w600,
-            textColor: ConstColor.bodyColor,
-          ),
-          SizedBox(height: 10.h),
-          ...controller.tenants.map(
-            (t) => Padding(
-              padding: EdgeInsets.only(bottom: 10.h),
-              child: _TenantListTile(
-                data: t,
-                onTap: () => controller.openTenantDetails(t),
+    return SafeArea(
+      child: Obx(
+        () {
+          final tenants = controller.tenants;
+          return ListView(
+            padding: EdgeInsets.all(16.r),
+            children: [
+              CustomText(
+                title: '${tenants.length} ${ConstString.activeLower}',
+                textSize: 12.sp,
+                fontWeight: FontWeight.w600,
+                textColor: ConstColor.bodyColor,
               ),
-            ),
-          ),
-        ],
+              SizedBox(height: 10.h),
+              if (tenants.isEmpty)
+                Container(
+                  padding: EdgeInsets.symmetric(vertical: 40.h),
+                  alignment: Alignment.center,
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.people_outline_rounded,
+                        size: 40.sp,
+                        color: ConstColor.bodyColor.withAlpha(120),
+                      ),
+                      SizedBox(height: 8.h),
+                      CustomText(
+                        title: 'No tenants found',
+                        textSize: 13.sp,
+                        textColor: ConstColor.bodyColor,
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ...tenants.map(
+                  (t) => Padding(
+                    padding: EdgeInsets.only(bottom: 10.h),
+                    child: _TenantListTile(
+                      data: t,
+                      onTap: () => controller.openTenantDetails(t),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -506,25 +554,41 @@ class _TenantListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final avatar = data.avatarUrl;
+    final isNetwork =
+        avatar != null && (avatar.startsWith('http') || avatar.startsWith('/'));
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.all(10.r),
+        padding: EdgeInsets.all(12.r),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: ConstColor.bodyColor.withAlpha(50)),
+          border: Border.all(color: ConstColor.dividerColor),
         ),
         child: Row(
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(20.r),
-              child: AppImage(
-                url: data.avatarUrl,
-                width: 40.r,
-                height: 40.r,
-                fit: BoxFit.cover,
-              ),
+              child: avatar != null && avatar.isNotEmpty
+                  ? AppImage(
+                      url: isNetwork ? avatar : null,
+                      filePath: isNetwork ? null : avatar,
+                      width: 40.r,
+                      height: 40.r,
+                      fit: BoxFit.cover,
+                    )
+                  : Container(
+                      width: 40.r,
+                      height: 40.r,
+                      color: ConstColor.primaryColor.withAlpha(20),
+                      child: Icon(
+                        Icons.person_rounded,
+                        size: 22.sp,
+                        color: ConstColor.primaryColor,
+                      ),
+                    ),
             ),
             SizedBox(width: 12.w),
             Expanded(
@@ -537,9 +601,16 @@ class _TenantListTile extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     textColor: ConstColor.titleColor,
                   ),
+                  SizedBox(height: 2.h),
                   CustomText(
-                    title:
-                        '${data.unitLabel} · £${data.rent.toStringAsFixed(0)}/mo',
+                    title: data.formattedRent != null &&
+                            data.formattedRent!.isNotEmpty
+                        ? (data.unitLabel.isNotEmpty
+                            ? '${data.unitLabel} · ${data.formattedRent}'
+                            : data.formattedRent!)
+                        : (data.unitLabel.isNotEmpty
+                            ? '${data.unitLabel} · £${data.rent.toStringAsFixed(0)}/mo'
+                            : '£${data.rent.toStringAsFixed(0)}/mo'),
                     textSize: 12.sp,
                     textColor: ConstColor.bodyColor,
                   ),
@@ -566,71 +637,59 @@ class _InfoTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<PropertyDetailController>();
-    return Obx(() {
-      final p = controller.property.value ?? property;
-      return ListView(
-        padding: EdgeInsets.all(16.r),
-        children: [
-          Container(
-            padding: EdgeInsets.all(14.r),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16.r),
-              border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _HeaderStat(
-                      icon: Icons.people_outline_rounded,
-                      value: '${controller.occupiedUnits}',
-                      label: ConstString.occupied,
+    return SafeArea(
+      child: Obx(() {
+        final p = controller.property.value ?? property;
+        return ListView(
+          padding: EdgeInsets.all(16.r),
+          children: [
+            Container(
+              padding: EdgeInsets.all(14.r),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16.r),
+                border: Border.all(color: ConstColor.dividerColor),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _HeaderStat(
+                        icon: Icons.door_front_door_outlined,
+                        value: '${controller.totalUnits}',
+                        label: ConstString.units,
+                      ),
                     ),
-                  ),
-                  VerticalDivider(
-                    color: ConstColor.dividerColor,
-                    thickness: 1.w,
-                    indent: 2.h,
-                    endIndent: 2.h,
-                  ),
-                  Expanded(
-                    child: _HeaderStat(
-                      icon: Icons.door_back_door_outlined,
-                      value: '${controller.vacantUnits}',
-                      label: ConstString.vacant,
+                    VerticalDivider(
+                      color: ConstColor.dividerColor,
+                      thickness: 1.w,
+                      indent: 2.h,
+                      endIndent: 2.h,
                     ),
-                  ),
-                  VerticalDivider(
-                    color: ConstColor.dividerColor,
-                    thickness: 1.w,
-                    indent: 2.h,
-                    endIndent: 2.h,
-                  ),
-                  Expanded(
-                    child: _HeaderStat(
-                      icon: Icons.door_front_door_outlined,
-                      value: '${controller.totalUnits}',
-                      label: ConstString.units,
+                    Expanded(
+                      child: _HeaderStat(
+                        icon: Icons.people_outline_rounded,
+                        value: '${controller.occupiedUnits}',
+                        label: ConstString.occupied,
+                      ),
                     ),
-                  ),
-                  VerticalDivider(
-                    color: ConstColor.dividerColor,
-                    thickness: 1.w,
-                    indent: 2.h,
-                    endIndent: 2.h,
-                  ),
-                  Expanded(
-                    child: _HeaderStat(
-                      icon: Icons.layers_outlined,
-                      value: '${controller.totalFloors}',
-                      label: ConstString.floors,
+                    VerticalDivider(
+                      color: ConstColor.dividerColor,
+                      thickness: 1.w,
+                      indent: 2.h,
+                      endIndent: 2.h,
                     ),
-                  ),
-                ],
+                    Expanded(
+                      child: _HeaderStat(
+                        icon: Icons.door_back_door_outlined,
+                        value: '${controller.vacantUnits}',
+                        label: ConstString.vacant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
           SizedBox(height: 14.h),
           Container(
             padding: EdgeInsets.all(12.r),
@@ -669,15 +728,20 @@ class _InfoTab extends StatelessWidget {
                     scrollDirection: Axis.horizontal,
                     itemCount: p.photoUrls.length,
                     separatorBuilder: (_, index) => SizedBox(width: 8.w),
-                    itemBuilder: (context, index) => ClipRRect(
-                      borderRadius: BorderRadius.circular(10.r),
-                      child: AppImage(
-                        filePath: p.photoUrls[index],
-                        width: 100.w,
-                        height: 111.h,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
+                    itemBuilder: (context, index) {
+                      final photo = p.photoUrls[index];
+                      final isNetwork = photo.startsWith('http') || photo.startsWith('/');
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(10.r),
+                        child: AppImage(
+                          url: isNetwork ? photo : null,
+                          filePath: isNetwork ? null : photo,
+                          width: 100.w,
+                          height: 111.h,
+                          fit: BoxFit.cover,
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],
@@ -815,7 +879,7 @@ class _InfoTab extends StatelessWidget {
           ),
         ],
       );
-    });
+    }));
   }
 }
 
@@ -884,93 +948,95 @@ class _RecordsTab extends StatelessWidget {
       ),
     ];
 
-    return GridView.builder(
-      padding: EdgeInsets.all(16.r),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 12.h,
-        crossAxisSpacing: 12.w,
-        childAspectRatio: 1.45,
-      ),
-      itemCount: categories.length,
-      itemBuilder: (context, index) {
-        final c = categories[index];
-        return GestureDetector(
-          onTap: () {
-            switch (c.id) {
-              case 'compliance':
-                controller.openComplianceHub();
-                break;
-              case 'safety':
-                Get.toNamed(AppRoutes.safetyAlarmsScreen);
-                break;
-              case 'appliances':
-                Get.toNamed(AppRoutes.appliancesScreen);
-                break;
-              case 'inspections':
-                Get.toNamed(AppRoutes.inspectionsScreen);
-                break;
-              case 'house_rules':
-                Get.toNamed(AppRoutes.houseRulesScreen);
-                break;
-              case 'inventories':
-                Get.toNamed(AppRoutes.inventoryScreen);
-                break;
-              case 'vault':
-                Get.toNamed(AppRoutes.otherDocumentsScreen);
-                break;
-            }
-          },
-          child: Container(
-            padding: EdgeInsets.all(12.r),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14.r),
-              border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    CustomIconBadge(
-                      icon: c.icon,
-                      iconColor: c.iconColor,
-                      backgroundColor: c.iconBg,
-                      size: 36,
-                      isCircle: false,
-                      borderRadius: 10,
-                      border: Border.all(
-                        color: ConstColor.titleColor.withAlpha(30),
+    return SafeArea(
+      child: GridView.builder(
+        padding: EdgeInsets.all(16.r),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: 12.h,
+          crossAxisSpacing: 12.w,
+          childAspectRatio: 1.45,
+        ),
+        itemCount: categories.length,
+        itemBuilder: (context, index) {
+          final c = categories[index];
+          return GestureDetector(
+            onTap: () {
+              switch (c.id) {
+                case 'compliance':
+                  controller.openComplianceHub();
+                  break;
+                case 'safety':
+                  Get.toNamed(AppRoutes.safetyAlarmsScreen);
+                  break;
+                case 'appliances':
+                  Get.toNamed(AppRoutes.appliancesScreen);
+                  break;
+                case 'inspections':
+                  Get.toNamed(AppRoutes.inspectionsScreen);
+                  break;
+                case 'house_rules':
+                  Get.toNamed(AppRoutes.houseRulesScreen);
+                  break;
+                case 'inventories':
+                  Get.toNamed(AppRoutes.inventoryScreen);
+                  break;
+                case 'vault':
+                  Get.toNamed(AppRoutes.otherDocumentsScreen);
+                  break;
+              }
+            },
+            child: Container(
+              padding: EdgeInsets.all(12.r),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14.r),
+                border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      CustomIconBadge(
+                        icon: c.icon,
+                        iconColor: c.iconColor,
+                        backgroundColor: c.iconBg,
+                        size: 36,
+                        isCircle: false,
+                        borderRadius: 10,
+                        border: Border.all(
+                          color: ConstColor.titleColor.withAlpha(30),
+                        ),
                       ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18.sp,
-                      color: ConstColor.bodyColor,
-                    ),
-                  ],
-                ),
-                const Spacer(),
-                CustomText(
-                  title: c.title,
-                  textSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  textColor: ConstColor.titleColor,
-                  maxLine: 1,
-                ),
-                CustomText(
-                  title: c.subtitle,
-                  textSize: 10.sp,
-                  textColor: ConstColor.bodyColor,
-                  maxLine: 1,
-                ),
-              ],
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 18.sp,
+                        color: ConstColor.bodyColor,
+                      ),
+                    ],
+                  ),
+                  const Spacer(),
+                  CustomText(
+                    title: c.title,
+                    textSize: 13.sp,
+                    fontWeight: FontWeight.w700,
+                    textColor: ConstColor.titleColor,
+                    maxLine: 1,
+                  ),
+                  CustomText(
+                    title: c.subtitle,
+                    textSize: 10.sp,
+                    textColor: ConstColor.bodyColor,
+                    maxLine: 1,
+                  ),
+                ],
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

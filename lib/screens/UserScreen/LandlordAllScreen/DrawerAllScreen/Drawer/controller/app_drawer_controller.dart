@@ -1,6 +1,7 @@
 // lib/screens/UserScreen/LandlordAllScreen/Drawer/controller/app_drawer_controller.dart
 import 'package:get/get.dart';
 import '../../../../../../routes/app_routes/app_routes.dart';
+import '../../../../../../service/storage/storage_services.dart';
 import '../model/drawer_profile_model.dart';
 
 class AppDrawerController extends GetxController {
@@ -27,8 +28,9 @@ class AppDrawerController extends GetxController {
     Get.toNamed(AppRoutes.helpSupportScreen);
   }
 
-  void logout() {
+  Future<void> logout() async {
     Get.back();
-    Get.offAllNamed(AppRoutes.signInScreen);
+    await StorageServices.instance.logout();
+    Get.offAllNamed(AppRoutes.onboardingScreen);
   }
 }

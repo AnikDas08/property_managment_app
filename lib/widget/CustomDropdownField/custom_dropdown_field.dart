@@ -15,6 +15,7 @@ class CustomDropdownField<T> extends StatelessWidget {
     this.hintText = 'Select',
     this.backgroundColor,
     this.selectedItemBuilder,
+    this.onTap,
   });
 
   final String? label;
@@ -25,6 +26,7 @@ class CustomDropdownField<T> extends StatelessWidget {
   final String hintText;
   final Color? backgroundColor;
   final DropdownButtonBuilder? selectedItemBuilder;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -77,6 +79,7 @@ class CustomDropdownField<T> extends StatelessWidget {
               items: items,
               selectedItemBuilder: selectedItemBuilder,
               onChanged: onChanged,
+              onTap: onTap,
             ),
           ),
         ),

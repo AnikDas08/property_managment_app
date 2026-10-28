@@ -19,7 +19,7 @@ extension ServiceTypeX on ServiceType {
     ServiceType.water => Icons.water_drop_outlined,
     ServiceType.wifi => Icons.wifi_rounded,
     ServiceType.council => Icons.account_balance_outlined,
-    ServiceType.parking => Icons.local_parking_outlined,
+    ServiceType.parking => Icons.directions_car_outlined,
   };
 
   String get editTitle => switch (this) {

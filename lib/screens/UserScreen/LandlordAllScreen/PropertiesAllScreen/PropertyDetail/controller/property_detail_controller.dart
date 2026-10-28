@@ -3,12 +3,16 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../../../constant/app_api_url.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../models/property_model.dart';
 import '../../../../../../routes/app_routes/app_routes.dart';
+import '../../../../../../service/api/api_service.dart';
+import '../../../../../../utils/log_print.dart';
 import '../../../../../../widget/ConfirmActionDialog/confirm_action_dialog.dart';
 import '../../../../../../widget/MediaPickerBottomSheet/media_picker_bottom_sheet.dart';
 import '../../../../../../widget/app_snack_bar/app_snack_bar.dart';
+import '../../Properties/controller/properties_controller.dart';
 import '../../Properties/model/properties_filter.dart';
 import '../Tenant/widget/upload_document_bottom_sheet.dart';
 import '../UnitDetail/controller/unit_detail_controller.dart';
@@ -18,16 +22,27 @@ import '../model/service_model.dart';
 class PropertyDetailController extends GetxController {
   final Rx<PropertyModel?> property = Rx<PropertyModel?>(null);
   final RxInt selectedTabIndex = 0.obs;
+  final RxBool isLoadingDetails = false.obs;
 
   final RxList<FloorGroupModel> floors = <FloorGroupModel>[].obs;
+  final RxList<UnitDetailModel> flats = <UnitDetailModel>[].obs;
   final Rx<PropertiesFilter> unitFilter = PropertiesFilter.all.obs;
   final RxSet<String> expandedFloors = <String>{}.obs;
 
   final RxList<PropertyTenantModel> tenants = <PropertyTenantModel>[].obs;
   final Rx<TenantDetailModel?> selectedTenant = Rx<TenantDetailModel?>(null);
 
+  final RxInt statsTotalUnits = 0.obs;
+  final RxInt statsOccupied = 0.obs;
+  final RxInt statsVacant = 0.obs;
+  final RxDouble statsTotalRent = 0.0.obs;
+  final RxString statsFormattedTotalRent = ''.obs;
+
   final RxList<ServiceModel> services = <ServiceModel>[].obs;
   final Rx<ServiceModel?> selectedService = Rx<ServiceModel?>(null);
+  final Rx<UnitDetailModel?> selectedServicesFlat = Rx<UnitDetailModel?>(null);
+  final RxBool isLoadingUtilities = false.obs;
+  final Rx<Map<String, dynamic>?> flatUtilitiesData = Rx<Map<String, dynamic>?>(null);
   final RxList<ServiceFieldModel> editingFields = <ServiceFieldModel>[].obs;
   final Rx<String?> editingPhotoPath = Rx<String?>(null);
   final isSavingService = false.obs;
@@ -51,13 +66,35 @@ class PropertyDetailController extends GetxController {
 
   int get totalFloors => floors.length;
 
-  int get totalUnits => floors.fold(0, (sum, f) => sum + f.units.length);
+  int get totalUnits =>
+      statsTotalUnits.value > 0 ? statsTotalUnits.value : flats.length;
 
-  int get occupiedUnits => floors.fold(0, (sum, f) => sum + f.units.where((u) => u.isOccupied).length);
+  int get occupiedUnits => statsOccupied.value > 0
+      ? statsOccupied.value
+      : flats.where((u) => u.isOccupied).length;
 
-  int get vacantUnits => totalUnits - occupiedUnits;
+  int get vacantUnits => statsVacant.value > 0
+      ? statsVacant.value
+      : (totalUnits - occupiedUnits);
 
-  double get totalRent => floors.fold(0.0, (sum, f) => sum + f.units.fold(0.0, (s, u) => s + u.rent));
+  double get totalRent => statsTotalRent.value > 0
+      ? statsTotalRent.value
+      : flats.fold(0.0, (sum, f) => sum + f.rent);
+
+  String get formattedTotalRent {
+    if (statsFormattedTotalRent.value.isNotEmpty) {
+      return statsFormattedTotalRent.value;
+    }
+    return '£${totalRent.toStringAsFixed(0)}/mo';
+  }
+
+  List<UnitDetailModel> get filteredFlats {
+    if (unitFilter.value == PropertiesFilter.all) return flats;
+    if (unitFilter.value == PropertiesFilter.occupied) {
+      return flats.where((u) => u.isOccupied).toList();
+    }
+    return flats.where((u) => !u.isOccupied).toList();
+  }
 
   List<FloorGroupModel> get filteredFloors {
     if (unitFilter.value == PropertiesFilter.all) return floors;
@@ -77,11 +114,90 @@ class PropertyDetailController extends GetxController {
     super.onInit();
     if (Get.arguments is PropertyModel) {
       property.value = Get.arguments as PropertyModel;
+    } else if (Get.arguments is String) {
+      fetchPropertyDetails(Get.arguments as String);
     }
     selectedTabIndex.value = 0;
-    fetchFloors();
-    fetchTenants();
+    if (property.value?.id != null && property.value!.id.isNotEmpty) {
+      fetchPropertyDetails(property.value!.id);
+    }
     fetchServices();
+  }
+
+  void setProperty(PropertyModel newProperty) {
+    property.value = newProperty;
+    selectedTabIndex.value = 0;
+    if (newProperty.id.isNotEmpty) {
+      fetchPropertyDetails(newProperty.id);
+    }
+    fetchServices();
+  }
+
+  Future<void> fetchPropertyDetails(String id) async {
+    if (id.isEmpty) return;
+    isLoadingDetails.value = true;
+    try {
+      final response = await ApiServices.instance
+          .getServices("${AppApiUrl.instance.properties}/$id");
+      if (response != null &&
+          (response['success'] == true || response['statusCode'] == 200)) {
+        final data = response['data'] as Map<String, dynamic>? ?? {};
+
+        property.value = PropertyModel.fromJson(data);
+
+        final List<UnitDetailModel> loadedFlats = [];
+        if (data['flats'] is List) {
+          for (var item in (data['flats'] as List)) {
+            if (item is Map<String, dynamic>) {
+              loadedFlats.add(UnitDetailModel.fromJson(item));
+            }
+          }
+        }
+        flats.value = loadedFlats;
+        updateServicesForSelectedFlat();
+
+        final List<PropertyTenantModel> loadedTenants = [];
+        if (data['tenants'] is List) {
+          for (var item in (data['tenants'] as List)) {
+            if (item is Map<String, dynamic>) {
+              loadedTenants.add(PropertyTenantModel.fromJson(item));
+            }
+          }
+        }
+        tenants.value = loadedTenants;
+
+        if (data['stats'] is Map<String, dynamic>) {
+          final stats = data['stats'] as Map<String, dynamic>;
+          statsTotalUnits.value =
+              (stats['totalUnits'] as num?)?.toInt() ?? loadedFlats.length;
+          statsOccupied.value = (stats['occupied'] as num?)?.toInt() ?? 0;
+          statsVacant.value = (stats['vacant'] as num?)?.toInt() ?? 0;
+          statsTotalRent.value =
+              (stats['totalRent'] as num?)?.toDouble() ?? 0.0;
+          statsFormattedTotalRent.value =
+              stats['formattedTotalRent']?.toString() ?? '';
+        } else {
+          statsTotalUnits.value = loadedFlats.length;
+          statsOccupied.value =
+              loadedFlats.where((f) => f.isOccupied).length;
+          statsVacant.value =
+              loadedFlats.where((f) => !f.isOccupied).length;
+          statsTotalRent.value =
+              loadedFlats.fold(0.0, (sum, f) => sum + f.rent);
+        }
+      }
+    } catch (e) {
+      errorLog("fetchPropertyDetails", e);
+    } finally {
+      isLoadingDetails.value = false;
+    }
+  }
+
+  void openAddUnit() {
+    final p = property.value;
+    final unitController = Get.put(UnitDetailController());
+    unitController.resetAddUnitForm(property: p);
+    Get.toNamed(AppRoutes.addUnitScreen, arguments: p);
   }
 
   void selectTab(int index) => selectedTabIndex.value = index;
@@ -94,106 +210,83 @@ class PropertyDetailController extends GetxController {
         : expandedFloors.add(floorLabel);
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
   Future<void> fetchFloors() async {
-    floors.value = const [
-      FloorGroupModel(floorLabel: '1st Floor', units: [
-        UnitDetailModel(id: 'u1', label: 'Flat 1A', floorLabel: '1st Floor', bedBathLabel: '1 Bed · 1 Bath', rent: 2450, isOccupied: false),
-        UnitDetailModel(id: 'u2', label: 'Flat 1B', floorLabel: '1st Floor', bedBathLabel: '1 Bed · 1 Bath', rent: 2450, isOccupied: false),
-      ]),
-      FloorGroupModel(floorLabel: '2nd Floor', units: [
-        UnitDetailModel(id: 'u3', label: 'Flat 2A', floorLabel: '2nd Floor', bedBathLabel: '1 Bed · 1 Bath', rent: 2450, isOccupied: true, tenantId: 't1'),
-        UnitDetailModel(id: 'u4', label: 'Flat 2B', floorLabel: '2nd Floor', bedBathLabel: '1 Bed · 1 Bath', rent: 2200, isOccupied: true, tenantId: 't2'),
-      ]),
-      FloorGroupModel(floorLabel: '3rd Floor', units: [
-        UnitDetailModel(id: 'u5', label: 'Flat 1A', floorLabel: '3rd Floor', bedBathLabel: '1 Bed · 1 Bath', rent: 2450, isOccupied: false),
-        UnitDetailModel(id: 'u6', label: 'Flat 1B', floorLabel: '3rd Floor', bedBathLabel: '1 Bed · 1 Bath', rent: 2450, isOccupied: false),
-      ]),
-    ];
+    final id = property.value?.id;
+    if (id != null && id.isNotEmpty) {
+      await fetchPropertyDetails(id);
+    }
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
   Future<void> fetchTenants() async {
-    tenants.value = const [
-      PropertyTenantModel(id: 't1', name: 'Sarah Johnson', unitLabel: 'Flat 2A', rent: 2450),
-      PropertyTenantModel(id: 't2', name: 'Priya Sharma', unitLabel: 'Flat 2B', rent: 2200),
-    ];
+    final id = property.value?.id;
+    if (id != null && id.isNotEmpty) {
+      await fetchPropertyDetails(id);
+    }
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready (fetch full tenant detail by id).
   void openTenantDetails(PropertyTenantModel tenant) {
     selectedTenant.value = TenantDetailModel(
       id: tenant.id,
       fullName: tenant.name,
+      avatarUrl: tenant.avatarUrl,
       isActive: tenant.isActive,
       unitLabel: tenant.unitLabel,
       propertyName: property.value?.name ?? '',
       dateOfBirth: '18 Apr 1992',
       nid: '4859217360',
-      email: 'sarah.j@email.com',
-      phone: '+44 7700 900456',
-      emergencyContact: '+44 7700 900789',
-      address: 'Flat 2A, 12 Park Lane, London',
+      email: tenant.email,
+      phone: tenant.phone ?? '',
+      emergencyContact: tenant.emergencyContact ?? '',
+      address: tenant.address ??
+          (tenant.unitLabel.isNotEmpty
+              ? '${tenant.unitLabel}, ${property.value?.address ?? ''}'
+              : (property.value?.address ?? '')),
       nidProofFileName: 'NID Proof.jpg',
-      depositSummary: 'Deposited £2,450 · 15 Jan 2024 · MyDeposits',
-      keysSummary: '3 keys assigned · Front entrance key',
-      buildingInfoSummary: '${property.value?.name ?? ''} · ${tenant.unitLabel} · Floor 2',
-      documentsCount: 6,
-      latestNoteSummary: 'Tenant prefers email for non-urgent matters. Very responsive on WhatsApp...',
-      latestNoteDateLabel: 'Mar 5, 2025',
-      leaseAgreement: const LeaseAgreementModel(
-        documentName: 'Lease Agreement Flat 2A.pdf',
-        issuedDate: 'Jan 15, 2024',
-        landlordName: 'John Smith',
+      depositSummary: tenant.securityDeposit != null
+          ? 'Deposited £${tenant.securityDeposit!.toStringAsFixed(0)} · ${tenant.depositProtectionScheme ?? 'Protected'}'
+          : 'Deposited £${tenant.rent.toStringAsFixed(0)} · Protected',
+      keysSummary: 'Assigned to ${tenant.name}',
+      buildingInfoSummary:
+          '${property.value?.name ?? ''} · ${tenant.unitLabel}',
+      documentsCount: 0,
+      latestNoteSummary: tenant.personalMessage ?? 'Tenant lease active.',
+      latestNoteDateLabel: tenant.leaseStartDate != null
+          ? PropertiesController.formatDate(tenant.leaseStartDate!)
+          : '',
+      leaseAgreement: LeaseAgreementModel(
+        documentName: 'Lease Agreement ${tenant.unitLabel}.pdf',
+        issuedDate: tenant.leaseStartDate != null
+            ? PropertiesController.formatDate(tenant.leaseStartDate!)
+            : 'Jan 15, 2024',
+        landlordName: property.value?.name ?? 'Landlord',
       ),
-      deposit: const DepositInfoModel(
-        monthlyRent: 2450,
-        dueCharges: 85,
-        nextMonthLabel: 'Jul 1, 2026',
-        nextMonthAmount: 2450,
-        depositAmount: 2450,
-        moveInDate: '15 Jan 2024',
-        scheme: 'MyDeposits',
-        leaseEndsDate: '14 Jan 2027',
+      deposit: DepositInfoModel(
+        monthlyRent: tenant.rent,
+        dueCharges: 0,
+        nextMonthLabel: 'Next Month',
+        nextMonthAmount: tenant.rent,
+        depositAmount: tenant.securityDeposit ?? tenant.rent,
+        moveInDate: tenant.leaseStartDate != null
+            ? PropertiesController.formatDate(tenant.leaseStartDate!)
+            : 'Move-in date',
+        scheme: tenant.depositProtectionScheme ?? 'MyDeposits',
+        leaseEndsDate: tenant.leaseEndDate != null
+            ? PropertiesController.formatDate(tenant.leaseEndDate!)
+            : 'Lease end',
       ),
-      paymentsHistory: const PaymentsHistoryModel(
-        lastPayment: 2450,
-        lastPaymentDate: 'Sep 2, 2026',
-        nextDue: 2450,
-        nextDueDate: 'Jul 1, 2026',
-        depositHeld: 2450,
-        advancePaid: 2450,
-        stillDue: [
-          PaymentHistoryEntryModel(label: 'Rent', dueDateLabel: 'Jul 1, 2026', amount: 2450, isPaid: false),
-          PaymentHistoryEntryModel(label: 'Extra charges', dueDateLabel: 'Jul 20, 2026', amount: 85, isPaid: false),
-        ],
-        monthly: [
-          PaymentHistoryEntryModel(label: 'Sept 2026 · Rent', dueDateLabel: 'Sep 2, 2026', amount: 2450),
-          PaymentHistoryEntryModel(label: 'May 2026 · Rent', dueDateLabel: 'May 2, 2026', amount: 2450),
-          PaymentHistoryEntryModel(label: 'Mar 2026 · Rent', dueDateLabel: 'Mar 2, 2026', amount: 2450),
-          PaymentHistoryEntryModel(label: 'Jun 2026 · Rent', dueDateLabel: 'Jun 2, 2026', amount: 2450),
-          PaymentHistoryEntryModel(label: 'Apr 2026 · Rent', dueDateLabel: 'Apr 2, 2026', amount: 2450),
-        ],
+      paymentsHistory: PaymentsHistoryModel(
+        lastPayment: tenant.rent,
+        lastPaymentDate: 'Recent',
+        nextDue: tenant.rent,
+        nextDueDate: 'Upcoming',
+        depositHeld: tenant.securityDeposit ?? tenant.rent,
+        advancePaid: tenant.advanceRent ?? tenant.rent,
+        stillDue: const [],
+        monthly: const [],
       ),
-      keySets: const [
-        KeySetModel(id: 'k1', keyType: 'Front entrance key', quantity: 2, location: 'Flat entrance', heldBy: 'Sarah Johnson'),
-        KeySetModel(id: 'k2', keyType: 'Building electronic fob', quantity: 2, location: 'Lobby & underground gate', heldBy: 'Sarah Johnson'),
-        KeySetModel(id: 'k3', keyType: 'Mailbox key', quantity: 1, location: 'Ground floor post room', heldBy: 'Sarah Johnson'),
-        KeySetModel(id: 'k4', keyType: 'Master landlord key', quantity: 1, location: 'Key safe at office', heldBy: 'John Smith'),
-      ],
-      notes: const [
-        TenantNoteModel(id: 'n1', text: 'Tenant prefers email for non-urgent matters. Very responsive on WhatsApp.', dateLabel: 'Mar 5, 2025', authorLabel: 'You'),
-        TenantNoteModel(id: 'n2', text: 'Requested early inspection before lease renewal discussion.', dateLabel: 'Feb 12, 2025', authorLabel: 'You'),
-        TenantNoteModel(id: 'n3', text: 'Reported minor kitchen sink leak — Plumber Pro dispatched same day.', dateLabel: 'Mar 10, 2025', authorLabel: 'You'),
-      ],
-      documents: const [
-        TenantDocumentModel(id: 'd1', fileName: 'Lease Agreement Flat 2A.pdf', dateLabel: 'Jan 15, 2024', categoryLabel: 'Tenancy agreement'),
-        TenantDocumentModel(id: 'd2', fileName: 'NID Proof Sarah Johnson.jpg', dateLabel: 'Jan 10, 2024', categoryLabel: 'Other file'),
-        TenantDocumentModel(id: 'd3', fileName: 'Gas Safety CP12 2026.pdf', dateLabel: 'Mar 2026', categoryLabel: 'Gas safety (CP12)'),
-        TenantDocumentModel(id: 'd4', fileName: 'EICR Electrical Report.pdf', dateLabel: 'Aug 2025', categoryLabel: 'Electrical (EICR)'),
-        TenantDocumentModel(id: 'd5', fileName: 'Deposit Protection Certificate.pdf', dateLabel: 'Jan 2024', categoryLabel: 'Deposit protection'),
-        TenantDocumentModel(id: 'd6', fileName: 'Move-in Inventory Schedule.pdf', dateLabel: 'Jan 15, 2024', categoryLabel: 'Other file'),
-      ],
+      keySets: const [],
+      notes: const [],
+      documents: const [],
     );
     Get.toNamed(AppRoutes.tenantDetailsScreen);
   }
@@ -392,101 +485,322 @@ class PropertyDetailController extends GetxController {
   }
 
   Future<void> fetchServices() async {
-    services.value = [
-      ServiceModel(
-        type: ServiceType.gas,
-        photoPath: 'assets/images/service_gas.png',
-        summaryLine: 'British Gas (Smart Meter) · MPRN 84920173',
-        fields: [
-          ServiceFieldModel(key: 'supplier', label: 'Supplier', value: 'British Gas'),
-          ServiceFieldModel(key: 'mprn', label: 'MPRN', value: '489201'),
-          ServiceFieldModel(key: 'location', label: 'Location', value: 'Cupboard under the stairs'),
-          ServiceFieldModel(key: 'shutoff', label: 'Shut-off', value: 'Lever beside meter'),
-          ServiceFieldModel(key: 'helpline', label: 'Helpline', value: '0800 111 999'),
-          ServiceFieldModel(key: 'tariff', label: 'Tariff / Notes', value: 'Fixed rate until 2026', isMultiline: true),
-        ],
-      ),
-      ServiceModel(
-        type: ServiceType.electricity,
-        photoPath: 'assets/images/service_electricity.png',
-        summaryLine: 'Octopus Energy (MPAN) · 120002948192',
-        fields: [
-          ServiceFieldModel(key: 'supplier', label: 'Supplier', value: 'Octopus Energy'),
-          ServiceFieldModel(key: 'mpan', label: 'MPAN', value: '120002948192'),
-          ServiceFieldModel(key: 'location', label: 'Location', value: 'Basement intake cupboard'),
-          ServiceFieldModel(key: 'consumer_unit', label: 'Consumer unit', value: 'Hallway cupboard · main RCD'),
-          ServiceFieldModel(key: 'helpline', label: 'Helpline', value: '0808 164 1088'),
-          ServiceFieldModel(key: 'tariff', label: 'Tariff / Notes', value: 'Agile eco tariff', isMultiline: true),
-        ],
-      ),
-      ServiceModel(
-        type: ServiceType.water,
-        photoPath: 'assets/images/service_water.png',
-        summaryLine: 'Thames Water (Account: 902184) · Meter WTR-99402',
-        fields: [
-          ServiceFieldModel(key: 'supplier', label: 'Supplier', value: 'Thames Water'),
-          ServiceFieldModel(key: 'account', label: 'Account / Meter', value: '902184'),
-          ServiceFieldModel(key: 'stopcock', label: 'Stopcock', value: 'Under kitchen sink'),
-          ServiceFieldModel(key: 'street_valve', label: 'Street valve', value: 'Pavement outside front boundary'),
-          ServiceFieldModel(key: 'helpline', label: 'Helpline', value: '0800 316 9800'),
-          ServiceFieldModel(key: 'tariff', label: 'Tariff / Notes', value: 'Unmetered flat rate', isMultiline: true),
-        ],
-      ),
-      ServiceModel(
-        type: ServiceType.wifi,
-        photoPath: 'assets/images/service_wifi.png',
-        summaryLine: 'BT Full Fibre 500 · 900 Mbps',
-        fields: [
-          ServiceFieldModel(key: 'provider', label: 'Provider', value: 'BT Full Fibre 500'),
-          ServiceFieldModel(key: 'network', label: 'Network', value: 'BT-HQ-Building-5G'),
-          ServiceFieldModel(key: 'password', label: 'Password', value: 'FastSecure2025!'),
-          ServiceFieldModel(key: 'router', label: 'Router', value: 'Hallway cupboard, ground floor'),
-          ServiceFieldModel(key: 'support', label: 'Support', value: '0800 800 150'),
-          ServiceFieldModel(key: 'speed', label: 'Speed / Notes', value: 'Full fibre · 900 Mbps', isMultiline: true),
-        ],
-      ),
+    updateServicesForSelectedFlat();
+  }
+
+  void updateServicesForSelectedFlat() {
+    final List<ServiceModel> list = [];
+    final propData = property.value?.rawData ?? {};
+
+    // ── Flat-specific utilities: Gas, Electricity, Water, Wi-Fi ──
+    // ONLY show if a flat is selected!
+    if (selectedServicesFlat.value != null) {
+      final utilData =
+          flatUtilitiesData.value ?? selectedServicesFlat.value?.rawData ?? {};
+
+      // 1. Gas
+      final gas = utilData['gas'] is Map<String, dynamic>
+          ? utilData['gas'] as Map<String, dynamic>
+          : null;
+      final gasSupplier = gas?['supplier']?.toString() ?? 'British Gas';
+      final gasMprn = gas?['mprn']?.toString() ?? '1234567890';
+      final gasLocation = gas?['location']?.toString() ?? 'Kitchen under sink';
+      final gasShutOff = gas?['shutOff']?.toString() ?? 'Red lever switch';
+      final gasHelpline = gas?['helpline']?.toString() ?? '08000480202';
+      final gasNotes =
+          gas?['notes']?.toString() ?? 'Annual inspection due next month';
+      final gasPhoto =
+          gas?['meterPhoto']?.toString() ?? 'assets/images/service_gas.png';
+      final gasSummary =
+          '$gasSupplier (Smart Meter: $gasMprn) · MPRN $gasMprn';
+
+      list.add(
+        ServiceModel(
+          type: ServiceType.gas,
+          photoPath: gasPhoto,
+          summaryLine: gasSummary,
+          fields: [
+            ServiceFieldModel(
+                key: 'supplier', label: 'Supplier', value: gasSupplier),
+            ServiceFieldModel(key: 'mprn', label: 'MPRN', value: gasMprn),
+            ServiceFieldModel(
+                key: 'location', label: 'Location', value: gasLocation),
+            ServiceFieldModel(
+                key: 'shutoff', label: 'Shut-off', value: gasShutOff),
+            ServiceFieldModel(
+                key: 'helpline', label: 'Helpline', value: gasHelpline),
+            ServiceFieldModel(
+                key: 'tariff',
+                label: 'Tariff / Notes',
+                value: gasNotes,
+                isMultiline: true),
+          ],
+        ),
+      );
+
+      // 2. Electricity
+      final elec = utilData['electricity'] is Map<String, dynamic>
+          ? utilData['electricity'] as Map<String, dynamic>
+          : null;
+      final elecSupplier = elec?['supplier']?.toString() ?? 'EDF Energy';
+      final elecMpan = elec?['mprn']?.toString() ?? '8877665544';
+      final elecLocation =
+          elec?['location']?.toString() ?? 'Hallway meter cupboard';
+      final elecConsumer = elec?['consumerUnit']?.toString() ??
+          'High on wall next to entrance';
+      final elecHelpline = elec?['helpline']?.toString() ?? '03332005100';
+      final elecNotes = elec?['notes']?.toString() ?? 'Smart meter installed';
+      final elecPhoto = elec?['meterPhoto']?.toString() ??
+          'assets/images/service_electricity.png';
+      final elecSummary = '$elecSupplier (MPAN: $elecMpan)';
+
+      list.add(
+        ServiceModel(
+          type: ServiceType.electricity,
+          photoPath: elecPhoto,
+          summaryLine: elecSummary,
+          fields: [
+            ServiceFieldModel(
+                key: 'supplier', label: 'Supplier', value: elecSupplier),
+            ServiceFieldModel(key: 'mpan', label: 'MPAN', value: elecMpan),
+            ServiceFieldModel(
+                key: 'location', label: 'Location', value: elecLocation),
+            ServiceFieldModel(
+                key: 'consumer_unit',
+                label: 'Consumer unit',
+                value: elecConsumer),
+            ServiceFieldModel(
+                key: 'helpline', label: 'Helpline', value: elecHelpline),
+            ServiceFieldModel(
+                key: 'tariff',
+                label: 'Tariff / Notes',
+                value: elecNotes,
+                isMultiline: true),
+          ],
+        ),
+      );
+
+      // 3. Water
+      final water = utilData['water'] is Map<String, dynamic>
+          ? utilData['water'] as Map<String, dynamic>
+          : null;
+      final waterSupplier = water?['supplier']?.toString() ?? 'Thames Water';
+      final waterMeter = water?['meterNumber']?.toString() ?? 'WTR-445566';
+      final waterStopcock = water?['stopcock']?.toString() ??
+          'Under kitchen sink on right wall';
+      final waterValve =
+          water?['streetValve']?.toString() ?? 'Outside pavement cover #14';
+      final waterHelpline = water?['helpline']?.toString() ?? '08003169800';
+      final waterNotes = water?['notes']?.toString() ?? 'Stopcock turns freely';
+      final waterPhoto =
+          water?['meterPhoto']?.toString() ?? 'assets/images/service_water.png';
+      final waterSummary =
+          '$waterSupplier (Account: $waterMeter) · Meter $waterMeter';
+
+      list.add(
+        ServiceModel(
+          type: ServiceType.water,
+          photoPath: waterPhoto,
+          summaryLine: waterSummary,
+          fields: [
+            ServiceFieldModel(
+                key: 'supplier', label: 'Supplier', value: waterSupplier),
+            ServiceFieldModel(
+                key: 'account', label: 'Account / Meter', value: waterMeter),
+            ServiceFieldModel(
+                key: 'stopcock', label: 'Stopcock', value: waterStopcock),
+            ServiceFieldModel(
+                key: 'street_valve',
+                label: 'Street valve',
+                value: waterValve),
+            ServiceFieldModel(
+                key: 'helpline', label: 'Helpline', value: waterHelpline),
+            ServiceFieldModel(
+                key: 'tariff',
+                label: 'Tariff / Notes',
+                value: waterNotes,
+                isMultiline: true),
+          ],
+        ),
+      );
+
+      // 4. Wi-Fi
+      final wifi = utilData['wifi'] is Map<String, dynamic>
+          ? utilData['wifi'] as Map<String, dynamic>
+          : null;
+      final wifiProvider = wifi?['provider']?.toString() ?? 'Virgin Media';
+      final wifiNetwork = wifi?['network']?.toString() ?? 'VM483920_5G';
+      final wifiPassword = wifi?['password']?.toString() ?? 'MyWifiPassword99';
+      final wifiRouter =
+          wifi?['router']?.toString() ?? 'Living room TV console';
+      final wifiHelpline =
+          wifi?['supportNumber']?.toString() ?? '03454541111';
+      final wifiNotes =
+          wifi?['notes']?.toString() ?? 'Hub 5 with 1Gbps connection';
+      final wifiPhoto =
+          wifi?['routerPhoto']?.toString() ?? 'assets/images/service_wifi.png';
+      final wifiSummary = '$wifiProvider · $wifiNotes';
+
+      list.add(
+        ServiceModel(
+          type: ServiceType.wifi,
+          photoPath: wifiPhoto,
+          summaryLine: wifiSummary,
+          fields: [
+            ServiceFieldModel(
+                key: 'provider', label: 'Provider', value: wifiProvider),
+            ServiceFieldModel(
+                key: 'network', label: 'Network', value: wifiNetwork),
+            ServiceFieldModel(
+                key: 'password', label: 'Password', value: wifiPassword),
+            ServiceFieldModel(
+                key: 'router', label: 'Router', value: wifiRouter),
+            ServiceFieldModel(
+                key: 'support', label: 'Support', value: wifiHelpline),
+            ServiceFieldModel(
+                key: 'speed',
+                label: 'Speed / Notes',
+                value: wifiNotes,
+                isMultiline: true),
+          ],
+        ),
+      );
+    }
+
+    // ── Communal Services: Council & Parking (ALWAYS shown from Property) ──
+    final council = propData['council'] is Map<String, dynamic>
+        ? propData['council'] as Map<String, dynamic>
+        : null;
+    final councilAuthority =
+        council?['authority']?.toString() ?? 'Westminster City Council';
+    String councilTaxBand = council?['taxBand']?.toString() ??
+        property.value?.councilTaxBand?.label ??
+        'Band D';
+    if (councilTaxBand.toLowerCase().startsWith('band_')) {
+      councilTaxBand =
+          'Band ${councilTaxBand.substring(5).toUpperCase()}';
+    } else if (!councilTaxBand.toLowerCase().contains('band')) {
+      councilTaxBand = 'Band ${councilTaxBand.toUpperCase()}';
+    }
+    final councilRef = council?['reference']?.toString() ?? 'WCC-8941029';
+    final councilContact = council?['contact']?.toString() ?? '020 7641 6000';
+    final councilBins =
+        council?['bins']?.toString() ?? 'Waste Tue · Recycling Fri';
+    final councilPhoto = council?['councilPhoto']?.toString() ??
+        'assets/images/service_council.png';
+    final councilSummary = '$councilTaxBand · $councilAuthority';
+
+    list.add(
       ServiceModel(
         type: ServiceType.council,
-        photoPath: 'assets/images/service_council.png',
-        summaryLine: 'Band Band D · Westminster City Council',
+        photoPath: councilPhoto,
+        summaryLine: councilSummary,
         fields: [
-          ServiceFieldModel(key: 'authority', label: 'Authority', value: 'Westminster City Council'),
-          ServiceFieldModel(key: 'tax_band', label: 'Tax band', value: 'Band D', dropdownOptions: [
-            'Band A',
-            'Band B',
-            'Band C',
-            'Band D',
-            'Band E',
-            'Band F',
-            'Band G',
-            'Band H',
-            'Not applicable'
-          ]),
-          ServiceFieldModel(key: 'reference', label: 'Reference', value: 'WCC-8941029'),
-          ServiceFieldModel(key: 'contact', label: 'Contact', value: '020 7641 6000'),
-          ServiceFieldModel(key: 'bins', label: 'Bins', value: 'Waste Tue · Recycling Fri'),
+          ServiceFieldModel(
+              key: 'authority', label: 'Authority', value: councilAuthority),
+          ServiceFieldModel(
+              key: 'tax_band',
+              label: 'Tax band',
+              value: councilTaxBand,
+              dropdownOptions: [
+                'Band A',
+                'Band B',
+                'Band C',
+                'Band D',
+                'Band E',
+                'Band F',
+                'Band G',
+                'Band H',
+                'Not applicable'
+              ]),
+          ServiceFieldModel(
+              key: 'reference', label: 'Reference', value: councilRef),
+          ServiceFieldModel(
+              key: 'contact', label: 'Contact', value: councilContact),
+          ServiceFieldModel(key: 'bins', label: 'Bins', value: councilBins),
         ],
       ),
+    );
+
+    final parking = propData['parking'] is Map<String, dynamic>
+        ? propData['parking'] as Map<String, dynamic>
+        : null;
+    final parkingType =
+        parking?['parkingType']?.toString() ?? 'Secure underground';
+    final parkingAllocated = parking?['allocatedCount']?.toString() ?? '4';
+    final parkingSpace = parking?['space']?.toString() ?? 'Bays 1 to 4';
+    final parkingPermit = parking?['permit']?.toString() ?? 'PL-BAY-01 to 04';
+    final parkingNotes = parking?['notes']?.toString() ??
+        'Automated fob gate, EV charge points';
+    final parkingPhoto = parking?['parkingPhoto']?.toString() ??
+        'assets/images/service_parking.png';
+    final parkingSummary =
+        '$parkingType · $parkingAllocated Allocated Bay(s)';
+
+    list.add(
       ServiceModel(
         type: ServiceType.parking,
-        photoPath: 'assets/images/service_parking.png',
-        summaryLine: 'Secure underground · 4 Allocated Bay(s)',
+        photoPath: parkingPhoto,
+        summaryLine: parkingSummary,
         fields: [
-          ServiceFieldModel(key: 'type', label: 'Type', value: 'Secure underground'),
-          ServiceFieldModel(key: 'spaces', label: 'Spaces / Bays', value: 'Bays 1 to 4'),
-          ServiceFieldModel(key: 'permit', label: 'Permit', value: 'PL-BAY-01 to 04'),
-          ServiceFieldModel(key: 'allocated', label: 'Allocated count', value: '4'),
-          ServiceFieldModel(key: 'access', label: 'Access / Notes', value: 'Automated fob gate, EV charge points', isMultiline: true),
+          ServiceFieldModel(key: 'type', label: 'Type', value: parkingType),
+          ServiceFieldModel(
+              key: 'spaces', label: 'Spaces / Bays', value: parkingSpace),
+          ServiceFieldModel(
+              key: 'permit', label: 'Permit', value: parkingPermit),
+          ServiceFieldModel(
+              key: 'allocated',
+              label: 'Allocated count',
+              value: parkingAllocated),
+          ServiceFieldModel(
+              key: 'access',
+              label: 'Access / Notes',
+              value: parkingNotes,
+              isMultiline: true),
         ],
       ),
-    ];
+    );
+
+    services.value = list;
+  }
+
+  Future<void> fetchFlatUtilities(String flatId) async {
+    if (flatId.isEmpty) return;
+    isLoadingUtilities.value = true;
+    try {
+      final url = "${AppApiUrl.instance.flats}/$flatId/utilities";
+      final response = await ApiServices.instance.getServices(url);
+      if (response != null &&
+          (response['success'] == true || response['statusCode'] == 200)) {
+        final data = response['data'] as Map<String, dynamic>?;
+        flatUtilitiesData.value = data;
+      } else {
+        flatUtilitiesData.value = null;
+      }
+    } catch (e) {
+      errorLog("fetchFlatUtilities", e);
+      flatUtilitiesData.value = null;
+    } finally {
+      isLoadingUtilities.value = false;
+      updateServicesForSelectedFlat();
+    }
+  }
+
+  void selectServicesFlat(UnitDetailModel flat) {
+    selectedServicesFlat.value = flat;
+    fetchFlatUtilities(flat.id);
   }
 
   void openPropertyPhotos() => Get.toNamed(AppRoutes.propertyPhotosScreen);
 
   void openFloorPlans() => Get.toNamed(AppRoutes.floorPlansScreen);
 
-  void openServicesMeters() => Get.toNamed(AppRoutes.servicesMetersScreen);
+  void openServicesMeters() {
+    selectedServicesFlat.value = null;
+    flatUtilitiesData.value = null;
+    updateServicesForSelectedFlat();
+    Get.toNamed(AppRoutes.servicesMetersScreen);
+  }
 
   void openServiceDetail(ServiceModel service) {
     selectedService.value = service;

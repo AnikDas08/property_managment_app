@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../routes/app_routes/app_routes.dart';
+import '../../../../service/storage/storage_services.dart';
 import '../../../../utils/app_role.dart';
 import '../../../../widget/app_snack_bar/app_snack_bar.dart';
 import '../Widget/profile_section_card.dart';
@@ -90,9 +91,9 @@ class ProfileScreenController extends GetxController {
 
   void _comingSoon(String label) => AppSnackBar.message("$label — coming soon");
 
-  void onLogOut() {
-    // TODO: clear session/token via StorageServices once implemented
-    Get.offAllNamed(AppRoutes.signInScreen);
+  Future<void> onLogOut() async {
+    await StorageServices.instance.logout();
+    Get.offAllNamed(AppRoutes.onboardingScreen);
   }
 }
 

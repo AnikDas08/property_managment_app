@@ -1,9 +1,8 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
-import 'package:get/get.dart';
-import 'package:pretty_dio_logger/pretty_dio_logger.dart';
+import 'package:get/get.dart' hide FormData, Response;
 import '../../constant/app_api_url.dart';
 import '../../routes/app_routes/app_routes.dart';
+import '../../utils/log/api_log.dart';
 import '../../utils/log_print.dart';
 import '../storage/storage_services.dart';
 import 'non_auth_api.dart';
@@ -26,22 +25,14 @@ class AppApi {
       ..receiveTimeout = const Duration(seconds: 120)
       ..followRedirects = false;
 
-    _dio.interceptors.addAll([
+    _dio.interceptors.add(apiLog());
+
+    _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: _onRequest,
         onError: _onError,
       ),
-      if (kDebugMode)
-        PrettyDioLogger(
-          requestHeader: true,
-          request: true,
-          compact: true,
-          error: true,
-          requestBody: true,
-          responseHeader: true,
-          responseBody: true,
-        ),
-    ]);
+    );
   }
 
   // ==================== Request Interceptor ====================
@@ -50,7 +41,9 @@ class AppApi {
       RequestInterceptorHandler handler,
       ) async {
     options.baseUrl = AppApiUrl.instance.baseUrl;
-    options.contentType = 'application/json';
+    if (options.data is! FormData) {
+      options.contentType ??= 'application/json';
+    }
     options.headers["Accept"] = "application/json";
 
     final hasCustomAuth = options.headers.containsKey("Authorization") &&
@@ -118,7 +111,7 @@ API Error ►
   // ==================== Logout Helper ====================
   Future<void> _logoutAndRedirect() async {
     await _storage.logout();
-    // Get.offAllNamed(AppRoutes.signInScreen); // 🔴 Replace with your login route
+    Get.offAllNamed(AppRoutes.onboardingScreen);
   }
 
   Dio get sendRequest => _dio;

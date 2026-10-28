@@ -1,9 +1,13 @@
 // lib/screens/UserScreen/LandlordAllScreen/Properties/controller/properties_controller.dart
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../../../../constant/app_api_url.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../models/property_model.dart';
 import '../../../../../../routes/app_routes/app_routes.dart';
+import '../../../../../../service/api/api_service.dart';
+import '../../../../../../utils/log_print.dart';
 import '../../../../../../widget/ConfirmActionDialog/confirm_action_dialog.dart';
 import '../../../../../../widget/MediaPickerBottomSheet/media_picker_bottom_sheet.dart';
 import '../../../../../../widget/app_snack_bar/app_snack_bar.dart';
@@ -13,6 +17,21 @@ class PropertiesController extends GetxController {
   // ── List ──
   final RxList<PropertyModel> properties = <PropertyModel>[].obs;
   final Rx<PropertiesFilter> selectedFilter = PropertiesFilter.all.obs;
+  final isLoading = false.obs;
+
+  // ── Stats ──
+  final Rx<int?> statsTotalProperties = Rx<int?>(null);
+  final Rx<int?> statsTotalUnits = Rx<int?>(null);
+  final Rx<String?> statsOverallOccupancy = Rx<String?>(null);
+
+  // ── Property Types (from /app-options?type=property_type) ──
+  final RxList<PropertyTypeModel> propertyTypes = <PropertyTypeModel>[].obs;
+  final isLoadingPropertyTypes = false.obs;
+
+  PropertyTypeModel? get selectedFormPropertyType {
+    if (formPropertyType.value == null) return null;
+    return propertyTypes.firstWhereOrNull((t) => t.id == formPropertyType.value!.id);
+  }
 
   // ── Form (shared by Add & Edit) ──
   final Rx<PropertyModel?> editingProperty = Rx<PropertyModel?>(null);
@@ -40,10 +59,11 @@ class PropertiesController extends GetxController {
   final canSubmitRx = false.obs;
   final isSubmitting = false.obs;
 
-  int get totalPropertiesCount => properties.length;
-  int get totalUnitsCount => properties.fold(0, (sum, p) => sum + p.totalUnitsCount);
+  int get totalPropertiesCount => statsTotalProperties.value ?? properties.length;
+  int get totalUnitsCount => statsTotalUnits.value ?? properties.fold(0, (sum, p) => sum + p.totalUnitsCount);
   int get totalOccupiedUnitsCount => properties.fold(0, (sum, p) => sum + p.occupiedUnitsCount);
   int get overallOccupancyPercentage => totalUnitsCount == 0 ? 0 : ((totalOccupiedUnitsCount / totalUnitsCount) * 100).round();
+  String get overallOccupancyText => statsOverallOccupancy.value ?? '$overallOccupancyPercentage%';
 
   int get occupiedPropertiesCount => properties.where((p) => !p.isFullyVacant).length;
   int get vacantPropertiesCount => properties.where((p) => p.isFullyVacant).length;
@@ -68,6 +88,7 @@ class PropertiesController extends GetxController {
   void onInit() {
     super.onInit();
     fetchProperties();
+    fetchPropertyTypes();
     nameController.addListener(_validate);
     addressController.addListener(_validate);
   }
@@ -78,31 +99,59 @@ class PropertiesController extends GetxController {
 
   void selectFilter(PropertiesFilter filter) => selectedFilter.value = filter;
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
+  Future<void> fetchPropertyTypes() async {
+    isLoadingPropertyTypes.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.appOptions,
+        queryParameters: {'type': 'property_type'},
+      );
+
+      if (response != null && response['success'] == true) {
+        final list = response['data'] as List<dynamic>? ?? [];
+        propertyTypes.value = list
+            .whereType<Map<String, dynamic>>()
+            .map((item) => PropertyTypeModel.fromJson(item))
+            .toList();
+      }
+    } catch (e) {
+      errorLog("fetchPropertyTypes", e);
+    } finally {
+      isLoadingPropertyTypes.value = false;
+    }
+  }
+
   Future<void> fetchProperties() async {
-    properties.value = [
-      PropertyModel(
-        id: 'p1', name: '12 Park Lane', address: 'London, SW1A 1AA',
-        monthlyRent: 11750, unitsCountOverride: 5, occupiedUnitsCountOverride: 2,
-      ),
-      PropertyModel(
-        id: 'p2', name: '45 Queens Road', address: 'London, SW2 3TR',
-        monthlyRent: 7400, unitsCountOverride: 4, occupiedUnitsCountOverride: 1,
-      ),
-      PropertyModel(
-        id: 'p3', name: '88 King Street', address: 'London, EC2V 8BB',
-        monthlyRent: 2100, unitsCountOverride: 1, occupiedUnitsCountOverride: 0,
-      ),
-      PropertyModel(
-        id: 'p4', name: '15 Victoria Ave', address: 'London, N1 4QP',
-        monthlyRent: 0, unitsCountOverride: 4, occupiedUnitsCountOverride: 4,
-      ),
-    ];
+    isLoading.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.properties,
+      );
+
+      if (response != null && response['success'] == true) {
+        if (response['stats'] is Map<String, dynamic>) {
+          final stats = response['stats'] as Map<String, dynamic>;
+          statsTotalProperties.value = (stats['totalProperties'] as num?)?.toInt();
+          statsTotalUnits.value = (stats['totalUnits'] as num?)?.toInt();
+          statsOverallOccupancy.value = stats['overallOccupancy']?.toString();
+        }
+        final list = response['data'] as List<dynamic>? ?? [];
+        properties.value = list
+            .whereType<Map<String, dynamic>>()
+            .map((item) => PropertyModel.fromJson(item))
+            .toList();
+      }
+    } catch (e) {
+      errorLog("fetchProperties", e);
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   void openAddProperty() {
     editingProperty.value = null;
     _resetForm();
+    if (propertyTypes.isEmpty) fetchPropertyTypes();
     Get.toNamed(AppRoutes.propertyFormScreen);
   }
 
@@ -110,9 +159,10 @@ class PropertiesController extends GetxController {
     editingProperty.value = property;
     formPhotoPaths.value = List.of(property.photoUrls);
     nameController.text = property.name;
-    addressController.text = property.address ?? '';
+    addressController.text = property.streetAddress ?? property.address ?? '';
     postcodeController.text = property.postcode ?? '';
-    formPropertyType.value = property.propertyType;
+    floorsController.text = property.floorsInBuilding ?? '';
+    formPropertyType.value = propertyTypes.firstWhereOrNull((t) => t.id == property.propertyType?.id) ?? property.propertyType;
     isHmo.value = property.isHmo;
     yearBuiltController.text = property.yearBuilt ?? '';
     formDatePurchased.value = property.datePurchased;
@@ -127,6 +177,7 @@ class PropertiesController extends GetxController {
     formCouncilTaxBand.value = property.councilTaxBand;
     notesController.text = property.notes ?? '';
     _validate();
+    if (propertyTypes.isEmpty) fetchPropertyTypes();
     Get.toNamed(AppRoutes.propertyFormScreen);
   }
 
@@ -162,55 +213,242 @@ class PropertiesController extends GetxController {
   }
 
   void addPickedPhoto(String path) => formPhotoPaths.add(path);
-  void removePhoto(int index) => formPhotoPaths.removeAt(index);
+  void addPickedPhotos(List<String> paths) => formPhotoPaths.addAll(paths);
+  void setPickedPhoto(String path) => formPhotoPaths.value = [path];
+  void clearPhoto() => formPhotoPaths.clear();
+  void removePhoto(int index) {
+    if (index >= 0 && index < formPhotoPaths.length) {
+      formPhotoPaths.removeAt(index);
+    }
+  }
 
   Future<void> pickFormDate(BuildContext context, Rx<DateTime?> target) async {
     final picked = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime(1900), lastDate: DateTime(2100));
     if (picked != null) target.value = picked;
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
+  String _formatDateForApi(DateTime date) {
+    final year = date.year.toString().padLeft(4, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final day = date.day.toString().padLeft(2, '0');
+    return '$year-$month-$day';
+  }
+
   Future<void> submitProperty() async {
-    if (!canSubmitRx.value) return;
+    if (!canSubmitRx.value || isSubmitting.value) return;
     isSubmitting.value = true;
-    await Future.delayed(const Duration(seconds: 1));
 
-    final data = PropertyModel(
-      id: editingProperty.value?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
-      name: nameController.text.trim(),
-      units: editingProperty.value?.units ?? const [],
-      address: addressController.text.trim(),
-      postcode: postcodeController.text.trim().isEmpty ? null : postcodeController.text.trim(),
-      propertyType: formPropertyType.value,
-      isHmo: isHmo.value,
-      yearBuilt: yearBuiltController.text.trim().isEmpty ? null : yearBuiltController.text.trim(),
-      datePurchased: formDatePurchased.value,
-      valuation: double.tryParse(valuationController.text.trim()),
-      valuationDate: formValuationDate.value,
-      totalSizeSqft: totalSizeController.text.trim().isEmpty ? null : totalSizeController.text.trim(),
-      alarmCode: alarmCodeController.text.trim().isEmpty ? null : alarmCodeController.text.trim(),
-      epcRating: formEpcRating.value,
-      epcExpiry: formEpcExpiry.value,
-      insuranceRenewal: formInsuranceRenewal.value,
-      mortgageRenewal: formMortgageRenewal.value,
-      councilTaxBand: formCouncilTaxBand.value,
-      notes: notesController.text.trim().isEmpty ? null : notesController.text.trim(),
-      photoUrls: List.of(formPhotoPaths),
-      monthlyRent: editingProperty.value?.monthlyRent,
-      unitsCountOverride: editingProperty.value?.unitsCountOverride,
-      occupiedUnitsCountOverride: editingProperty.value?.occupiedUnitsCountOverride,
-    );
+    try {
+      final Map<String, dynamic> propertyData = {};
 
-    if (isEditing) {
-      final index = properties.indexWhere((p) => p.id == data.id);
-      if (index != -1) properties[index] = data;
-    } else {
-      properties.insert(0, data);
+      if (isEditing && editingProperty.value != null) {
+        final orig = editingProperty.value!;
+
+        // 1. propertyName
+        final currName = nameController.text.trim();
+        if (currName != orig.name.trim()) {
+          propertyData["propertyName"] = currName;
+        }
+
+        // 2. streetAddress
+        final currStreet = addressController.text.trim();
+        final origStreet = (orig.streetAddress ?? orig.address ?? '').trim();
+        if (currStreet != origStreet) {
+          propertyData["streetAddress"] = currStreet;
+        }
+
+        // 3. postCode
+        final currPost = postcodeController.text.trim();
+        final origPost = (orig.postcode ?? '').trim();
+        if (currPost != origPost) {
+          propertyData["postCode"] = currPost;
+        }
+
+        // 4. floorsInBuilding
+        final currFloors = floorsController.text.trim();
+        final origFloors = (orig.floorsInBuilding ?? '').trim();
+        if (currFloors != origFloors) {
+          propertyData["floorsInBuilding"] = currFloors;
+        }
+
+        // 5. propertyType
+        final currTypeId = formPropertyType.value?.id;
+        final origTypeId = orig.propertyType?.id;
+        if (currTypeId != null && currTypeId.isNotEmpty && currTypeId != origTypeId) {
+          propertyData["propertyType"] = currTypeId;
+        }
+
+        // 6. isHmo
+        if (isHmo.value != orig.isHmo) {
+          propertyData["isHmo"] = isHmo.value;
+        }
+
+        // 7. yearBuilt
+        final currYear = yearBuiltController.text.trim();
+        final origYear = (orig.yearBuilt ?? '').trim();
+        if (currYear != origYear) {
+          propertyData["yearBuilt"] = currYear;
+        }
+
+        // 8. datePurchased
+        final currPurchased = formDatePurchased.value != null
+            ? _formatDateForApi(formDatePurchased.value!)
+            : null;
+        final origPurchased = orig.datePurchased != null
+            ? _formatDateForApi(orig.datePurchased!)
+            : null;
+        if (currPurchased != null && currPurchased != origPurchased) {
+          propertyData["datePurchased"] = currPurchased;
+        }
+
+        // 9. valuation
+        final currValuation = valuationController.text.trim().isNotEmpty
+            ? num.tryParse(valuationController.text.trim())
+            : null;
+        if (currValuation != null && currValuation != orig.valuation) {
+          propertyData["valuation"] = currValuation;
+        }
+
+        // 10. valuationDate
+        final currValDate = formValuationDate.value != null
+            ? _formatDateForApi(formValuationDate.value!)
+            : null;
+        final origValDate = orig.valuationDate != null
+            ? _formatDateForApi(orig.valuationDate!)
+            : null;
+        if (currValDate != null && currValDate != origValDate) {
+          propertyData["valuationDate"] = currValDate;
+        }
+
+        // 11. epcRating
+        final currEpc = formEpcRating.value?.value;
+        final origEpc = orig.epcRating?.value;
+        if (currEpc != null && currEpc != origEpc) {
+          propertyData["epcRating"] = currEpc;
+        }
+
+        // 12. epcExpireDate
+        final currEpcExp = formEpcExpiry.value != null
+            ? _formatDateForApi(formEpcExpiry.value!)
+            : null;
+        final origEpcExp = orig.epcExpiry != null
+            ? _formatDateForApi(orig.epcExpiry!)
+            : null;
+        if (currEpcExp != null && currEpcExp != origEpcExp) {
+          propertyData["epcExpireDate"] = currEpcExp;
+        }
+
+        // 13. insuranceRenewal
+        final currIns = formInsuranceRenewal.value != null
+            ? _formatDateForApi(formInsuranceRenewal.value!)
+            : null;
+        final origIns = orig.insuranceRenewal != null
+            ? _formatDateForApi(orig.insuranceRenewal!)
+            : null;
+        if (currIns != null && currIns != origIns) {
+          propertyData["insuranceRenewal"] = currIns;
+        }
+
+        // 14. councilTax
+        final currCouncil = formCouncilTaxBand.value?.value;
+        final origCouncil = orig.councilTaxBand?.value;
+        if (currCouncil != null && currCouncil != origCouncil) {
+          propertyData["councilTax"] = currCouncil;
+        }
+
+        // 15. buildingNotes
+        final currNotes = notesController.text.trim();
+        final origNotes = (orig.notes ?? '').trim();
+        if (currNotes != origNotes) {
+          propertyData["buildingNotes"] = currNotes;
+        }
+      } else {
+        // CREATE: Send full payload
+        propertyData.addAll({
+          "propertyName": nameController.text.trim(),
+          "streetAddress": addressController.text.trim(),
+          if (postcodeController.text.trim().isNotEmpty)
+            "postCode": postcodeController.text.trim(),
+          if (floorsController.text.trim().isNotEmpty)
+            "floorsInBuilding": floorsController.text.trim(),
+          if (formPropertyType.value != null && formPropertyType.value!.id.isNotEmpty)
+            "propertyType": formPropertyType.value!.id,
+          "isHmo": isHmo.value,
+          if (yearBuiltController.text.trim().isNotEmpty)
+            "yearBuilt": yearBuiltController.text.trim(),
+          if (formDatePurchased.value != null)
+            "datePurchased": _formatDateForApi(formDatePurchased.value!),
+          if (valuationController.text.trim().isNotEmpty)
+            "valuation": num.tryParse(valuationController.text.trim()) ?? 0,
+          if (formValuationDate.value != null)
+            "valuationDate": _formatDateForApi(formValuationDate.value!),
+          if (formEpcRating.value != null)
+            "epcRating": formEpcRating.value!.value,
+          if (formEpcExpiry.value != null)
+            "epcExpireDate": _formatDateForApi(formEpcExpiry.value!),
+          if (formInsuranceRenewal.value != null)
+            "insuranceRenewal": _formatDateForApi(formInsuranceRenewal.value!),
+          if (formCouncilTaxBand.value != null)
+            "councilTax": formCouncilTaxBand.value!.value,
+          if (notesController.text.trim().isNotEmpty)
+            "buildingNotes": notesController.text.trim(),
+        });
+      }
+
+      final List<Map<String, String>> files = [];
+      for (var path in formPhotoPaths) {
+        if (!path.startsWith('http://') &&
+            !path.startsWith('https://') &&
+            !path.startsWith('/uploads')) {
+          files.add({
+            'name': 'propertyPhotos',
+            'image': path,
+          });
+        }
+      }
+
+      if (isEditing && propertyData.isEmpty && files.isEmpty) {
+        AppSnackBar.error("No changes made to update");
+        isSubmitting.value = false;
+        return;
+      }
+
+      final Map<String, dynamic> body = {};
+      if (propertyData.isNotEmpty) {
+        body['data'] = jsonEncode(propertyData);
+      }
+
+      final url = isEditing && editingProperty.value != null
+          ? "${AppApiUrl.instance.properties}/${editingProperty.value!.id}"
+          : AppApiUrl.instance.properties;
+      final method = isEditing ? "PATCH" : "POST";
+
+      final response = await ApiServices.instance.multipartImage(
+        url,
+        method: method,
+        body: body,
+        files: files,
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 201)) {
+        final message = response['message']?.toString() ??
+            (isEditing
+                ? 'Property updated successfully'
+                : 'Property created successfully');
+        Get.back();
+        AppSnackBar.success(message);
+        fetchProperties();
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog("submitProperty", e);
+    } finally {
+      isSubmitting.value = false;
     }
-
-    isSubmitting.value = false;
-    AppSnackBar.success(isEditing ? 'Property updated' : 'Property added');
-    Get.back();
   }
 
   void confirmDeleteProperty(PropertyModel property) {
@@ -218,12 +456,30 @@ class PropertiesController extends GetxController {
       title: ConstString.removeProperty,
       message: 'Remove ${property.name}? This cannot be undone.',
       confirmLabel: ConstString.remove,
-      onConfirm: () {
-        // TODO: Replace with Dio API call once backend endpoint is ready.
-        properties.removeWhere((p) => p.id == property.id);
-        AppSnackBar.success('Property removed');
-      },
+      onConfirm: () => deleteProperty(property.id),
     );
+  }
+
+  Future<void> deleteProperty(String id) async {
+    try {
+      final response = await ApiServices.instance.deleteServices(
+        url: "${AppApiUrl.instance.properties}/$id",
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 204)) {
+        properties.removeWhere((p) => p.id == id);
+        final message = response['message']?.toString() ?? 'Property removed successfully';
+        AppSnackBar.success(message);
+        await fetchProperties();
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog("deleteProperty", e);
+    }
   }
 
   @override

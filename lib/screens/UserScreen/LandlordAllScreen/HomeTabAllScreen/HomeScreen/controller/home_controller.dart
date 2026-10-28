@@ -1,12 +1,16 @@
 // lib/screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/HomeScreen/controller/home_controller.dart
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../../../../constant/app_api_url.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_icons.dart';
+import '../../../../../../service/api/api_service.dart';
+import '../../../../../../utils/log_print.dart';
+import '../../../../../BaseScreen/NotificationScreen/controller/notification_controller.dart';
 import '../model/home_dashboard_model.dart';
 
 class HomeController extends GetxController {
   final isLoading = false.obs;
+  final RxInt unreadNotificationCount = 0.obs;
 
   final Rx<IncomeOverviewModel> incomeOverview = const IncomeOverviewModel(
     monthlyIncome: 0,
@@ -32,59 +36,124 @@ class HomeController extends GetxController {
     fetchDashboard();
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
+  void refreshUnreadCount() {
+    if (Get.isRegistered<NotificationController>()) {
+      unreadNotificationCount.value = Get.find<NotificationController>().unreadCount;
+    }
+  }
+
   Future<void> fetchDashboard() async {
     isLoading.value = true;
 
-    incomeOverview.value = const IncomeOverviewModel(
-      monthlyIncome: 8350,
-      occupiedPropertiesCount: 3,
-      totalProperties: 4,
-      totalTenants: 3,
-      occupiedPercentage: 75,
-    );
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.landlordDashboard,
+      );
 
-    financialOverview.value = const FinancialOverviewModel(
-      collectedPercentage: 0,
-      paidAmount: 0,
-      pendingAmount: 4485,
-      overdueAmount: 1850,
-    );
+      if (response != null && response['success'] == true) {
+        final data = response['data'] as Map<String, dynamic>?;
+        if (data != null) {
+          // 1. Unread notifications count
+          unreadNotificationCount.value =
+              (data['unreadNotificationsCount'] as num?)?.toInt() ?? 0;
 
-    attentionItems.value = [
-      AttentionItemModel(
-        svgPath: ConstIcons.overdueRentIcon,
-        iconColor: ConstColor.errorColor,
-        iconBg: ConstColor.errorBg,
-        title: '1 overdue rent',
-        subtitle: '£1,850 to collect',
-      ),
-      AttentionItemModel(
-        svgPath: ConstIcons.issuesTabIcon,
-        iconColor: ConstColor.contractorIconColor,
-        iconBg: ConstColor.contractorIconBg,
-        title: '3 tenant reports need contractor',
-        subtitle: 'Damp patch in bedroom, Bathroom basin cracked...',
-      ),
-    ];
+          // 2. Income overview
+          if (data['incomeOverview'] != null) {
+            incomeOverview.value =
+                IncomeOverviewModel.fromJson(data['incomeOverview']);
+          }
 
-    reminders.value = [
-      ReminderItemModel(
-        svgPath: ConstIcons.gasCertificateExpiryIcon,
-        iconColor: ConstColor.errorColor,
-        iconBg: ConstColor.errorBg,
-        title: 'Gas Certificate Expiry',
-        subtitle: '45 Queens Road · 342 days overdue',
-      ),
-      ReminderItemModel(
-        svgPath: ConstIcons.gasCertificateExpiryIcon,
-        iconColor: ConstColor.errorColor,
-        iconBg: ConstColor.errorBg,
-        title: 'Gas Certificate Expiry',
-        subtitle: '88 King Street · 272 days overdue',
-      ),
-    ];
+          // 3. Financial overview
+          if (data['financialOverview'] != null) {
+            financialOverview.value =
+                FinancialOverviewModel.fromJson(data['financialOverview']);
+          }
 
-    isLoading.value = false;
+          // 4. Needs attention
+          final needsAttention =
+              data['needsAttention'] as Map<String, dynamic>?;
+          if (needsAttention != null) {
+            final List<AttentionItemModel> items = [];
+            final overdueRent =
+                needsAttention['overdueRent'] as Map<String, dynamic>?;
+            if (overdueRent != null &&
+                (overdueRent['title'] != null ||
+                    (overdueRent['count'] ?? 0) > 0)) {
+              items.add(
+                AttentionItemModel(
+                  svgPath: ConstIcons.overdueRentIcon,
+                  iconColor: ConstColor.errorColor,
+                  iconBg: ConstColor.errorBg,
+                  title: (overdueRent['title'] ??
+                          '${overdueRent['count'] ?? 0} overdue rent')
+                      .toString(),
+                  subtitle: (overdueRent['subtitle'] ??
+                          '${overdueRent['formattedAmount'] ?? ''} to collect')
+                      .toString(),
+                  actionRoute: overdueRent['actionRoute']?.toString(),
+                ),
+              );
+            }
+
+            final tenantReports =
+                needsAttention['tenantReports'] as Map<String, dynamic>?;
+            if (tenantReports != null &&
+                (tenantReports['title'] != null ||
+                    (tenantReports['count'] ?? 0) >= 0)) {
+              items.add(
+                AttentionItemModel(
+                  svgPath: ConstIcons.issuesTabIcon,
+                  iconColor: ConstColor.contractorIconColor,
+                  iconBg: ConstColor.contractorIconBg,
+                  title: (tenantReports['title'] ??
+                          '${tenantReports['count'] ?? 0} tenant reports need contractor')
+                      .toString(),
+                  subtitle: (tenantReports['subtitle'] ?? '').toString(),
+                  actionRoute: tenantReports['actionRoute']?.toString(),
+                ),
+              );
+            }
+            attentionItems.value = items;
+          }
+
+          // 5. Smart reminders
+          final smartReminders =
+              data['smartReminders'] as Map<String, dynamic>?;
+          if (smartReminders != null) {
+            final reminderList =
+                smartReminders['items'] as List<dynamic>? ?? [];
+            final List<ReminderItemModel> items = [];
+            for (final rem in reminderList) {
+              if (rem is Map<String, dynamic>) {
+                final isOverdue = rem['isOverdue'] == true ||
+                    rem['status'] == 'overdue' ||
+                    rem['urgencyLevel'] == 'overdue';
+                items.add(
+                  ReminderItemModel(
+                    svgPath: ConstIcons.gasCertificateExpiryIcon,
+                    iconColor: isOverdue
+                        ? ConstColor.errorColor
+                        : ConstColor.contractorIconColor,
+                    iconBg: isOverdue
+                        ? ConstColor.errorBg
+                        : ConstColor.contractorIconBg,
+                    title: (rem['title'] ?? 'Certificate Renewal').toString(),
+                    subtitle: (rem['displaySubtitle'] ??
+                            '${rem['propertyName'] ?? ''} · ${rem['statusText'] ?? ''}')
+                        .toString(),
+                    id: rem['id']?.toString(),
+                  ),
+                );
+              }
+            }
+            reminders.value = items;
+          }
+        }
+      }
+    } catch (e) {
+      errorLog("fetchDashboard", e);
+    } finally {
+      isLoading.value = false;
+    }
   }
 }

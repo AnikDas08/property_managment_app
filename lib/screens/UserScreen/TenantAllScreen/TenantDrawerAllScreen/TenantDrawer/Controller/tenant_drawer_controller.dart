@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import '../../../../../../routes/app_routes/app_routes.dart';
+import '../../../../../../service/storage/storage_services.dart';
 
 class TenantDrawerController extends GetxController {
   final RxString tenantName = "John Smith".obs;
@@ -12,7 +13,8 @@ class TenantDrawerController extends GetxController {
     Get.toNamed(AppRoutes.tenantEmergencyContactScreen);
   }
 
-  void onLogOutTap() {
-    Get.offAllNamed(AppRoutes.signInScreen);
+  Future<void> onLogOutTap() async {
+    await StorageServices.instance.logout();
+    Get.offAllNamed(AppRoutes.onboardingScreen);
   }
 }

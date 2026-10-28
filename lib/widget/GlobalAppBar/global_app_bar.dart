@@ -181,18 +181,21 @@ class AppBarBell extends StatelessWidget {
           ),
           if (badgeCount > 0)
             Positioned(
-              top: -2,
-              right: -2,
+              top: -3,
+              right: -3,
               child: Container(
-                width: 16.r,
-                height: 16.r,
-                decoration: const BoxDecoration(
-                  color: Colors.red,
-                  shape: BoxShape.circle,
+                padding: EdgeInsets.symmetric(horizontal: 3.w),
+                constraints: BoxConstraints(
+                  minWidth: 16.r,
+                  minHeight: 16.r,
+                ),
+                decoration: BoxDecoration(
+                  color: ConstColor.errorColor,
+                  borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: Center(
                   child: CustomText(
-                    title: badgeCount > 9 ? '9+' : '$badgeCount',
+                    title: badgeCount > 99 ? '99+' : (badgeCount > 9 ? '9+' : '$badgeCount'),
                     textSize: 9.sp,
                     fontWeight: FontWeight.w700,
                     textColor: Colors.white,

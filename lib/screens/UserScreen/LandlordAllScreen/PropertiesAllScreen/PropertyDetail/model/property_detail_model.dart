@@ -1,5 +1,6 @@
 // lib/screens/UserScreen/LandlordAllScreen/PropertyDetail/model/property_detail_model.dart
 import 'package:flutter/material.dart';
+
 class UnitDetailModel {
   final String id;
   final String label;
@@ -9,6 +10,14 @@ class UnitDetailModel {
   final bool isOccupied;
   final String? photoUrl;
   final String? tenantId;
+  final String? status;
+  final String? formattedRent;
+  final int? beds;
+  final int? baths;
+  final int? sqft;
+  final String? unitType;
+  final String? furnished;
+  final Map<String, dynamic>? rawData;
 
   const UnitDetailModel({
     required this.id,
@@ -19,7 +28,93 @@ class UnitDetailModel {
     required this.isOccupied,
     this.photoUrl,
     this.tenantId,
+    this.status,
+    this.formattedRent,
+    this.beds,
+    this.baths,
+    this.sqft,
+    this.unitType,
+    this.furnished,
+    this.rawData,
   });
+
+  factory UnitDetailModel.fromJson(Map<String, dynamic> json) {
+    final id = json['_id']?.toString() ?? json['id']?.toString() ?? '';
+    final label = json['unitName']?.toString() ?? json['label']?.toString() ?? '';
+    final floorVal = json['floor']?.toString() ?? '';
+    final floorLabel = floorVal.isNotEmpty
+        ? 'Floor $floorVal'
+        : (json['floorLabel']?.toString() ?? '');
+
+    final beds = (json['beds'] as num?)?.toInt() ?? 0;
+    final baths = (json['baths'] as num?)?.toInt() ?? 0;
+    final sqft = (json['sqft'] as num?)?.toInt();
+
+    final parts = <String>[];
+    if (beds > 0) parts.add('$beds Bed${beds > 1 ? 's' : ''}');
+    if (baths > 0) parts.add('$baths Bath${baths > 1 ? 's' : ''}');
+    if (sqft != null && sqft > 0) parts.add('$sqft sqft');
+    if (floorVal.isNotEmpty) parts.add('Floor $floorVal');
+
+    final bedBath = parts.isNotEmpty
+        ? parts.join(' · ')
+        : (json['bedBathLabel']?.toString() ?? '');
+
+    final rent = (json['rentPerMonth'] as num?)?.toDouble() ??
+        (json['rent'] as num?)?.toDouble() ??
+        (json['monthlyRent'] as num?)?.toDouble() ??
+        0.0;
+
+    final isOccupied = json['isOccupied'] == true ||
+        (json['status']?.toString().toLowerCase() == 'occupied') ||
+        json['tenant'] != null;
+
+    String? photo;
+    if (json['flatPhotos'] is List && (json['flatPhotos'] as List).isNotEmpty) {
+      photo = (json['flatPhotos'] as List).first.toString();
+    } else if (json['photoUrl'] != null) {
+      photo = json['photoUrl'].toString();
+    }
+
+    String? tenantId;
+    if (json['tenant'] is Map) {
+      tenantId =
+          json['tenant']['_id']?.toString() ?? json['tenant']['id']?.toString();
+    } else if (json['tenant'] is String) {
+      tenantId = json['tenant'].toString();
+    }
+
+    return UnitDetailModel(
+      id: id,
+      label: label,
+      floorLabel: floorLabel,
+      bedBathLabel: bedBath,
+      rent: rent,
+      isOccupied: isOccupied,
+      photoUrl: photo,
+      tenantId: tenantId,
+      status: json['status']?.toString(),
+      formattedRent: json['formattedRentPerMonth']?.toString() ??
+          json['formattedRent']?.toString(),
+      beds: beds,
+      baths: baths,
+      sqft: sqft,
+      unitType: json['unitType']?.toString(),
+      furnished: json['furnished']?.toString(),
+      rawData: json,
+    );
+  }
+
+  String get displayTitle {
+    String tenantName = '';
+    if (rawData != null && rawData!['tenant'] is Map) {
+      tenantName = rawData!['tenant']['name']?.toString() ?? '';
+    }
+    if (tenantName.isNotEmpty) {
+      return '$label · $tenantName';
+    }
+    return label;
+  }
 }
 
 class FloorGroupModel {
@@ -35,6 +130,19 @@ class PropertyTenantModel {
   final String unitLabel;
   final double rent;
   final bool isActive;
+  final String email;
+  final String? phone;
+  final String? emergencyContact;
+  final String? address;
+  final String status;
+  final String? formattedRent;
+  final DateTime? leaseStartDate;
+  final DateTime? leaseEndDate;
+  final double? securityDeposit;
+  final double? advanceRent;
+  final String? depositProtectionScheme;
+  final String? personalMessage;
+  final Map<String, dynamic>? rawData;
 
   const PropertyTenantModel({
     required this.id,
@@ -43,7 +151,71 @@ class PropertyTenantModel {
     required this.unitLabel,
     required this.rent,
     this.isActive = true,
+    this.email = '',
+    this.phone,
+    this.emergencyContact,
+    this.address,
+    this.status = 'active',
+    this.formattedRent,
+    this.leaseStartDate,
+    this.leaseEndDate,
+    this.securityDeposit,
+    this.advanceRent,
+    this.depositProtectionScheme,
+    this.personalMessage,
+    this.rawData,
   });
+
+  factory PropertyTenantModel.fromJson(Map<String, dynamic> json) {
+    final id = json['_id']?.toString() ?? json['id']?.toString() ?? '';
+    final name = json['name']?.toString() ?? '';
+    final email = json['email']?.toString() ?? '';
+    final phone = json['phone']?.toString();
+    final emergency = json['emergencyContact']?.toString();
+    final address = json['address']?.toString();
+    final status = json['status']?.toString() ?? 'active';
+    final rent = (json['rentAmount'] as num?)?.toDouble() ??
+        (json['rent'] as num?)?.toDouble() ??
+        0.0;
+
+    String unit = '';
+    if (json['flat'] is Map) {
+      unit = json['flat']['unitName']?.toString() ?? '';
+    } else if (json['unitLabel'] != null) {
+      unit = json['unitLabel'].toString();
+    }
+
+    String? avatar = json['profileImage']?.toString();
+    if (avatar == null || avatar.isEmpty || avatar.toLowerCase().contains("null")) {
+      avatar = json['avatarUrl']?.toString();
+    }
+
+    return PropertyTenantModel(
+      id: id,
+      name: name,
+      avatarUrl: avatar,
+      unitLabel: unit,
+      rent: rent,
+      isActive: status.toLowerCase() == 'active',
+      email: email,
+      phone: phone,
+      emergencyContact: emergency,
+      address: address,
+      status: status,
+      formattedRent: json['formattedRent']?.toString(),
+      leaseStartDate: json['leaseStartDate'] != null
+          ? DateTime.tryParse(json['leaseStartDate'].toString())
+          : null,
+      leaseEndDate: json['leaseEndDate'] != null
+          ? DateTime.tryParse(json['leaseEndDate'].toString())
+          : null,
+      securityDeposit: (json['securityDeposit'] as num?)?.toDouble(),
+      advanceRent: (json['advanceRent'] as num?)?.toDouble(),
+      depositProtectionScheme: json['depositProtectionScheme']?.toString(),
+      personalMessage: json['personalMessage']?.toString(),
+      rawData: json,
+    );
+  }
 }
 
 class TenantDetailModel {

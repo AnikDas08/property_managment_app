@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import '../../../../../../routes/app_routes/app_routes.dart';
+import '../../../../../../service/storage/storage_services.dart';
 import '../../../ContrutorHomeTapScreen/ContractorHomeTap/controller/contractorHomeTapController.dart';
 
 class ContractorDrawerController extends GetxController {
@@ -31,7 +32,8 @@ class ContractorDrawerController extends GetxController {
   //   }
   // }
 
-  void onLogOutTap() {
-    Get.offAllNamed(AppRoutes.signInScreen);
+  Future<void> onLogOutTap() async {
+    await StorageServices.instance.logout();
+    Get.offAllNamed(AppRoutes.onboardingScreen);
   }
 }

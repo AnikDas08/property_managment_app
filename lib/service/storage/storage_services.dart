@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../utils/app_role.dart';
 import '../../utils/log_print.dart';
 
 class StorageKey {
@@ -18,6 +19,7 @@ class StorageKey {
   final String appFirstTime        = "appFirstTime";
   final String appUserRollData     = "appUserRollData";
   final String selectedRole        = "selectedRole";
+  final String myRole              = "myRole";
 }
 
 class StorageServices {
@@ -25,7 +27,23 @@ class StorageServices {
   static final StorageServices _instance = StorageServices._privateConstructor();
   static StorageServices get instance => _instance;
 
+  // Static variables (same approach as in service_provider / provider_part)
+  static String token = "";
+  static String refreshToken = "";
+  static String myRole = "";
+
   Future<SharedPreferences> get _pref => SharedPreferences.getInstance();
+
+  /// Get All Data From SharedPreferences
+  static Future<void> getAllPrefData() async {
+    final pref = await _instance._pref;
+    token = pref.getString(StorageKey.instance.token) ?? "";
+    refreshToken = pref.getString(StorageKey.instance.refreshToken) ?? "";
+    myRole = pref.getString(StorageKey.instance.appUserRollData) ?? "";
+    if (myRole.isNotEmpty) {
+      selectedUserRole = appUserTypeFromString(myRole);
+    }
+  }
 
   // ==================== Login Data ====================
   Future<void> setLogDedData(Map<String, dynamic> data) async {
@@ -52,6 +70,7 @@ class StorageServices {
   // ==================== Access Token ====================
   Future<void> setToken(String value) async {
     try {
+      token = value;
       final pref = await _pref;
       await pref.setString(StorageKey.instance.token, value);
     } catch (e) {
@@ -62,7 +81,8 @@ class StorageServices {
   Future<String> getToken() async {
     try {
       final pref = await _pref;
-      return pref.getString(StorageKey.instance.token) ?? "";
+      token = pref.getString(StorageKey.instance.token) ?? "";
+      return token;
     } catch (e) {
       errorLog("getToken", e);
       return "";
@@ -72,6 +92,7 @@ class StorageServices {
   // ==================== Refresh Token ====================
   Future<void> setRefreshToken(String value) async {
     try {
+      refreshToken = value;
       final pref = await _pref;
       await pref.setString(StorageKey.instance.refreshToken, value);
     } catch (e) {
@@ -82,7 +103,8 @@ class StorageServices {
   Future<String> getRefreshToken() async {
     try {
       final pref = await _pref;
-      return pref.getString(StorageKey.instance.refreshToken) ?? "";
+      refreshToken = pref.getString(StorageKey.instance.refreshToken) ?? "";
+      return refreshToken;
     } catch (e) {
       errorLog("getRefreshToken", e);
       return "";
@@ -121,6 +143,8 @@ class StorageServices {
   // ==================== User Role ====================
   Future<void> setAppRoll(String value) async {
     try {
+      myRole = value;
+      selectedUserRole = appUserTypeFromString(value);
       final pref = await _pref;
       await pref.setString(StorageKey.instance.appUserRollData, value);
     } catch (e) {
@@ -128,15 +152,23 @@ class StorageServices {
     }
   }
 
+  Future<void> setRole(String value) async => setAppRoll(value);
+
   Future<String> getAppRoll() async {
     try {
       final pref = await _pref;
-      return pref.getString(StorageKey.instance.appUserRollData) ?? "";
+      myRole = pref.getString(StorageKey.instance.appUserRollData) ?? "";
+      if (myRole.isNotEmpty) {
+        selectedUserRole = appUserTypeFromString(myRole);
+      }
+      return myRole;
     } catch (e) {
       errorLog("getAppRoll", e);
       return "";
     }
   }
+
+  Future<String> getRole() async => getAppRoll();
 
   // ==================== Selected Role ====================
   Future<void> saveSelectedRole(String role) async {
@@ -207,6 +239,10 @@ class StorageServices {
   // ==================== Logout ====================
   Future<void> logout() async {
     try {
+      token = "";
+      refreshToken = "";
+      myRole = "";
+      selectedUserRole = AppUserType.landlord;
       final pref = await _pref;
       await Future.wait([
         pref.remove(StorageKey.instance.token),

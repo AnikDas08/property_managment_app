@@ -24,6 +24,12 @@ class AppApiUrl {
   final String resetPassword = "/auth/reset-password";
 
   // ==================== Home Screen ====================
+  final String landlordDashboard = "/landlords/dashboard";
+
+  // ==================== Properties ====================
+  final String properties = "/properties";
+  final String appOptions = "/app-options";
+  final String flats = "/flats";
 
 
 

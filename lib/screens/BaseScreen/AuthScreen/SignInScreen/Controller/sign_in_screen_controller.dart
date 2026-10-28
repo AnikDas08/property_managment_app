@@ -4,6 +4,7 @@ import '../../../../../constant/app_api_url.dart';
 import '../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../service/api/non_auth_api.dart';
 import '../../../../../service/storage/storage_services.dart';
+import '../../../../../utils/app_role.dart';
 import '../../../../../widget/app_snack_bar/app_snack_bar.dart';
 
 class SignInScreenController extends GetxController {
@@ -41,8 +42,10 @@ class SignInScreenController extends GetxController {
           
           // Save user data
           final userData = responseData["data"];
-          await _storage.setAppRoll(userData["role"]);
+          final String role = (userData?["role"] ?? "landlord").toString();
+          await _storage.setAppRoll(role);
           await _storage.setLogDedData(userData);
+          selectedUserRole = appUserTypeFromString(role);
           
           AppSnackBar.success(data["message"] ?? "Login successfully");
           

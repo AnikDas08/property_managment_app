@@ -12,6 +12,7 @@ import '../../../../../widget/AppImage/app_image.dart';
 import '../../../../../widget/CustomStatusChip/custom_status_chip.dart';
 import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../widget/text/custom_text.dart';
+import '../PropertyDetail/controller/property_detail_controller.dart';
 import '../PropertyDetail/UnitDetail/controller/unit_detail_controller.dart';
 import 'controller/properties_controller.dart';
 import 'model/properties_filter.dart';
@@ -35,65 +36,79 @@ class PropertiesListScreen extends GetView<PropertiesController> {
         ],
       ),
       body: Obx(
-        () => ListView(
-          padding: EdgeInsets.all(16.r),
-          children: [
-            Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 12.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16.r),
-                border: Border.all(color: ConstColor.dividerColor),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _PortfolioStat(
-                      svgPath: ConstIcons.propertiesTabIcon,
-                      iconColor: ConstColor.primaryColor,
-                      iconBg: ConstColor.infoBg,
-                      value: '${controller.totalPropertiesCount}',
-                      label: ConstString.totalProperties,
+        () => RefreshIndicator(
+          onRefresh: controller.fetchProperties,
+          child: ListView(
+            padding: EdgeInsets.all(16.r),
+            children: [
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 12.h),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16.r),
+                  border: Border.all(color: ConstColor.dividerColor),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _PortfolioStat(
+                        svgPath: ConstIcons.propertiesTabIcon,
+                        iconColor: ConstColor.primaryColor,
+                        iconBg: ConstColor.infoBg,
+                        value: '${controller.totalPropertiesCount}',
+                        label: ConstString.totalProperties,
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: _PortfolioStat(
-                      svgPath: ConstIcons.homeTabIcon,
-                      iconColor: ConstColor.tenantIconColor,
-                      iconBg: ConstColor.tenantIconBg,
-                      value: '${controller.totalUnitsCount}',
-                      label: ConstString.totalUnits,
+                    Expanded(
+                      child: _PortfolioStat(
+                        svgPath: ConstIcons.homeTabIcon,
+                        iconColor: ConstColor.tenantIconColor,
+                        iconBg: ConstColor.tenantIconBg,
+                        value: '${controller.totalUnitsCount}',
+                        label: ConstString.totalUnits,
+                      ),
                     ),
-                  ),
-                  Expanded(
-                    child: _PortfolioStat(
-                      icon: Icons.pie_chart_outline_rounded,
-                      iconColor: ConstColor.purpleColor,
-                      iconBg: ConstColor.purpleBg,
-                      value: '${controller.overallOccupancyPercentage}%',
-                      label: ConstString.overallOccupancy,
+                    Expanded(
+                      child: _PortfolioStat(
+                        icon: Icons.pie_chart_outline_rounded,
+                        iconColor: ConstColor.purpleColor,
+                        iconBg: ConstColor.purpleBg,
+                        value: controller.overallOccupancyText,
+                        label: ConstString.overallOccupancy,
+                      ),
                     ),
+                  ],
+                ),
+              ),
+              SizedBox(height: 14.h),
+              _PropertyFilterTabs(
+                selectedFilter: controller.selectedFilter.value,
+                allCount: controller.totalPropertiesCount,
+                occupiedCount: controller.occupiedPropertiesCount,
+                vacantCount: controller.vacantPropertiesCount,
+                onChanged: controller.selectFilter,
+              ),
+              SizedBox(height: 14.h),
+              if (controller.filteredProperties.isEmpty && !controller.isLoading.value) ...[
+                SizedBox(height: 40.h),
+                Center(
+                  child: CustomText(
+                    title: "No properties found",
+                    textSize: 14.sp,
+                    textColor: ConstColor.bodyColor,
                   ),
-                ],
-              ),
-            ),
-            SizedBox(height: 14.h),
-            _PropertyFilterTabs(
-              selectedFilter: controller.selectedFilter.value,
-              allCount: controller.totalPropertiesCount,
-              occupiedCount: controller.occupiedPropertiesCount,
-              vacantCount: controller.vacantPropertiesCount,
-              onChanged: controller.selectFilter,
-            ),
-            SizedBox(height: 14.h),
-            ...controller.filteredProperties.map(
-              (p) => Padding(
-                padding: EdgeInsets.only(bottom: 12.h),
-                child: _PropertyCard(data: p),
-              ),
-            ),
-          ],
+                ),
+              ] else ...[
+                ...controller.filteredProperties.map(
+                  (p) => Padding(
+                    padding: EdgeInsets.only(bottom: 12.h),
+                    child: _PropertyCard(data: p),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -258,16 +273,21 @@ class _PropertyCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.find<PropertiesController>();
-    return Container(
-      padding: EdgeInsets.all(10.r),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: ConstColor.dividerColor),
-      ),
-      child: GestureDetector(
-        onTap: () =>
-            Get.toNamed(AppRoutes.propertyDetailScreen, arguments: data),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (Get.isRegistered<PropertyDetailController>()) {
+          Get.find<PropertyDetailController>().setProperty(data);
+        }
+        Get.toNamed(AppRoutes.propertyDetailScreen, arguments: data);
+      },
+      child: Container(
+        padding: EdgeInsets.all(10.r),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(color: ConstColor.dividerColor),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -278,7 +298,12 @@ class _PropertyCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10.r),
                   child: data.photoUrls.isNotEmpty
                       ? AppImage(
-                          filePath: data.photoUrls.first,
+                          url: (data.photoUrls.first.startsWith('http') || data.photoUrls.first.startsWith('/'))
+                              ? data.photoUrls.first
+                              : null,
+                          filePath: (!data.photoUrls.first.startsWith('http') && !data.photoUrls.first.startsWith('/'))
+                              ? data.photoUrls.first
+                              : null,
                           width: 80.r,
                           height: 86.r,
                           fit: BoxFit.cover,
@@ -312,18 +337,28 @@ class _PropertyCard extends StatelessWidget {
                         maxLine: 1,
                       ),
                       SizedBox(height: 4.h),
-                      data.isFullyVacant
+                      (data.occupancyBadge != null && data.occupancyBadge!.isNotEmpty)
                           ? CustomStatusChip(
-                              label: ConstString.vacant,
-                              color: ConstColor.contractorIconColor,
-                              backgroundColor: ConstColor.contractorIconBg,
+                              label: data.occupancyBadge!,
+                              color: data.isFullyVacant
+                                  ? ConstColor.contractorIconColor
+                                  : ConstColor.primaryColor,
+                              backgroundColor: data.isFullyVacant
+                                  ? ConstColor.contractorIconBg
+                                  : ConstColor.infoBg,
                             )
-                          : CustomStatusChip(
-                              label:
-                                  '${data.occupiedUnitsCount}/${data.totalUnitsCount} occupied',
-                              color: ConstColor.primaryColor,
-                              backgroundColor: ConstColor.infoBg,
-                            ),
+                          : (data.isFullyVacant
+                              ? CustomStatusChip(
+                                  label: ConstString.vacant,
+                                  color: ConstColor.contractorIconColor,
+                                  backgroundColor: ConstColor.contractorIconBg,
+                                )
+                              : CustomStatusChip(
+                                  label:
+                                      '${data.occupiedUnitsCount}/${data.totalUnitsCount} occupied',
+                                  color: ConstColor.primaryColor,
+                                  backgroundColor: ConstColor.infoBg,
+                                )),
                     ],
                   ),
                 ),
@@ -339,8 +374,8 @@ class _PropertyCard extends StatelessWidget {
                       controller.confirmDeleteProperty(data);
                     if (value == 'add_unit') {
                       final unitController = Get.put(UnitDetailController());
-                      unitController.resetAddUnitForm();
-                      Get.toNamed(AppRoutes.addUnitScreen);
+                      unitController.resetAddUnitForm(property: data);
+                      Get.toNamed(AppRoutes.addUnitScreen, arguments: data);
                     }
                   },
                   itemBuilder: (context) => [
@@ -408,7 +443,8 @@ class _PropertyCard extends StatelessWidget {
                 Expanded(
                   child: _PropertyStatColumn(
                     label: ConstString.monthlyRentLabel,
-                    value: '£${(data.monthlyRent ?? 0).toStringAsFixed(0)}',
+                    value: data.formattedMonthlyRent ??
+                        '£${(data.monthlyRent ?? 0).toStringAsFixed(0)}',
                   ),
                 ),
                 Expanded(
@@ -420,7 +456,8 @@ class _PropertyCard extends StatelessWidget {
                 Expanded(
                   child: _PropertyStatColumn(
                     label: ConstString.occupancyRate,
-                    value: '${data.occupancyPercentage}%',
+                    value: data.formattedOccupancyRate ??
+                        '${data.occupancyPercentage}%',
                   ),
                 ),
               ],

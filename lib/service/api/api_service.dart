@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:dio/dio.dart';
+import 'package:mime/mime.dart';
 import '../../widget/app_snack_bar/app_snack_bar.dart';
 import '../../utils/log_print.dart';
-import '../storage/storage_services.dart';
 import 'api.dart';
 
 class ApiServices {
@@ -12,7 +12,6 @@ class ApiServices {
   static ApiServices get instance => _instance;
 
   final _api = AppApi.instance;
-  final _storage = StorageServices.instance;
 
   // ==================== GET ====================
   Future<dynamic> getServices(
@@ -83,18 +82,152 @@ class ApiServices {
   Future<dynamic> deleteServices({
     required String url,
     Object? body,
-    int statusCode = 200,
+    int? statusCode,
+    int statusCodeStart = 200,
+    int statusCodeEnd = 299,
     Map<String, dynamic>? query,
     Options? options,
   }) async {
     return _handleRequest(
-          () => _api.sendRequest.delete(
+      () => _api.sendRequest.delete(
         url,
         data: body,
         queryParameters: query,
         options: options,
       ),
       statusCode: statusCode,
+      statusCodeStart: statusCode != null ? null : statusCodeStart,
+      statusCodeEnd: statusCode != null ? null : statusCodeEnd,
+    );
+  }
+
+  // ==================== MULTIPART IMAGE (Multiple / Single Files) ====================
+  Future<dynamic> multipartImage(
+    String url, {
+    Map<String, String> header = const {},
+    Map<String, dynamic> body = const {},
+    String method = "POST",
+    List files = const [],
+    int statusCodeStart = 200,
+    int statusCodeEnd = 299,
+  }) async {
+    FormData formData = FormData();
+
+    for (var item in files) {
+      if (item is Map) {
+        String imageName = item['name']?.toString() ?? "image";
+        String? imagePath = item['image']?.toString() ?? item['path']?.toString();
+        if (imagePath != null && imagePath.isNotEmpty) {
+          File file = File(imagePath);
+          String extension = file.path.split('.').last.toLowerCase();
+          String? mimeType = lookupMimeType(imagePath);
+          String diskFileName = file.path.split(RegExp(r'[/\\]')).last;
+          String uploadFileName = item['fileName']?.toString() ??
+              (diskFileName.isNotEmpty ? diskFileName : "$imageName.$extension");
+          formData.files.add(
+            MapEntry(
+              imageName,
+              await MultipartFile.fromFile(
+                imagePath,
+                filename: uploadFileName,
+                contentType: mimeType != null
+                    ? DioMediaType.parse(mimeType)
+                    : DioMediaType.parse("image/jpeg"),
+              ),
+            ),
+          );
+        }
+      }
+    }
+
+    body.forEach((key, value) {
+      if (value != null) {
+        if (value is List) {
+          for (var item in value) {
+            formData.fields.add(MapEntry(key, item.toString()));
+          }
+        } else {
+          formData.fields.add(MapEntry(key, value.toString()));
+        }
+      }
+    });
+
+    final headers = Map<String, dynamic>.from(header);
+
+    return _handleRequest(
+      () => _api.sendRequest.request(
+        url,
+        data: formData,
+        options: Options(
+          method: method,
+          headers: headers,
+        ),
+      ),
+      statusCodeStart: statusCodeStart,
+      statusCodeEnd: statusCodeEnd,
+    );
+  }
+
+  // ==================== MULTIPART (Single File) ====================
+  Future<dynamic> multipart(
+    String url, {
+    Map<String, String> header = const {},
+    Map<String, dynamic> body = const {},
+    String method = "POST",
+    String imageName = 'image',
+    String? imagePath,
+    int statusCodeStart = 200,
+    int statusCodeEnd = 299,
+  }) async {
+    FormData formData = FormData();
+
+    if (imagePath != null && imagePath.isNotEmpty) {
+      File file = File(imagePath);
+      String extension = file.path.split('.').last.toLowerCase();
+      String? mimeType = lookupMimeType(imagePath);
+
+      String diskFileName = file.path.split(RegExp(r'[/\\]')).last;
+      String uploadFileName = diskFileName.isNotEmpty ? diskFileName : "$imageName.$extension";
+
+      formData.files.add(
+        MapEntry(
+          imageName,
+          await MultipartFile.fromFile(
+            imagePath,
+            filename: uploadFileName,
+            contentType: mimeType != null
+                ? DioMediaType.parse(mimeType)
+                : DioMediaType.parse("image/jpeg"),
+          ),
+        ),
+      );
+    }
+
+    body.forEach((key, value) {
+      if (value != null) {
+        if (value is List) {
+          for (var item in value) {
+            formData.fields.add(MapEntry(key, item.toString()));
+          }
+        } else {
+          formData.fields.add(MapEntry(key, value.toString()));
+        }
+      }
+    });
+
+    final headers = Map<String, dynamic>.from(header);
+
+    return _handleRequest(
+      () => _api.sendRequest.request(
+        url,
+        data: formData,
+        options: Options(
+          method: method,
+          headers: headers,
+        ),
+      ),
+      statusCodeStart: statusCodeStart,
+      statusCodeEnd: statusCodeEnd,
     );
   }
 
@@ -115,7 +248,7 @@ class ApiServices {
           ? code >= statusCodeStart && code <= statusCodeEnd
           : false;
 
-      if (isSuccess) return response.data;
+      if (isSuccess) return response.data ?? {'success': true};
 
       AppSnackBar.error("Unexpected response: $code");
       return null;
@@ -150,4 +283,48 @@ class ApiServices {
 
     return null;
   }
+}
+
+/// Compatibility wrapper allowing ApiService.multipartImage(...) or ApiService.multipart(...)
+/// exactly as used in service_provider.
+abstract class ApiService {
+  static Future<dynamic> multipartImage(
+    String url, {
+    Map<String, String> header = const {},
+    Map<String, dynamic> body = const {},
+    String method = "POST",
+    List files = const [],
+    int statusCodeStart = 200,
+    int statusCodeEnd = 299,
+  }) =>
+      ApiServices.instance.multipartImage(
+        url,
+        header: header,
+        body: body,
+        method: method,
+        files: files,
+        statusCodeStart: statusCodeStart,
+        statusCodeEnd: statusCodeEnd,
+      );
+
+  static Future<dynamic> multipart(
+    String url, {
+    Map<String, String> header = const {},
+    Map<String, dynamic> body = const {},
+    String method = "POST",
+    String imageName = 'image',
+    String? imagePath,
+    int statusCodeStart = 200,
+    int statusCodeEnd = 299,
+  }) =>
+      ApiServices.instance.multipart(
+        url,
+        header: header,
+        body: body,
+        method: method,
+        imageName: imageName,
+        imagePath: imagePath,
+        statusCodeStart: statusCodeStart,
+        statusCodeEnd: statusCodeEnd,
+      );
 }

@@ -1,4 +1,3 @@
-import 'dart:developer';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -35,19 +34,51 @@ class AppImage extends StatelessWidget {
 
   Widget _buildImage() {
     if (filePath != null) {
-      return Image.file(
-        File(filePath!),
+      if (filePath!.isEmpty || filePath!.toLowerCase().contains("null")) {
+        return _PlaceholderWidget(width: width, height: height);
+      }
+      try {
+        final localFile = File(filePath!);
+        if (localFile.existsSync()) {
+          return Image.file(
+            localFile,
+            width: width,
+            height: height,
+            fit: fit,
+            errorBuilder: (_, _, _) =>
+                _PlaceholderWidget(width: width, height: height),
+          );
+        }
+      } catch (_) {}
+
+      // If filePath does not exist on disk, fallback to network image if possible
+      return _NetworkImage(
+        imageUrl: filePath!,
         width: width,
         height: height,
         fit: fit,
-        errorBuilder: (_, _, _) =>
-            _PlaceholderWidget(width: width, height: height),
       );
     }
 
     if (url != null) {
       if (url!.isEmpty || url!.toLowerCase().contains("null")) {
         return _PlaceholderWidget(width: width, height: height);
+      }
+      // If url is actually a local file path that exists on disk, render directly as file
+      if (!url!.startsWith('http://') && !url!.startsWith('https://')) {
+        try {
+          final localFile = File(url!);
+          if (localFile.existsSync()) {
+            return Image.file(
+              localFile,
+              width: width,
+              height: height,
+              fit: fit,
+              errorBuilder: (_, _, _) =>
+                  _PlaceholderWidget(width: width, height: height),
+            );
+          }
+        } catch (_) {}
       }
       return _NetworkImage(
         imageUrl: url!,

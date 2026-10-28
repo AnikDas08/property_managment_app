@@ -53,51 +53,82 @@ class FloorPlansScreen extends GetView<PropertyDetailController> {
           ),
         ],
       ),
-      body: Obx(() {
-        final plans = controller.property.value?.floorPlanUrls ?? [];
-        return GridView.builder(
-          padding: EdgeInsets.all(16.r),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 12.h,
-            crossAxisSpacing: 12.w,
-            childAspectRatio: 0.85,
-          ),
-          itemCount: plans.length,
-          itemBuilder: (context, index) => ClipRRect(
-            borderRadius: BorderRadius.circular(14.r),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                AppImage(filePath: plans[index], fit: BoxFit.cover),
-                Positioned(
-                  top: 6.h,
-                  right: 6.w,
-                  child: GestureDetector(
-                    onTap: () => CustomActionSheet.show([
-                      ActionSheetItem(
-                        label: ConstString.removeFloorPlan,
-                        icon: Icons.delete_outline_rounded,
-                        color: ConstColor.errorColor,
-                        onTap: () => controller.removeFloorPlan(index),
-                      ),
-                    ]),
-                    child: CircleAvatar(
-                      radius: 14.r,
-                      backgroundColor: Colors.white,
-                      child: Icon(
-                        Icons.more_horiz_rounded,
-                        size: 16.sp,
-                        color: ConstColor.titleColor,
+      body: SafeArea(
+        child: Obx(() {
+          final plans = controller.property.value?.floorPlanUrls ?? [];
+          if (plans.isEmpty) {
+            return Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    Icons.dashboard_outlined,
+                    size: 48.sp,
+                    color: ConstColor.bodyColor.withAlpha(120),
+                  ),
+                  SizedBox(height: 12.h),
+                  CustomText(
+                    title: 'No floor plans uploaded yet',
+                    textSize: 14.sp,
+                    textColor: ConstColor.bodyColor,
+                  ),
+                ],
+              ),
+            );
+          }
+          return GridView.builder(
+            padding: EdgeInsets.all(16.r),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 12.h,
+              crossAxisSpacing: 12.w,
+              childAspectRatio: 0.85,
+            ),
+            itemCount: plans.length,
+            itemBuilder: (context, index) {
+              final path = plans[index];
+              final isNetwork =
+                  path.startsWith('http') || path.startsWith('/');
+              return ClipRRect(
+                borderRadius: BorderRadius.circular(14.r),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    AppImage(
+                      url: isNetwork ? path : null,
+                      filePath: isNetwork ? null : path,
+                      fit: BoxFit.cover,
+                    ),
+                    Positioned(
+                      top: 6.h,
+                      right: 6.w,
+                      child: GestureDetector(
+                        onTap: () => CustomActionSheet.show([
+                          ActionSheetItem(
+                            label: ConstString.removeFloorPlan,
+                            icon: Icons.delete_outline_rounded,
+                            color: ConstColor.errorColor,
+                            onTap: () => controller.removeFloorPlan(index),
+                          ),
+                        ]),
+                        child: CircleAvatar(
+                          radius: 14.r,
+                          backgroundColor: Colors.white,
+                          child: Icon(
+                            Icons.more_horiz_rounded,
+                            size: 16.sp,
+                            color: ConstColor.titleColor,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-        );
-      }),
+              );
+            },
+          );
+        }),
+      ),
     );
   }
 }

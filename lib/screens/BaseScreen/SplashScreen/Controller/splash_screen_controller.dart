@@ -14,19 +14,18 @@ class SplashScreenController extends GetxController {
 
       await Future.delayed(const Duration(seconds: 3));
 
-      final isFirstTime = await StorageServices.instance.getAppFirstTime();
-      final token = await StorageServices.instance.getToken();
+      await StorageServices.getAllPrefData();
+      final token = StorageServices.token.isNotEmpty
+          ? StorageServices.token
+          : await StorageServices.instance.getToken();
 
-      if (isFirstTime) {
-        Get.offAllNamed(AppRoutes.onboardingScreen);
-      } else if (token.isNotEmpty) {
-        // Get.offAllNamed(AppRoutes.navBar);
+      if (token.isNotEmpty) {
+        Get.offAllNamed(AppRoutes.navBar);
       } else {
-        // Get.offAllNamed(AppRoutes.signInScreen);
+        Get.offAllNamed(AppRoutes.onboardingScreen);
       }
-
     } catch (e) {
-      // Get.offAllNamed(AppRoutes.signInScreen);
+      Get.offAllNamed(AppRoutes.onboardingScreen);
     }
   }
 

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../../constant/const_color.dart';
 import '../../../../constant/const_string.dart';
 import '../../../../routes/app_routes/app_routes.dart';
+import '../../../../service/storage/storage_services.dart';
 import '../../../../utils/app_role.dart';
 
 class RoleOption {
@@ -66,8 +67,10 @@ class RoleSelectScreenController extends GetxController {
 
   void onSelectRole(AppUserType role) => selectedRole.value = role;
 
-  void onContinue() {
+  Future<void> onContinue() async {
     selectedUserRole = selectedRole.value; // used by NavbarController to build correct tabs
+    StorageServices.myRole = selectedRole.value.name;
+    await StorageServices.instance.saveSelectedRole(selectedRole.value.name);
     Get.toNamed(AppRoutes.signInScreen);
   }
 }

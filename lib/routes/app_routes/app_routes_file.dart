@@ -71,6 +71,7 @@ import '../../screens/UserScreen/LandlordAllScreen/DrawerAllScreen/SmartReminder
 import '../../screens/UserScreen/LandlordAllScreen/DrawerAllScreen/SmartReminders/controller/smart_reminders_controller.dart';
 import '../../screens/UserScreen/LandlordAllScreen/DrawerAllScreen/SmartReminders/smart_reminder_detail_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/DrawerAllScreen/SmartReminders/smart_reminders_screen.dart';
+import '../../screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/HomeScreen/smart_reminders_view_all_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/DrawerAllScreen/TenantsDirectory/controller/tenants_directory_controller.dart';
 import '../../screens/UserScreen/LandlordAllScreen/DrawerAllScreen/TenantsDirectory/tenants_directory_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/Announcement/announcement_detail_screen.dart';
@@ -391,6 +392,10 @@ List<GetPage> appRouteFile = <GetPage>[
     name: AppRoutes.smartRemindersScreen,
     page: () => const SmartRemindersScreen(),
     binding: BindingsBuilder(() => Get.lazyPut(() => SmartRemindersController(), fenix: true)),
+  ),
+  GetPage(
+    name: AppRoutes.smartRemindersViewAllScreen,
+    page: () => const SmartRemindersViewAllScreen(),
   ),
   GetPage(name: AppRoutes.smartReminderDetailScreen, page: () => const SmartReminderDetailScreen()),
   GetPage(name: AppRoutes.addSmartReminderScreen, page: () => const AddSmartReminderScreen()),
