@@ -86,12 +86,12 @@ class RecordsController extends GetxController {
   }
 
   Future<void> pickAndUploadCertificate(ComplianceType type) async {
-    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png']);
-    final file = files.firstOrNull;
+    final result = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png']);
+    final file = result?.files.firstOrNull;
     if (file == null) return;
 
     // TODO: Replace with Dio API upload call once backend endpoint is ready.
-    final bytes = file.lengthSync() ?? 0;
+    final bytes = file.size;
     final sizeLabel = '${(bytes / 1024).toStringAsFixed(0)} KB';
     final newCert = CertificateFileModel(id: DateTime.now().millisecondsSinceEpoch.toString(), fileName: file.name, sizeLabel: sizeLabel, dateLabel: 'Just now', isCurrent: true);
 
@@ -107,8 +107,8 @@ class RecordsController extends GetxController {
   }
 
   Future<void> pickAndUploadOtherDocument({required String categoryLabel}) async {
-    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png']);
-    final file = files.firstOrNull;
+    final result = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png']);
+    final file = result?.files.firstOrNull;
     if (file == null) return;
 
     // TODO: Replace with Dio API upload call once backend endpoint is ready.

@@ -328,11 +328,11 @@ class PropertyDetailController extends GetxController {
   }
 
   Future<void> pickAndUploadTenantDocument(UploadDocCategory category) async {
-    final files = await FilePicker.pickFiles(
+    final result = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
     );
-    final file = files.firstOrNull;
+    final file = result?.files.firstOrNull;
     if (file == null) return;
     // TODO: Replace with Dio API upload call once backend endpoint is ready.
     tenantDocumentsRx.insert(0, TenantDocumentModel(
