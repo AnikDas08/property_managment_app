@@ -159,27 +159,39 @@ class TenantDetailsScreen extends GetView<PropertyDetailController> {
                     child: GestureDetector(
                       onTap: controller.openNidDocument,
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           CustomText(
                             title: ConstString.nid,
                             textSize: 13.sp,
                             textColor: ConstColor.bodyColor,
                           ),
-                          Row(
-                            children: [
-                              CustomText(
-                                title: data.nidProofFileName,
-                                textSize: 13.sp,
-                                fontWeight: FontWeight.w600,
-                                textColor: ConstColor.primaryColor,
-                              ),
-                              Icon(
-                                Icons.chevron_right_rounded,
-                                size: 16.sp,
-                                color: ConstColor.bodyColor,
-                              ),
-                            ],
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                Flexible(
+                                  child: CustomText(
+                                    title: (data.nidPhoto != null &&
+                                            data.nidPhoto!.isNotEmpty)
+                                        ? data.nidProofFileName
+                                        : 'View NID',
+                                    textSize: 13.sp,
+                                    fontWeight: FontWeight.w600,
+                                    textColor: ConstColor.primaryColor,
+                                    maxLine: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    textAlign: TextAlign.right,
+                                  ),
+                                ),
+                                SizedBox(width: 4.w),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 16.sp,
+                                  color: ConstColor.bodyColor,
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ),

@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../widget/AppImage/app_image.dart';
+import '../../../../../../widget/AppLoader/app_loader.dart';
 import '../../../../../../widget/AssetRecordDialogs/asset_record_dialogs.dart';
 import '../../../../../../widget/CustomDropdownField/custom_dropdown_field.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
@@ -102,90 +103,136 @@ class AppliancesScreen extends StatelessWidget {
             ),
             SizedBox(height: 14.h),
             CustomText(
-              title: 'FLAT 1 APPLIANCES (${controller.filteredRecords.length})',
+              title:
+                  '${(controller.selectedFlatFilter.value?.label ?? 'FLAT').toUpperCase()} APPLIANCES (${controller.filteredRecords.length})',
               textSize: 10.sp,
               fontWeight: FontWeight.w600,
               textColor: ConstColor.bodyColor,
               letterSpacing: 0.4,
             ),
             SizedBox(height: 10.h),
-            ...controller.filteredRecords.map(
-              (r) => Padding(
-                padding: EdgeInsets.only(bottom: 10.h),
-                child: GestureDetector(
-                  onTap: () => AssetRecordDialogs.showDetail(r, controller),
-                  child: Container(
-                    padding: EdgeInsets.all(10.r),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(14.r),
-                    ),
-                    child: Row(
-                      children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10.r),
-                          child: r.photoPath != null
-                              ? AppImage(
-                                  path: r.photoPath,
-                                  width: 44.r,
-                                  height: 44.r,
-                                  fit: BoxFit.cover,
-                                )
-                              : Container(
-                                  width: 44.r,
-                                  height: 44.r,
-                                  color: ConstColor.dividerColor,
-                                  child: Icon(
-                                    Icons.build_circle_outlined,
-                                    color: ConstColor.bodyColor,
-                                  ),
-                                ),
-                        ),
-                        SizedBox(width: 12.w),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              CustomText(
-                                title: r.name,
-                                textSize: 13.sp,
-                                fontWeight: FontWeight.w600,
-                                textColor: ConstColor.titleColor,
-                              ),
-                              CustomText(
-                                title: r.secondaryLabel,
-                                textSize: 11.sp,
-                                textColor: ConstColor.bodyColor,
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 8.w,
-                            vertical: 3.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: ConstColor.dividerColor,
-                            borderRadius: BorderRadius.circular(20.r),
-                          ),
-                          child: CustomText(
-                            title: r.expiryOrWarrantyLabel,
-                            textSize: 10.sp,
-                            fontWeight: FontWeight.w600,
-                            textColor: ConstColor.titleColor,
-                          ),
-                        ),
-                        Icon(
-                          Icons.chevron_right_rounded,
-                          size: 18.sp,
-                          color: ConstColor.bodyColor,
-                        ),
-                      ],
-                    ),
+            if (controller.isLoading.value)
+              Padding(
+                padding: EdgeInsets.only(top: 40.h),
+                child: const Center(child: AppLoader()),
+              )
+            else if (controller.filteredRecords.isEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: 24.h),
+                child: Center(
+                  child: CustomText(
+                    title: 'No appliances found',
+                    textSize: 13.sp,
+                    textColor: ConstColor.bodyColor,
                   ),
                 ),
+              )
+            else
+              ...controller.filteredRecords.map(
+                (r) => Padding(
+                  padding: EdgeInsets.only(bottom: 10.h),
+                  child: _ApplianceTile(record: r, controller: controller),
+                ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ApplianceTile extends StatelessWidget {
+  const _ApplianceTile({required this.record, required this.controller});
+
+  final AssetRecordModel record;
+  final AssetRecordsController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => AssetRecordDialogs.showDetail(record, controller),
+      child: Container(
+        padding: EdgeInsets.all(12.r),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14.r),
+          border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10.r),
+              child: record.photoPath != null && record.photoPath!.isNotEmpty
+                  ? AppImage(
+                      path: record.photoPath,
+                      width: 52.r,
+                      height: 52.r,
+                      fit: BoxFit.cover,
+                    )
+                  : Container(
+                      width: 52.r,
+                      height: 52.r,
+                      color: ConstColor.dividerColor,
+                      child: Icon(
+                        Icons.build_circle_outlined,
+                        color: ConstColor.bodyColor,
+                        size: 22.sp,
+                      ),
+                    ),
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CustomText(
+                    title: record.name,
+                    textSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    textColor: ConstColor.titleColor,
+                    maxLine: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (record.secondaryLabel.isNotEmpty) ...[
+                    SizedBox(height: 2.h),
+                    CustomText(
+                      title: record.secondaryLabel,
+                      textSize: 12.sp,
+                      textColor: ConstColor.bodyColor,
+                      maxLine: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  if (record.expiryOrWarrantyLabel.isNotEmpty) ...[
+                    SizedBox(height: 6.h),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 8.w,
+                        vertical: 3.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ConstColor.dividerColor,
+                        borderRadius: BorderRadius.circular(20.r),
+                      ),
+                      child: CustomText(
+                        title: record.expiryOrWarrantyLabel,
+                        textSize: 10.sp,
+                        fontWeight: FontWeight.w500,
+                        textColor: ConstColor.titleColor,
+                        maxLine: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            SizedBox(width: 8.w),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20.sp,
+              color: ConstColor.bodyColor,
             ),
           ],
         ),

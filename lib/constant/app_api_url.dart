@@ -30,6 +30,32 @@ class AppApiUrl {
   final String properties = "/properties";
   final String appOptions = "/app-options";
   final String flats = "/flats";
+  final String inviteTenant = "/tenants/invite";
+
+  String propertyHouseRules(String propertyId) =>
+      "$properties/$propertyId/house-rules";
+
+  String flatSafetyAlarms(String flatId) => "$flats/$flatId/safety-alarms";
+
+  String flatSafetyAlarm(String flatId, String alarmId) =>
+      "$flats/$flatId/safety-alarms/$alarmId";
+
+  String flatAppliances(String flatId) => "$flats/$flatId/appliances";
+
+  String flatAppliance(String flatId, String applianceId) =>
+      "$flats/$flatId/appliances/$applianceId";
+
+  String flatRooms(String flatId) => "$flats/$flatId/rooms";
+
+  // ==================== Inventory ====================
+  final String inventoryRooms = "/inventory/rooms";
+  final String inventoryItems = "/inventory/items";
+
+  String inventoryRoom(String roomId) => "$inventoryRooms/$roomId";
+
+  String inventoryRoomItems(String roomId) => "$inventoryRooms/$roomId/items";
+
+  String inventoryItem(String itemId) => "$inventoryItems/$itemId";
 
 
 
@@ -54,15 +80,25 @@ class AppApiUrl {
     if (path == null || path.isEmpty || path.toLowerCase().contains("null")) {
       return "";
     }
-    if (path.startsWith('http://') || path.startsWith('https://')) {
-      return path;
+
+    String cleanPath = path;
+
+    // Backend database stores "/uploads/certificateUrl/..." but static folder is "/uploads/certificate/..."
+    if (cleanPath.contains('/uploads/certificateUrl/')) {
+      cleanPath = cleanPath.replaceAll('/uploads/certificateUrl/', '/uploads/certificate/');
+    }
+
+    if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://')) {
+      return cleanPath;
     }
 
     final String base = instance.imgBaseUrl.endsWith('/')
         ? instance.imgBaseUrl.substring(0, instance.imgBaseUrl.length - 1)
         : instance.imgBaseUrl;
 
-    final String cleanPath = path.startsWith('/') ? path : '/$path';
+    if (!cleanPath.startsWith('/')) {
+      cleanPath = '/$cleanPath';
+    }
 
     return "$base$cleanPath";
   }

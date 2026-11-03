@@ -12,6 +12,16 @@ class UnitModel {
   final List<TenantModel> tenants;
 
   const UnitModel({required this.id, required this.label, this.tenants = const []});
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UnitModel &&
+          runtimeType == other.runtimeType &&
+          id == other.id;
+
+  @override
+  int get hashCode => id.hashCode;
 }
 
 class PropertyTypeModel {
@@ -360,7 +370,10 @@ class PropertyModel {
       identical(this, other) ||
       other is PropertyModel &&
           runtimeType == other.runtimeType &&
-          id == other.id;
+          id == other.id &&
+          floorPlanUrls.length == other.floorPlanUrls.length &&
+          photoUrls.length == other.photoUrls.length &&
+          name == other.name;
 
   @override
   int get hashCode => id.hashCode;

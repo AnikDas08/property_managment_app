@@ -21,43 +21,97 @@ class ComplianceHubScreen extends StatelessWidget {
       appBar: GlobalAppBar(
         title: ConstString.compliance,
         actions: [
-          GestureDetector(
-            onTap: () => _showUploadPicker(controller),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-              decoration: BoxDecoration(
-                color: ConstColor.primaryColor,
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.upload_rounded,
-                    size: 16.sp,
-                    color: Colors.white,
+          Center(
+            child: Obx(() {
+              if (controller.isUploadingCompliance.value) {
+                return Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 14.w),
+                  child: SizedBox(
+                    width: 20.r,
+                    height: 20.r,
+                    child: const CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: ConstColor.primaryColor,
+                    ),
                   ),
-                  SizedBox(width: 4.w),
-                  CustomText(
-                    title: ConstString.upload,
-                    textSize: 14.sp,
-                    fontWeight: FontWeight.w500,
-                    textColor: Colors.white,
+                );
+              }
+              return GestureDetector(
+                onTap: () => _showUploadPicker(controller),
+                child: Container(
+                  margin: EdgeInsets.symmetric(horizontal: 12.w),
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
+                  decoration: BoxDecoration(
+                    color: ConstColor.primaryColor,
+                    borderRadius: BorderRadius.circular(10.r),
                   ),
-                ],
-              ),
-            ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.upload_rounded,
+                        size: 16.sp,
+                        color: Colors.white,
+                      ),
+                      SizedBox(width: 4.w),
+                      CustomText(
+                        title: ConstString.upload,
+                        textSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                        textColor: Colors.white,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
           ),
         ],
       ),
-      body: ListView(
-        padding: EdgeInsets.all(16.r),
-        children: ComplianceType.values.map((type) {
-          return Padding(
-            padding: EdgeInsets.only(bottom: 10.h),
-            child: NavListTile(icon: type.icon, iconColor: type.iconColor, iconBg: type.iconColor.withAlpha(30), title: type.label, onTap: () => controller.openCertificateList(type)),
-          );
-        }).toList(),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Obx(() {
+              if (controller.isUploadingCompliance.value) {
+                return const LinearProgressIndicator(
+                  color: ConstColor.primaryColor,
+                  backgroundColor: ConstColor.infoBg,
+                );
+              }
+              return const SizedBox.shrink();
+            }),
+            Expanded(
+              child: Obx(
+                () => ListView(
+                  padding: EdgeInsets.all(16.r),
+                  children: ComplianceType.values.map((type) {
+                    final certs = controller.certsFor(type);
+                    final current = controller.currentCertFor(type);
+                    String subtitle = 'No document uploaded';
+                    if (current != null) {
+                      subtitle = 'Current: ${current.fileName}';
+                    } else if (certs.isNotEmpty) {
+                      subtitle = '${certs.length} document(s) uploaded';
+                    }
+
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: 10.h),
+                      child: NavListTile(
+                        icon: type.icon,
+                        iconColor: type.iconColor,
+                        iconBg: type.iconColor.withAlpha(30),
+                        title: type.label,
+                        subtitle: subtitle,
+                        onTap: () => controller.openCertificateList(type),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

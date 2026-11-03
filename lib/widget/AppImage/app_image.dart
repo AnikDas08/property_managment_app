@@ -89,6 +89,41 @@ class AppImage extends StatelessWidget {
     }
 
     if (path != null) {
+      if (path!.isEmpty || path!.toLowerCase().contains("null")) {
+        return _PlaceholderWidget(width: width, height: height);
+      }
+
+      // Local gallery/camera path (absolute file path on device)
+      final isRemote = path!.startsWith('http://') ||
+          path!.startsWith('https://') ||
+          path!.startsWith('/uploads');
+      final isAsset = path!.startsWith('assets/');
+
+      if (!isRemote && !isAsset) {
+        try {
+          final localFile = File(path!);
+          if (localFile.existsSync()) {
+            return Image.file(
+              localFile,
+              width: width,
+              height: height,
+              fit: fit,
+              errorBuilder: (_, _, _) =>
+                  _PlaceholderWidget(width: width, height: height),
+            );
+          }
+        } catch (_) {}
+      }
+
+      if (isRemote) {
+        return _NetworkImage(
+          imageUrl: path!,
+          width: width,
+          height: height,
+          fit: fit,
+        );
+      }
+
       return Image.asset(
         path!,
         width: width,

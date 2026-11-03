@@ -14,44 +14,52 @@ class EditHouseRulesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.put(HouseRulesController());
+    final controller = Get.find<HouseRulesController>();
+
     return Scaffold(
       backgroundColor: ConstColor.screenBackground,
       appBar: GlobalAppBar(title: 'Edit House Rules'),
-      body: Column(
-        children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: QuillSimpleToolbar(
-              controller: controller.quillController,
-            ),
-          ),
-          Expanded(
-            child: Container(
-              margin: EdgeInsets.all(16.r),
-              padding: EdgeInsets.all(12.r),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12.r),
-              ),
-              child: QuillEditor.basic(
+      body: Obx(
+        () => Column(
+          children: [
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: QuillSimpleToolbar(
                 controller: controller.quillController,
               ),
             ),
-          ),
-          Padding(
-            padding: EdgeInsets.all(16.r),
-            child: CustomElevatedButton(
-              onPressed: controller.saveRules,
-              child: CustomText(
-                title: 'Save Changes',
-                textColor: Colors.white,
-                textSize: 14.sp,
-                fontWeight: FontWeight.w600,
+            Expanded(
+              child: Container(
+                margin: EdgeInsets.all(16.r),
+                padding: EdgeInsets.all(12.r),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12.r),
+                ),
+                child: QuillEditor.basic(
+                  controller: controller.quillController,
+                ),
               ),
             ),
-          ),
-        ],
+            Padding(
+              padding: EdgeInsets.all(16.r),
+              child: CustomElevatedButton(
+                onPressed: () {
+                  if (controller.isSaving.value) return;
+                  controller.saveRules();
+                },
+                child: CustomText(
+                  title: controller.isSaving.value
+                      ? 'Saving...'
+                      : 'Save Changes',
+                  textColor: Colors.white,
+                  textSize: 14.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

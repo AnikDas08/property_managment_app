@@ -1,19 +1,29 @@
 // lib/screens/UserScreen/LandlordAllScreen/PropertyDetail/controller/property_detail_controller.dart
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:pdf/pdf.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import '../../../../../../constant/app_api_url.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../models/property_model.dart';
 import '../../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../../service/api/api_service.dart';
+import '../../../../../../service/storage/storage_services.dart';
 import '../../../../../../utils/log_print.dart';
 import '../../../../../../widget/ConfirmActionDialog/confirm_action_dialog.dart';
 import '../../../../../../widget/MediaPickerBottomSheet/media_picker_bottom_sheet.dart';
 import '../../../../../../widget/app_snack_bar/app_snack_bar.dart';
 import '../../Properties/controller/properties_controller.dart';
 import '../../Properties/model/properties_filter.dart';
+import '../Records/controller/records_controller.dart';
 import '../Tenant/widget/upload_document_bottom_sheet.dart';
 import '../UnitDetail/controller/unit_detail_controller.dart';
 import '../model/property_detail_model.dart';
@@ -21,6 +31,10 @@ import '../model/service_model.dart';
 
 class PropertyDetailController extends GetxController {
   final Rx<PropertyModel?> property = Rx<PropertyModel?>(null);
+  final RxList<String> propertyPhotos = <String>[].obs;
+  final RxList<String> floorPlans = <String>[].obs;
+  final RxBool isUploadingPropertyPhoto = false.obs;
+  final RxBool isDeletingPropertyPhoto = false.obs;
   final RxInt selectedTabIndex = 0.obs;
   final RxBool isLoadingDetails = false.obs;
 
@@ -56,6 +70,9 @@ class PropertyDetailController extends GetxController {
   final inviteEmailController = TextEditingController();
   final invitePersonalMessageController = TextEditingController();
   final flatRentController = TextEditingController();
+  final RxBool isCustomPassword = false.obs;
+  final invitePasswordController = TextEditingController();
+  final RxBool isPasswordVisible = false.obs;
   final Rx<DateTime?> leaseStartDate = Rx<DateTime?>(null);
   final Rx<DateTime?> leaseEndDate = Rx<DateTime?>(null);
   final securityDepositController = TextEditingController();
@@ -63,6 +80,8 @@ class PropertyDetailController extends GetxController {
   final Rx<DepositScheme?> inviteDepositScheme = Rx<DepositScheme?>(null);
   final protectionReferenceController = TextEditingController();
   final isSendingInvite = false.obs;
+  final RxBool isUploadingFloorPlan = false.obs;
+  final RxBool isDeletingFloorPlan = false.obs;
 
   int get totalFloors => floors.length;
 
@@ -126,7 +145,15 @@ class PropertyDetailController extends GetxController {
 
   void setProperty(PropertyModel newProperty) {
     property.value = newProperty;
+    propertyPhotos.value = newProperty.photoUrls;
+    floorPlans.value = newProperty.floorPlanUrls;
+    property.refresh();
     selectedTabIndex.value = 0;
+    if (Get.isRegistered<RecordsController>(tag: 'records')) {
+      Get.find<RecordsController>(tag: 'records')
+        ..propertyId = newProperty.id
+        ..loadComplianceFromProperty(newProperty);
+    }
     if (newProperty.id.isNotEmpty) {
       fetchPropertyDetails(newProperty.id);
     }
@@ -143,7 +170,17 @@ class PropertyDetailController extends GetxController {
           (response['success'] == true || response['statusCode'] == 200)) {
         final data = response['data'] as Map<String, dynamic>? ?? {};
 
-        property.value = PropertyModel.fromJson(data);
+        final newProp = PropertyModel.fromJson(data);
+        property.value = newProp;
+        propertyPhotos.value = newProp.photoUrls;
+        floorPlans.value = newProp.floorPlanUrls;
+        property.refresh();
+
+        if (Get.isRegistered<RecordsController>(tag: 'records')) {
+          Get.find<RecordsController>(tag: 'records')
+            ..propertyId = newProp.id
+            ..loadComplianceFromProperty(newProp);
+        }
 
         final List<UnitDetailModel> loadedFlats = [];
         if (data['flats'] is List) {
@@ -224,7 +261,33 @@ class PropertyDetailController extends GetxController {
     }
   }
 
+  final RxBool isDownloadingNid = false.obs;
+
   void openTenantDetails(PropertyTenantModel tenant) {
+    String? nidPhoto = tenant.nidPhoto;
+    if (nidPhoto == null ||
+        nidPhoto.isEmpty ||
+        nidPhoto.toLowerCase().contains("null")) {
+      nidPhoto = tenant.rawData?['nidPhoto']?.toString() ??
+          tenant.rawData?['nidImage']?.toString() ??
+          tenant.rawData?['nidUrl']?.toString() ??
+          tenant.rawData?['nidProof']?.toString();
+    }
+    if (nidPhoto != null &&
+        (nidPhoto.isEmpty || nidPhoto.toLowerCase().contains("null"))) {
+      nidPhoto = null;
+    }
+
+    String nidFileName = 'NID Document';
+    if (nidPhoto != null && nidPhoto.isNotEmpty) {
+      final nameFromPath = nidPhoto.split('/').last.split('\\').last;
+      if (nameFromPath.isNotEmpty) {
+        nidFileName = nameFromPath;
+      }
+    } else {
+      nidFileName = 'NID Proof.jpg';
+    }
+
     selectedTenant.value = TenantDetailModel(
       id: tenant.id,
       fullName: tenant.name,
@@ -232,8 +295,9 @@ class PropertyDetailController extends GetxController {
       isActive: tenant.isActive,
       unitLabel: tenant.unitLabel,
       propertyName: property.value?.name ?? '',
-      dateOfBirth: '18 Apr 1992',
-      nid: '4859217360',
+      dateOfBirth: tenant.dateOfBirth ?? '18 Apr 1992',
+      nid: tenant.nidNumber ??
+          (tenant.rawData?['nid']?.toString() ?? '4859217360'),
       email: tenant.email,
       phone: tenant.phone ?? '',
       emergencyContact: tenant.emergencyContact ?? '',
@@ -241,7 +305,8 @@ class PropertyDetailController extends GetxController {
           (tenant.unitLabel.isNotEmpty
               ? '${tenant.unitLabel}, ${property.value?.address ?? ''}'
               : (property.value?.address ?? '')),
-      nidProofFileName: 'NID Proof.jpg',
+      nidProofFileName: nidFileName,
+      nidPhoto: nidPhoto,
       depositSummary: tenant.securityDeposit != null
           ? 'Deposited £${tenant.securityDeposit!.toStringAsFixed(0)} · ${tenant.depositProtectionScheme ?? 'Protected'}'
           : 'Deposited £${tenant.rent.toStringAsFixed(0)} · Protected',
@@ -289,6 +354,430 @@ class PropertyDetailController extends GetxController {
       documents: const [],
     );
     Get.toNamed(AppRoutes.tenantDetailsScreen);
+  }
+
+  Future<void> downloadNidDocument(TenantDetailModel tenant) async {
+    if (isDownloadingNid.value) return;
+    isDownloadingNid.value = true;
+
+    try {
+      final photoPath = tenant.nidPhoto;
+      final bool hasPhotoPath = photoPath != null &&
+          photoPath.isNotEmpty &&
+          !photoPath.toLowerCase().contains("null");
+
+      Uint8List? downloadedBytes;
+      final String rawFileName = tenant.nidProofFileName.isNotEmpty
+          ? tenant.nidProofFileName
+          : 'NID_${tenant.fullName.replaceAll(' ', '_')}';
+
+      if (hasPhotoPath) {
+        final String fileUrl = AppApiUrl.resolveImageUrl(photoPath);
+        // Dedicated Dio without PrettyDioLogger to prevent terminal byte flooding
+        try {
+          final token = await StorageServices.instance.getToken();
+          final downloadDio = Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 25),
+              receiveTimeout: const Duration(seconds: 25),
+              headers: token.isNotEmpty
+                  ? {'Authorization': 'Bearer $token'}
+                  : {},
+            ),
+          );
+          final response = await downloadDio.get<List<int>>(
+            fileUrl,
+            options: Options(responseType: ResponseType.bytes),
+          );
+          if (response.data != null && response.data!.isNotEmpty) {
+            downloadedBytes = Uint8List.fromList(response.data!);
+          }
+        } catch (e) {
+          debugPrint("Authenticated download failed: $e. Trying non-auth...");
+          try {
+            final plainDio = Dio(
+              BaseOptions(
+                connectTimeout: const Duration(seconds: 20),
+                receiveTimeout: const Duration(seconds: 20),
+              ),
+            );
+            final response = await plainDio.get<List<int>>(
+              fileUrl,
+              options: Options(responseType: ResponseType.bytes),
+            );
+            if (response.data != null && response.data!.isNotEmpty) {
+              downloadedBytes = Uint8List.fromList(response.data!);
+            }
+          } catch (e2) {
+            debugPrint("Non-auth plain download failed: $e2");
+          }
+        }
+      }
+
+      Uint8List? pdfBytesToShare;
+      String finalFileName = '';
+
+      if (downloadedBytes != null && downloadedBytes.isNotEmpty) {
+        final isPdf = rawFileName.toLowerCase().endsWith('.pdf') ||
+            (hasPhotoPath && photoPath.toLowerCase().endsWith('.pdf'));
+
+        if (isPdf) {
+          pdfBytesToShare = downloadedBytes;
+          finalFileName = rawFileName.toLowerCase().endsWith('.pdf')
+              ? rawFileName
+              : '$rawFileName.pdf';
+        } else {
+          // Wrap image inside an official A4 PDF document
+          try {
+            final doc = pw.Document();
+            final image = pw.MemoryImage(downloadedBytes);
+            doc.addPage(
+              pw.Page(
+                pageFormat: PdfPageFormat.a4,
+                margin: const pw.EdgeInsets.all(32),
+                build: (pw.Context context) {
+                  return pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Row(
+                        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                        children: [
+                          pw.Column(
+                            crossAxisAlignment: pw.CrossAxisAlignment.start,
+                            children: [
+                              pw.Text(
+                                'TENANT NATIONAL ID DOCUMENT',
+                                style: pw.TextStyle(
+                                  fontSize: 18,
+                                  fontWeight: pw.FontWeight.bold,
+                                  color: PdfColors.blue900,
+                                ),
+                              ),
+                              pw.SizedBox(height: 4),
+                              pw.Text(
+                                'Official Tenant Identity Record · IMUSA Property',
+                                style: const pw.TextStyle(
+                                  fontSize: 10,
+                                  color: PdfColors.grey700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          pw.Container(
+                            padding: const pw.EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 4),
+                            decoration: pw.BoxDecoration(
+                              color: PdfColors.green50,
+                              borderRadius: pw.BorderRadius.circular(6),
+                              border: pw.Border.all(color: PdfColors.green300),
+                            ),
+                            child: pw.Text(
+                              'VERIFIED',
+                              style: pw.TextStyle(
+                                fontSize: 10,
+                                fontWeight: pw.FontWeight.bold,
+                                color: PdfColors.green800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      pw.SizedBox(height: 12),
+                      pw.Divider(thickness: 1, color: PdfColors.grey300),
+                      pw.SizedBox(height: 10),
+                      pw.Table(
+                        children: [
+                          pw.TableRow(
+                            children: [
+                              _pdfField('Tenant Name', tenant.fullName),
+                              _pdfField('Document / NID No', tenant.nid),
+                            ],
+                          ),
+                          pw.TableRow(
+                            children: [
+                              _pdfField('Property', tenant.propertyName),
+                              _pdfField('Flat / Unit', tenant.unitLabel),
+                            ],
+                          ),
+                          pw.TableRow(
+                            children: [
+                              _pdfField(
+                                  'Email',
+                                  tenant.email.isNotEmpty
+                                      ? tenant.email
+                                      : 'N/A'),
+                              _pdfField(
+                                  'Phone',
+                                  tenant.phone.isNotEmpty
+                                      ? tenant.phone
+                                      : 'N/A'),
+                            ],
+                          ),
+                        ],
+                      ),
+                      pw.SizedBox(height: 14),
+                      pw.Divider(thickness: 1, color: PdfColors.grey300),
+                      pw.SizedBox(height: 12),
+                      pw.Expanded(
+                        child: pw.Center(
+                          child: pw.Image(image, fit: pw.BoxFit.contain),
+                        ),
+                      ),
+                      pw.SizedBox(height: 10),
+                      pw.Text(
+                        'Attached NID Proof Document · Generated on ${DateTime.now().toLocal().toString().split('.').first}',
+                        style: const pw.TextStyle(
+                          fontSize: 8,
+                          color: PdfColors.grey600,
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            );
+            pdfBytesToShare = await doc.save();
+            finalFileName =
+                '${tenant.fullName.replaceAll(' ', '_')}_NID.pdf';
+          } catch (e) {
+            debugPrint("Failed to embed image in PDF: $e");
+          }
+        }
+      }
+
+      // If no image on server or image couldn't be decoded, generate official NID Verification PDF
+      if (pdfBytesToShare == null) {
+        final doc = pw.Document();
+        doc.addPage(
+          pw.Page(
+            pageFormat: PdfPageFormat.a4,
+            margin: const pw.EdgeInsets.all(36),
+            build: (pw.Context context) {
+              return pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Column(
+                        crossAxisAlignment: pw.CrossAxisAlignment.start,
+                        children: [
+                          pw.Text(
+                            'TENANT IDENTITY & NID RECORD',
+                            style: pw.TextStyle(
+                              fontSize: 18,
+                              fontWeight: pw.FontWeight.bold,
+                              color: PdfColors.blue900,
+                            ),
+                          ),
+                          pw.SizedBox(height: 4),
+                          pw.Text(
+                            'Official Tenant Verification Certificate',
+                            style: const pw.TextStyle(
+                              fontSize: 11,
+                              color: PdfColors.grey700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      pw.Container(
+                        padding: const pw.EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 4),
+                        decoration: pw.BoxDecoration(
+                          color: PdfColors.blue50,
+                          borderRadius: pw.BorderRadius.circular(6),
+                          border: pw.Border.all(color: PdfColors.blue300),
+                        ),
+                        child: pw.Text(
+                          tenant.isActive ? 'ACTIVE' : 'INACTIVE',
+                          style: pw.TextStyle(
+                            fontSize: 10,
+                            fontWeight: pw.FontWeight.bold,
+                            color: PdfColors.blue900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  pw.SizedBox(height: 14),
+                  pw.Divider(thickness: 1.2, color: PdfColors.grey400),
+                  pw.SizedBox(height: 14),
+                  pw.Text(
+                    'Tenant Information',
+                    style: pw.TextStyle(
+                      fontSize: 14,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.black,
+                    ),
+                  ),
+                  pw.SizedBox(height: 10),
+                  pw.Table(
+                    children: [
+                      pw.TableRow(
+                        children: [
+                          _pdfField('Full Name', tenant.fullName),
+                          _pdfField('National ID / Doc No', tenant.nid),
+                        ],
+                      ),
+                      pw.TableRow(
+                        children: [
+                          _pdfField(
+                              'Date of Birth',
+                              tenant.dateOfBirth.isNotEmpty
+                                  ? tenant.dateOfBirth
+                                  : 'N/A'),
+                          _pdfField('Document Status',
+                              hasPhotoPath ? 'Uploaded On File' : 'Pending Upload'),
+                        ],
+                      ),
+                      pw.TableRow(
+                        children: [
+                          _pdfField(
+                              'Email Address',
+                              tenant.email.isNotEmpty
+                                  ? tenant.email
+                                  : 'N/A'),
+                          _pdfField(
+                              'Contact Phone',
+                              tenant.phone.isNotEmpty
+                                  ? tenant.phone
+                                  : 'N/A'),
+                        ],
+                      ),
+                      if (tenant.emergencyContact.isNotEmpty ||
+                          tenant.address.isNotEmpty)
+                        pw.TableRow(
+                          children: [
+                            _pdfField(
+                                'Emergency Contact',
+                                tenant.emergencyContact.isNotEmpty
+                                    ? tenant.emergencyContact
+                                    : 'N/A'),
+                            _pdfField(
+                                'Address',
+                                tenant.address.isNotEmpty
+                                    ? tenant.address
+                                    : 'N/A'),
+                          ],
+                        ),
+                    ],
+                  ),
+                  pw.SizedBox(height: 20),
+                  pw.Divider(thickness: 1, color: PdfColors.grey300),
+                  pw.SizedBox(height: 14),
+                  pw.Text(
+                    'Tenancy & Record Details',
+                    style: pw.TextStyle(
+                      fontSize: 14,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.black,
+                    ),
+                  ),
+                  pw.SizedBox(height: 10),
+                  pw.Table(
+                    children: [
+                      pw.TableRow(
+                        children: [
+                          _pdfField('Property', tenant.propertyName),
+                          _pdfField('Unit / Flat', tenant.unitLabel),
+                        ],
+                      ),
+                      pw.TableRow(
+                        children: [
+                          _pdfField('Monthly Rent',
+                              '£${tenant.deposit.monthlyRent.toStringAsFixed(0)}'),
+                          _pdfField('Deposit Held',
+                              '£${tenant.deposit.depositAmount.toStringAsFixed(0)} (${tenant.deposit.scheme})'),
+                        ],
+                      ),
+                      pw.TableRow(
+                        children: [
+                          _pdfField(
+                              'Move-in Date', tenant.deposit.moveInDate),
+                          _pdfField('Lease End Date',
+                              tenant.deposit.leaseEndsDate),
+                        ],
+                      ),
+                    ],
+                  ),
+                  pw.Spacer(),
+                  pw.Divider(thickness: 0.8, color: PdfColors.grey400),
+                  pw.SizedBox(height: 8),
+                  pw.Row(
+                    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                    children: [
+                      pw.Text(
+                        'Issued by IMUSA Property Management Platform',
+                        style: const pw.TextStyle(
+                            fontSize: 8, color: PdfColors.grey600),
+                      ),
+                      pw.Text(
+                        'Generated: ${DateTime.now().toLocal().toString().split('.').first}',
+                        style: const pw.TextStyle(
+                            fontSize: 8, color: PdfColors.grey600),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+
+        pdfBytesToShare = await doc.save();
+        finalFileName =
+            'Tenant_NID_Verification_${tenant.fullName.replaceAll(' ', '_')}.pdf';
+      }
+
+      // Try local save for persistence
+      try {
+        final dir = await getApplicationDocumentsDirectory();
+        final localFile = File('${dir.path}/$finalFileName');
+        await localFile.writeAsBytes(pdfBytesToShare);
+      } catch (e) {
+        debugPrint("Error writing local file: $e");
+      }
+
+      // Direct native PDF layout & download / print preview
+      await Printing.layoutPdf(
+        onLayout: (PdfPageFormat format) async => pdfBytesToShare!,
+        name: finalFileName,
+      );
+
+      AppSnackBar.success("NID document ready: $finalFileName");
+    } catch (e) {
+      errorLog("downloadNidDocument", e);
+      AppSnackBar.error("Failed to download NID document: $e");
+    } finally {
+      isDownloadingNid.value = false;
+    }
+  }
+
+  static pw.Widget _pdfField(String label, String value) {
+    return pw.Padding(
+      padding: const pw.EdgeInsets.symmetric(vertical: 4),
+      child: pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(
+            label,
+            style: const pw.TextStyle(
+              fontSize: 9,
+              color: PdfColors.grey700,
+            ),
+          ),
+          pw.SizedBox(height: 2),
+          pw.Text(
+            value,
+            style: pw.TextStyle(
+              fontSize: 11,
+              fontWeight: pw.FontWeight.bold,
+              color: PdfColors.black,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   void openLeaseAgreement() => Get.toNamed(AppRoutes.leaseAgreementScreen);
@@ -437,8 +926,26 @@ class PropertyDetailController extends GetxController {
     AppSnackBar.success('Document uploaded');
   }
 
-  void openInviteTenant() {
-    inviteUnit.value = null;
+  final RxString inviteEmail = ''.obs;
+  final RxString inviteRent = ''.obs;
+
+  void togglePasswordVisibility() => isPasswordVisible.toggle();
+
+  String _formatDateApi(DateTime? date) {
+    if (date == null) return '';
+    final y = date.year.toString().padLeft(4, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final d = date.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
+  void openInviteTenant({UnitModel? preselectedUnit}) {
+    inviteUnit.value = preselectedUnit;
+    inviteEmail.value = '';
+    inviteRent.value = '';
+    isCustomPassword.value = false;
+    invitePasswordController.clear();
+    isPasswordVisible.value = false;
     inviteEmailController.clear();
     invitePersonalMessageController.clear();
     flatRentController.clear();
@@ -446,22 +953,123 @@ class PropertyDetailController extends GetxController {
     leaseEndDate.value = null;
     securityDepositController.clear();
     advanceRentController.clear();
-    inviteDepositScheme.value = null;
+    inviteDepositScheme.value = DepositScheme.myDeposits;
     protectionReferenceController.clear();
+
+    if (preselectedUnit != null) {
+      UnitDetailModel? matchedFlat;
+      for (final f in flats) {
+        if (f.id == preselectedUnit.id) {
+          matchedFlat = f;
+          break;
+        }
+      }
+      if (matchedFlat != null && matchedFlat.rent > 0) {
+        final rentStr = matchedFlat.rent.toInt().toString();
+        flatRentController.text = rentStr;
+        inviteRent.value = rentStr;
+        securityDepositController.text = rentStr;
+        advanceRentController.text = rentStr;
+      }
+    }
+
     Get.toNamed(AppRoutes.inviteTenantStep1Screen);
   }
 
-  bool get canProceedInviteStep1 => inviteUnit.value != null && inviteEmailController.text.trim().isNotEmpty;
+  bool get canProceedInviteStep1 {
+    final email = inviteEmailController.text.trim();
+    if (inviteUnit.value == null || email.isEmpty) return false;
+    if (isCustomPassword.value &&
+        invitePasswordController.text.trim().length < 8) {
+      return false;
+    }
+    return true;
+  }
 
-  bool get canProceedInviteStep2 => flatRentController.text.trim().isNotEmpty && leaseStartDate.value != null && leaseEndDate.value != null;
+  bool get canProceedInviteStep2 =>
+      leaseStartDate.value != null &&
+      leaseEndDate.value != null &&
+      inviteDepositScheme.value != null;
 
   void goToInviteStep2() {
-    if (!canProceedInviteStep1) return;
+    inviteEmail.value = inviteEmailController.text.trim();
+
+    if (inviteUnit.value == null) {
+      AppSnackBar.error('Please select a flat');
+      return;
+    }
+    if (inviteEmail.value.isEmpty) {
+      AppSnackBar.error('Please enter tenant email');
+      return;
+    }
+    if (!GetUtils.isEmail(inviteEmail.value)) {
+      AppSnackBar.error('Please enter a valid email address');
+      return;
+    }
+    if (isCustomPassword.value) {
+      final pwd = invitePasswordController.text.trim();
+      if (pwd.length < 8) {
+        AppSnackBar.error('Password must be at least 8 characters');
+        return;
+      }
+    }
+
+    // Ensure fixed flat rent is populated from selected flat
+    if (inviteRent.value.isEmpty && inviteUnit.value != null) {
+      UnitDetailModel? matched;
+      for (final f in flats) {
+        if (f.id == inviteUnit.value!.id) {
+          matched = f;
+          break;
+        }
+      }
+      if (matched != null && matched.rent > 0) {
+        final rentStr = matched.rent.toInt().toString();
+        flatRentController.text = rentStr;
+        inviteRent.value = rentStr;
+      }
+    }
+
+    // Default security deposit & advance rent to flat rent if empty
+    if (securityDepositController.text.trim().isEmpty &&
+        inviteRent.value.isNotEmpty) {
+      securityDepositController.text = inviteRent.value;
+    }
+    if (advanceRentController.text.trim().isEmpty &&
+        inviteRent.value.isNotEmpty) {
+      advanceRentController.text = inviteRent.value;
+    }
+
     Get.toNamed(AppRoutes.inviteTenantStep2Screen);
   }
 
   void goToInviteStep3() {
-    if (!canProceedInviteStep2) return;
+    if (leaseStartDate.value == null) {
+      AppSnackBar.error('Please select lease start date');
+      return;
+    }
+    if (leaseEndDate.value == null) {
+      AppSnackBar.error('Please select lease end date');
+      return;
+    }
+    if (leaseEndDate.value!.isBefore(leaseStartDate.value!)) {
+      AppSnackBar.error('Lease end date must be after lease start date');
+      return;
+    }
+    if (inviteDepositScheme.value == null) {
+      AppSnackBar.error('Please select a deposit protection scheme');
+      return;
+    }
+
+    if (securityDepositController.text.trim().isEmpty &&
+        inviteRent.value.isNotEmpty) {
+      securityDepositController.text = inviteRent.value;
+    }
+    if (advanceRentController.text.trim().isEmpty &&
+        inviteRent.value.isNotEmpty) {
+      advanceRentController.text = inviteRent.value;
+    }
+
     Get.toNamed(AppRoutes.inviteTenantStep3Screen);
   }
 
@@ -475,13 +1083,118 @@ class PropertyDetailController extends GetxController {
     if (picked != null) target.value = picked;
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
   Future<void> sendInvitation() async {
+    final prop = property.value;
+    final unit = inviteUnit.value;
+    if (prop == null || prop.id.isEmpty) {
+      AppSnackBar.error('Property details not found');
+      return;
+    }
+    if (unit == null || unit.id.isEmpty) {
+      AppSnackBar.error('Please select a flat');
+      return;
+    }
+
+    final email = inviteEmailController.text.trim();
+    if (email.isEmpty) {
+      AppSnackBar.error('Please enter tenant email');
+      return;
+    }
+
+    if (leaseStartDate.value == null) {
+      AppSnackBar.error('Please select lease start date');
+      return;
+    }
+    if (leaseEndDate.value == null) {
+      AppSnackBar.error('Please select lease end date');
+      return;
+    }
+
+    final String password = isCustomPassword.value
+        ? invitePasswordController.text.trim()
+        : '12345678';
+
+    if (isCustomPassword.value && password.length < 8) {
+      AppSnackBar.error('Password must be at least 8 characters');
+      return;
+    }
+
+    int rent =
+        int.tryParse(inviteRent.value.replaceAll(RegExp(r'\D'), '')) ?? 0;
+    if (rent <= 0) {
+      for (final f in flats) {
+        if (f.id == unit.id && f.rent > 0) {
+          rent = f.rent.toInt();
+          break;
+        }
+      }
+    }
+
+    final secDeposit = int.tryParse(
+            securityDepositController.text.replaceAll(RegExp(r'\D'), '')) ??
+        rent;
+
+    final advRent = int.tryParse(
+            advanceRentController.text.replaceAll(RegExp(r'\D'), '')) ??
+        rent;
+
+    final scheme = inviteDepositScheme.value?.apiKey ?? 'my_deposits';
+
+    final String message =
+        invitePersonalMessageController.text.trim().isNotEmpty
+            ? invitePersonalMessageController.text.trim()
+            : 'Welcome to ${unit.label}! Please review your lease terms.';
+
+    final Map<String, dynamic> payload = {
+      "property": prop.id,
+      "flat": unit.id,
+      "email": email,
+      "password": password,
+      "rentAmount": rent,
+      "leaseStartDate": _formatDateApi(leaseStartDate.value!),
+      "leaseEndDate": _formatDateApi(leaseEndDate.value!),
+      "securityDeposit": secDeposit,
+      "advanceRent": advRent,
+      "depositProtectionScheme": scheme,
+      "personalMessage": message,
+    };
+
+    if (isSendingInvite.value) return;
     isSendingInvite.value = true;
-    await Future.delayed(const Duration(seconds: 1));
-    isSendingInvite.value = false;
-    AppSnackBar.success('Invitation sent to ${inviteEmailController.text.trim()}');
-    Get.until((route) => route.settings.name == AppRoutes.propertyDetailScreen);
+
+    try {
+      final url = AppApiUrl.instance.inviteTenant;
+      final response = await ApiServices.instance.postServices(
+        url: url,
+        body: payload,
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 201)) {
+        final successMsg = response['message']?.toString() ??
+            'Invitation sent successfully to $email';
+        AppSnackBar.success(successMsg);
+
+        // Fetch refreshed property details to update flats and tenants
+        fetchPropertyDetails(prop.id);
+        if (Get.isRegistered<PropertiesController>()) {
+          Get.find<PropertiesController>().fetchProperties();
+        }
+
+        // Return to property detail screen
+        Get.until(
+            (route) => route.settings.name == AppRoutes.propertyDetailScreen);
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog("sendInvitation", e);
+      AppSnackBar.error("Failed to send invitation: $e");
+    } finally {
+      isSendingInvite.value = false;
+    }
   }
 
   Future<void> fetchServices() async {
@@ -526,12 +1239,12 @@ class PropertyDetailController extends GetxController {
             ServiceFieldModel(
                 key: 'location', label: 'Location', value: gasLocation),
             ServiceFieldModel(
-                key: 'shutoff', label: 'Shut-off', value: gasShutOff),
+                key: 'shutOff', label: 'Shut-off', value: gasShutOff),
             ServiceFieldModel(
                 key: 'helpline', label: 'Helpline', value: gasHelpline),
             ServiceFieldModel(
-                key: 'tariff',
-                label: 'Tariff / Notes',
+                key: 'notes',
+                label: 'Notes',
                 value: gasNotes,
                 isMultiline: true),
           ],
@@ -562,18 +1275,18 @@ class PropertyDetailController extends GetxController {
           fields: [
             ServiceFieldModel(
                 key: 'supplier', label: 'Supplier', value: elecSupplier),
-            ServiceFieldModel(key: 'mpan', label: 'MPAN', value: elecMpan),
+            ServiceFieldModel(key: 'mprn', label: 'MPRN', value: elecMpan),
             ServiceFieldModel(
                 key: 'location', label: 'Location', value: elecLocation),
             ServiceFieldModel(
-                key: 'consumer_unit',
+                key: 'consumerUnit',
                 label: 'Consumer unit',
                 value: elecConsumer),
             ServiceFieldModel(
                 key: 'helpline', label: 'Helpline', value: elecHelpline),
             ServiceFieldModel(
-                key: 'tariff',
-                label: 'Tariff / Notes',
+                key: 'notes',
+                label: 'Notes',
                 value: elecNotes,
                 isMultiline: true),
           ],
@@ -606,18 +1319,18 @@ class PropertyDetailController extends GetxController {
             ServiceFieldModel(
                 key: 'supplier', label: 'Supplier', value: waterSupplier),
             ServiceFieldModel(
-                key: 'account', label: 'Account / Meter', value: waterMeter),
+                key: 'meterNumber', label: 'Meter number', value: waterMeter),
             ServiceFieldModel(
                 key: 'stopcock', label: 'Stopcock', value: waterStopcock),
             ServiceFieldModel(
-                key: 'street_valve',
+                key: 'streetValve',
                 label: 'Street valve',
                 value: waterValve),
             ServiceFieldModel(
                 key: 'helpline', label: 'Helpline', value: waterHelpline),
             ServiceFieldModel(
-                key: 'tariff',
-                label: 'Tariff / Notes',
+                key: 'notes',
+                label: 'Notes',
                 value: waterNotes,
                 isMultiline: true),
           ],
@@ -656,10 +1369,12 @@ class PropertyDetailController extends GetxController {
             ServiceFieldModel(
                 key: 'router', label: 'Router', value: wifiRouter),
             ServiceFieldModel(
-                key: 'support', label: 'Support', value: wifiHelpline),
+                key: 'supportNumber',
+                label: 'Support number',
+                value: wifiHelpline),
             ServiceFieldModel(
-                key: 'speed',
-                label: 'Speed / Notes',
+                key: 'notes',
+                label: 'Notes',
                 value: wifiNotes,
                 isMultiline: true),
           ],
@@ -699,7 +1414,7 @@ class PropertyDetailController extends GetxController {
           ServiceFieldModel(
               key: 'authority', label: 'Authority', value: councilAuthority),
           ServiceFieldModel(
-              key: 'tax_band',
+              key: 'taxBand',
               label: 'Tax band',
               value: councilTaxBand,
               dropdownOptions: [
@@ -743,18 +1458,19 @@ class PropertyDetailController extends GetxController {
         photoPath: parkingPhoto,
         summaryLine: parkingSummary,
         fields: [
-          ServiceFieldModel(key: 'type', label: 'Type', value: parkingType),
           ServiceFieldModel(
-              key: 'spaces', label: 'Spaces / Bays', value: parkingSpace),
+              key: 'parkingType', label: 'Parking type', value: parkingType),
+          ServiceFieldModel(
+              key: 'space', label: 'Space / Bays', value: parkingSpace),
           ServiceFieldModel(
               key: 'permit', label: 'Permit', value: parkingPermit),
           ServiceFieldModel(
-              key: 'allocated',
+              key: 'allocatedCount',
               label: 'Allocated count',
               value: parkingAllocated),
           ServiceFieldModel(
-              key: 'access',
-              label: 'Access / Notes',
+              key: 'notes',
+              label: 'Notes',
               value: parkingNotes,
               isMultiline: true),
         ],
@@ -828,86 +1544,700 @@ class PropertyDetailController extends GetxController {
     );
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
   Future<void> saveServiceEdit() async {
     final current = selectedService.value;
     if (current == null) return;
+
+    final isPropertyLevel = current.type == ServiceType.council ||
+        current.type == ServiceType.parking;
+
+    final prop = property.value;
+    final flat = selectedServicesFlat.value;
+
+    if (isPropertyLevel) {
+      if (prop == null || prop.id.isEmpty) {
+        AppSnackBar.error('Property details not found');
+        return;
+      }
+    } else {
+      if (flat == null || flat.id.isEmpty) {
+        AppSnackBar.error('Please select a flat to edit its utilities');
+        return;
+      }
+    }
+
+    String url;
+    String imageFieldKey;
+    switch (current.type) {
+      case ServiceType.gas:
+        url = "${AppApiUrl.instance.flats}/${flat!.id}/gas";
+        imageFieldKey = 'meterPhoto';
+        break;
+      case ServiceType.electricity:
+        url = "${AppApiUrl.instance.flats}/${flat!.id}/electricity";
+        imageFieldKey = 'meterPhoto';
+        break;
+      case ServiceType.water:
+        url = "${AppApiUrl.instance.flats}/${flat!.id}/water";
+        imageFieldKey = 'meterPhoto';
+        break;
+      case ServiceType.wifi:
+        url = "${AppApiUrl.instance.flats}/${flat!.id}/wifi";
+        imageFieldKey = 'routerPhoto';
+        break;
+      case ServiceType.council:
+        url = "${AppApiUrl.instance.properties}/${prop!.id}/council";
+        imageFieldKey = 'councilPhoto';
+        break;
+      case ServiceType.parking:
+        url = "${AppApiUrl.instance.properties}/${prop!.id}/parking";
+        imageFieldKey = 'parkingPhoto';
+        break;
+    }
+
+    if (isSavingService.value) return;
     isSavingService.value = true;
-    await Future.delayed(const Duration(milliseconds: 600));
 
-    final updated = ServiceModel(
-      type: current.type,
-      photoPath: editingPhotoPath.value,
-      fields: editingFields.map((f) => f.copy()).toList(),
-    );
-    final index = services.indexWhere((s) => s.type == current.type);
-    if (index != -1) services[index] = updated;
-    selectedService.value = updated;
+    try {
+      final Map<String, dynamic> bodyData = {};
+      for (var f in editingFields) {
+        bodyData[f.key] = f.value;
+      }
 
-    isSavingService.value = false;
-    AppSnackBar.success('${current.type.label} info updated');
-    Get.back();
+      if (current.type == ServiceType.council) {
+        if (bodyData['taxBand'] != null) {
+          final tb = bodyData['taxBand']
+              .toString()
+              .trim()
+              .toLowerCase()
+              .replaceAll(' ', '_');
+          bodyData['taxBand'] = tb;
+        }
+        if (bodyData['contact'] != null) {
+          final digits =
+              bodyData['contact'].toString().replaceAll(RegExp(r'\D'), '');
+          final contactNum = int.tryParse(digits);
+          if (contactNum != null) {
+            bodyData['contact'] = contactNum;
+          }
+        }
+      } else if (current.type == ServiceType.parking) {
+        if (bodyData['allocatedCount'] != null) {
+          final count = int.tryParse(bodyData['allocatedCount']
+              .toString()
+              .replaceAll(RegExp(r'\D'), ''));
+          if (count != null) {
+            bodyData['allocatedCount'] = count;
+          }
+        }
+      }
+
+      final List<Map<String, String>> files = [];
+      final pickedPhoto = editingPhotoPath.value;
+      if (pickedPhoto != null &&
+          pickedPhoto.isNotEmpty &&
+          !pickedPhoto.startsWith('http://') &&
+          !pickedPhoto.startsWith('https://') &&
+          !pickedPhoto.startsWith('/uploads') &&
+          !pickedPhoto.startsWith('assets/')) {
+        files.add({
+          'name': imageFieldKey,
+          'image': pickedPhoto,
+        });
+      }
+
+      final Map<String, dynamic> body = {
+        'data': jsonEncode(bodyData),
+      };
+
+      final response = await ApiServices.instance.multipartImage(
+        url,
+        method: "PATCH",
+        body: body,
+        files: files,
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 201)) {
+        final message = response['message']?.toString() ??
+            '${current.type.label} updated successfully';
+
+        // 1. Immediately update selectedService & services list with the changes
+        String newPhoto = editingPhotoPath.value ?? current.photoPath ?? '';
+        if (response['data'] is Map<String, dynamic>) {
+          final resData = response['data'] as Map<String, dynamic>;
+          if (current.type == ServiceType.council &&
+              resData['council'] is Map<String, dynamic>) {
+            final cMap = resData['council'] as Map<String, dynamic>;
+            final serverPhoto = cMap['councilPhoto']?.toString();
+            if (serverPhoto != null && serverPhoto.isNotEmpty) {
+              newPhoto = serverPhoto;
+            }
+          } else if (current.type == ServiceType.parking &&
+              resData['parking'] is Map<String, dynamic>) {
+            final pMap = resData['parking'] as Map<String, dynamic>;
+            final serverPhoto = pMap['parkingPhoto']?.toString();
+            if (serverPhoto != null && serverPhoto.isNotEmpty) {
+              newPhoto = serverPhoto;
+            }
+          } else {
+            final serverPhoto = resData[imageFieldKey]?.toString();
+            if (serverPhoto != null && serverPhoto.isNotEmpty) {
+              newPhoto = serverPhoto;
+            }
+          }
+        }
+
+        String newSummary = current.summaryLine;
+        if (current.type == ServiceType.council) {
+          final tb = editingFields
+                  .firstWhereOrNull((f) => f.key == 'taxBand')
+                  ?.value ??
+              '';
+          final auth = editingFields
+                  .firstWhereOrNull((f) => f.key == 'authority')
+                  ?.value ??
+              '';
+          newSummary = '$tb · $auth';
+        } else if (current.type == ServiceType.parking) {
+          final pt = editingFields
+                  .firstWhereOrNull((f) => f.key == 'parkingType')
+                  ?.value ??
+              '';
+          final ac = editingFields
+                  .firstWhereOrNull((f) => f.key == 'allocatedCount')
+                  ?.value ??
+              '';
+          newSummary = '$pt · $ac Allocated Bay(s)';
+        }
+
+        final updated = ServiceModel(
+          type: current.type,
+          photoPath: newPhoto,
+          fields: editingFields.map((f) => f.copy()).toList(),
+          summaryLine: newSummary,
+        );
+
+        final index = services.indexWhere((s) => s.type == current.type);
+        if (index != -1) {
+          services[index] = updated;
+        }
+        selectedService.value = updated;
+
+        // 2. Go back to previous detail screen
+        Get.back();
+
+        // 3. Show success snackbar on the previous screen
+        AppSnackBar.success(message);
+
+        // 4. Refresh data from API in background
+        if (isPropertyLevel) {
+          fetchPropertyDetails(prop!.id);
+          if (Get.isRegistered<PropertiesController>()) {
+            Get.find<PropertiesController>().fetchProperties();
+          }
+        } else {
+          fetchFlatUtilities(flat!.id);
+        }
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog("saveServiceEdit", e);
+      AppSnackBar.error("Failed to update ${current.type.label}: $e");
+    } finally {
+      isSavingService.value = false;
+    }
   }
 
   Future<void> addPropertyPhoto() async {
+    final currentProperty = property.value;
+    if (currentProperty == null || currentProperty.id.isEmpty) {
+      AppSnackBar.error('Property not loaded');
+      return;
+    }
+
     await MediaPickerBottomSheet.show(
       onCamera: () async {
-        final file = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 80);
-        if (file != null) _appendPropertyPhoto(file.path);
+        final file = await ImagePicker().pickImage(
+          source: ImageSource.camera,
+          imageQuality: 80,
+        );
+        if (file != null) {
+          await uploadPropertyPhotos([file.path]);
+        }
       },
       onGallery: () async {
-        final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80);
-        if (file != null) _appendPropertyPhoto(file.path);
+        final files = await ImagePicker().pickMultiImage(imageQuality: 80);
+        if (files.isNotEmpty) {
+          await uploadPropertyPhotos(files.map((f) => f.path).toList());
+        }
       },
     );
   }
 
-  void _appendPropertyPhoto(String path) {
-    final current = property.value;
-    if (current == null) return;
-    property.value = current.copyWith(photoUrls: [...current.photoUrls, path]);
+  Future<void> uploadPropertyPhotos(List<String> paths) async {
+    final currentProperty = property.value;
+    if (currentProperty == null || currentProperty.id.isEmpty) {
+      AppSnackBar.error('Property not loaded');
+      return;
+    }
+
+    if (isUploadingPropertyPhoto.value) return;
+    isUploadingPropertyPhoto.value = true;
+
+    try {
+      final List<Map<String, String>> files = [];
+      for (var path in paths) {
+        if (!path.startsWith('http://') &&
+            !path.startsWith('https://') &&
+            !path.startsWith('/uploads')) {
+          files.add({
+            'name': 'propertyPhotos',
+            'image': path,
+          });
+        }
+      }
+
+      if (files.isEmpty) {
+        AppSnackBar.error('No new image selected');
+        return;
+      }
+
+      final url =
+          "${AppApiUrl.instance.properties}/${currentProperty.id}/photos";
+
+      final response = await ApiServices.instance.multipartImage(
+        url,
+        method: "PATCH",
+        files: files,
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 201)) {
+        final message = response['message']?.toString() ??
+            'Property photo added successfully';
+        AppSnackBar.success(message);
+
+        // Immediately update with data returned in PATCH response
+        if (response['data'] != null) {
+          List<String>? newPhotos;
+          if (response['data'] is Map<String, dynamic>) {
+            final data = response['data'] as Map<String, dynamic>;
+            if (data['propertyPhotos'] is List) {
+              newPhotos = (data['propertyPhotos'] as List)
+                  .map((e) => e.toString())
+                  .toList();
+            } else if (data['photoUrls'] is List) {
+              newPhotos = (data['photoUrls'] as List)
+                  .map((e) => e.toString())
+                  .toList();
+            } else if (data['_id'] != null) {
+              final updatedProperty = PropertyModel.fromJson(data);
+              newPhotos = updatedProperty.photoUrls;
+            }
+          } else if (response['data'] is List) {
+            newPhotos = (response['data'] as List)
+                .map((e) => e.toString())
+                .toList();
+          }
+
+          if (newPhotos != null) {
+            propertyPhotos.value = newPhotos;
+            property.value =
+                currentProperty.copyWith(photoUrls: newPhotos);
+            property.refresh();
+          }
+        }
+
+        // Fetch refreshed property details using property id
+        await fetchPropertyDetails(currentProperty.id);
+
+        if (Get.isRegistered<PropertiesController>()) {
+          Get.find<PropertiesController>().fetchProperties();
+        }
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog("uploadPropertyPhotos", e);
+      AppSnackBar.error("Failed to upload property photo: $e");
+    } finally {
+      isUploadingPropertyPhoto.value = false;
+    }
+  }
+
+  void confirmDeletePropertyPhoto(String photoUrl) {
+    ConfirmActionDialog.show(
+      title: 'Remove Photo',
+      message: 'Are you sure you want to remove this property photo?',
+      confirmLabel: ConstString.delete,
+      onConfirm: () => deletePropertyPhoto(photoUrl),
+    );
+  }
+
+  Future<void> deletePropertyPhoto(String photoUrl) async {
+    final currentProperty = property.value;
+    if (currentProperty == null || currentProperty.id.isEmpty) {
+      AppSnackBar.error('Property not loaded');
+      return;
+    }
+
+    if (isDeletingPropertyPhoto.value) return;
+    isDeletingPropertyPhoto.value = true;
+
+    try {
+      String cleanPhotoUrl = photoUrl;
+      if (cleanPhotoUrl.startsWith('http://') ||
+          cleanPhotoUrl.startsWith('https://')) {
+        final uri = Uri.tryParse(cleanPhotoUrl);
+        if (uri != null && uri.path.isNotEmpty) {
+          cleanPhotoUrl = uri.path;
+        }
+      }
+      if (!cleanPhotoUrl.startsWith('/') &&
+          cleanPhotoUrl.startsWith('uploads/')) {
+        cleanPhotoUrl = '/$cleanPhotoUrl';
+      }
+
+      final url =
+          "${AppApiUrl.instance.properties}/${currentProperty.id}/photos";
+
+      final response = await ApiServices.instance.deleteServices(
+        url: url,
+        body: {
+          "photoUrl": cleanPhotoUrl,
+        },
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 204)) {
+        // Remove locally immediately for real-time responsiveness
+        propertyPhotos.removeWhere((item) =>
+            item == photoUrl ||
+            item == cleanPhotoUrl ||
+            item.endsWith(cleanPhotoUrl) ||
+            cleanPhotoUrl.endsWith(item));
+        propertyPhotos.refresh();
+
+        final updatedList = List<String>.from(currentProperty.photoUrls)
+          ..removeWhere((item) =>
+              item == photoUrl ||
+              item == cleanPhotoUrl ||
+              item.endsWith(cleanPhotoUrl) ||
+              cleanPhotoUrl.endsWith(item));
+        property.value = currentProperty.copyWith(photoUrls: updatedList);
+        property.refresh();
+
+        if (response['data'] != null) {
+          List<String>? newPhotos;
+          if (response['data'] is Map<String, dynamic>) {
+            final data = response['data'] as Map<String, dynamic>;
+            if (data['propertyPhotos'] is List) {
+              newPhotos = (data['propertyPhotos'] as List)
+                  .map((e) => e.toString())
+                  .toList();
+            } else if (data['photoUrls'] is List) {
+              newPhotos = (data['photoUrls'] as List)
+                  .map((e) => e.toString())
+                  .toList();
+            }
+          } else if (response['data'] is List) {
+            newPhotos = (response['data'] as List)
+                .map((e) => e.toString())
+                .toList();
+          }
+
+          if (newPhotos != null) {
+            propertyPhotos.value = newPhotos;
+            property.value =
+                currentProperty.copyWith(photoUrls: newPhotos);
+            property.refresh();
+          }
+        }
+
+        final message = response['message']?.toString() ??
+            'Property photo removed successfully';
+        AppSnackBar.success(message);
+
+        // Fetch refreshed property details in background
+        fetchPropertyDetails(currentProperty.id);
+        if (Get.isRegistered<PropertiesController>()) {
+          Get.find<PropertiesController>().fetchProperties();
+        }
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog("deletePropertyPhoto", e);
+      AppSnackBar.error("Failed to delete property photo: $e");
+    } finally {
+      isDeletingPropertyPhoto.value = false;
+    }
+  }
+
+  void removePropertyPhoto(int index) {
+    if (index >= 0 && index < propertyPhotos.length) {
+      final photoUrl = propertyPhotos[index];
+      confirmDeletePropertyPhoto(photoUrl);
+    }
   }
 
   void setPhotoAsCover(int index) {
     final current = property.value;
     if (current == null) return;
     final list = List<String>.of(current.photoUrls);
-    final photo = list.removeAt(index);
-    list.insert(0, photo);
-    property.value = current.copyWith(photoUrls: list);
-  }
-
-  void removePropertyPhoto(int index) {
-    final current = property.value;
-    if (current == null) return;
-    final list = List<String>.of(current.photoUrls)..removeAt(index);
-    property.value = current.copyWith(photoUrls: list);
+    if (index >= 0 && index < list.length) {
+      final photo = list.removeAt(index);
+      list.insert(0, photo);
+      property.value = current.copyWith(photoUrls: list);
+      propertyPhotos.value = list;
+      property.refresh();
+      AppSnackBar.success('Cover photo updated');
+    }
   }
 
   Future<void> addFloorPlan() async {
+    final currentProperty = property.value;
+    if (currentProperty == null || currentProperty.id.isEmpty) {
+      AppSnackBar.error('Property not loaded');
+      return;
+    }
+
     await MediaPickerBottomSheet.show(
       onCamera: () async {
-        final file = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 80);
-        if (file != null) _appendFloorPlan(file.path);
+        final file = await ImagePicker().pickImage(
+          source: ImageSource.camera,
+          imageQuality: 80,
+        );
+        if (file != null) {
+          await uploadFloorPlanPhotos([file.path]);
+        }
       },
       onGallery: () async {
-        final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80);
-        if (file != null) _appendFloorPlan(file.path);
+        final files = await ImagePicker().pickMultiImage(imageQuality: 80);
+        if (files.isNotEmpty) {
+          await uploadFloorPlanPhotos(files.map((f) => f.path).toList());
+        }
       },
     );
   }
 
-  void _appendFloorPlan(String path) {
-    final current = property.value;
-    if (current == null) return;
-    property.value = current.copyWith(floorPlanUrls: [...current.floorPlanUrls, path]);
+  Future<void> uploadFloorPlanPhotos(List<String> paths) async {
+    final currentProperty = property.value;
+    if (currentProperty == null || currentProperty.id.isEmpty) {
+      AppSnackBar.error('Property not loaded');
+      return;
+    }
+
+    if (isUploadingFloorPlan.value) return;
+    isUploadingFloorPlan.value = true;
+
+    try {
+      final List<Map<String, String>> files = [];
+      for (var path in paths) {
+        if (!path.startsWith('http://') &&
+            !path.startsWith('https://') &&
+            !path.startsWith('/uploads')) {
+          files.add({
+            'name': 'floorPlanPhotos',
+            'image': path,
+          });
+        }
+      }
+
+      if (files.isEmpty) {
+        AppSnackBar.error('No new image selected');
+        return;
+      }
+
+      final url =
+          "${AppApiUrl.instance.properties}/${currentProperty.id}/floor-plans";
+
+      final response = await ApiServices.instance.multipartImage(
+        url,
+        method: "PATCH",
+        files: files,
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 201)) {
+        final message = response['message']?.toString() ??
+            'Floor plan added successfully';
+        AppSnackBar.success(message);
+
+        // Immediately update with data returned in PATCH response
+        if (response['data'] != null) {
+          List<String>? newFloorPlans;
+          if (response['data'] is Map<String, dynamic>) {
+            final data = response['data'] as Map<String, dynamic>;
+            if (data['floorPlanPhotos'] is List) {
+              newFloorPlans = (data['floorPlanPhotos'] as List)
+                  .map((e) => e.toString())
+                  .toList();
+            } else if (data['floorPlanUrls'] is List) {
+              newFloorPlans = (data['floorPlanUrls'] as List)
+                  .map((e) => e.toString())
+                  .toList();
+            } else if (data['_id'] != null) {
+              final updatedProperty = PropertyModel.fromJson(data);
+              newFloorPlans = updatedProperty.floorPlanUrls;
+            }
+          } else if (response['data'] is List) {
+            newFloorPlans = (response['data'] as List)
+                .map((e) => e.toString())
+                .toList();
+          }
+
+          if (newFloorPlans != null) {
+            floorPlans.value = newFloorPlans;
+            property.value =
+                currentProperty.copyWith(floorPlanUrls: newFloorPlans);
+            property.refresh();
+          }
+        }
+
+        // Fetch refreshed property details using property id
+        await fetchPropertyDetails(currentProperty.id);
+
+        if (Get.isRegistered<PropertiesController>()) {
+          Get.find<PropertiesController>().fetchProperties();
+        }
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog("uploadFloorPlanPhotos", e);
+      AppSnackBar.error("Failed to upload floor plan: $e");
+    } finally {
+      isUploadingFloorPlan.value = false;
+    }
+  }
+
+  void confirmDeleteFloorPlan(String photoUrl) {
+    ConfirmActionDialog.show(
+      title: 'Remove Floor Plan',
+      message: 'Are you sure you want to remove this floor plan?',
+      confirmLabel: ConstString.delete,
+      onConfirm: () => deleteFloorPlan(photoUrl),
+    );
+  }
+
+  Future<void> deleteFloorPlan(String photoUrl) async {
+    final currentProperty = property.value;
+    if (currentProperty == null || currentProperty.id.isEmpty) {
+      AppSnackBar.error('Property not loaded');
+      return;
+    }
+
+    if (isDeletingFloorPlan.value) return;
+    isDeletingFloorPlan.value = true;
+
+    try {
+      String cleanPhotoUrl = photoUrl;
+      if (cleanPhotoUrl.startsWith('http://') ||
+          cleanPhotoUrl.startsWith('https://')) {
+        final uri = Uri.tryParse(cleanPhotoUrl);
+        if (uri != null && uri.path.isNotEmpty) {
+          cleanPhotoUrl = uri.path;
+        }
+      }
+      if (!cleanPhotoUrl.startsWith('/') &&
+          cleanPhotoUrl.startsWith('uploads/')) {
+        cleanPhotoUrl = '/$cleanPhotoUrl';
+      }
+
+      final url =
+          "${AppApiUrl.instance.properties}/${currentProperty.id}/floor-plans";
+
+      final response = await ApiServices.instance.deleteServices(
+        url: url,
+        body: {
+          "photoUrl": cleanPhotoUrl,
+        },
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 204)) {
+        // Remove locally immediately for real-time responsiveness
+        floorPlans.removeWhere((item) =>
+            item == photoUrl ||
+            item == cleanPhotoUrl ||
+            item.endsWith(cleanPhotoUrl) ||
+            cleanPhotoUrl.endsWith(item));
+        floorPlans.refresh();
+
+        final updatedList = List<String>.from(currentProperty.floorPlanUrls)
+          ..removeWhere((item) =>
+              item == photoUrl ||
+              item == cleanPhotoUrl ||
+              item.endsWith(cleanPhotoUrl) ||
+              cleanPhotoUrl.endsWith(item));
+        property.value = currentProperty.copyWith(floorPlanUrls: updatedList);
+        property.refresh();
+
+        if (response['data'] != null) {
+          List<String>? newFloorPlans;
+          if (response['data'] is Map<String, dynamic>) {
+            final data = response['data'] as Map<String, dynamic>;
+            if (data['floorPlanPhotos'] is List) {
+              newFloorPlans = (data['floorPlanPhotos'] as List)
+                  .map((e) => e.toString())
+                  .toList();
+            } else if (data['floorPlanUrls'] is List) {
+              newFloorPlans = (data['floorPlanUrls'] as List)
+                  .map((e) => e.toString())
+                  .toList();
+            }
+          } else if (response['data'] is List) {
+            newFloorPlans = (response['data'] as List)
+                .map((e) => e.toString())
+                .toList();
+          }
+
+          if (newFloorPlans != null) {
+            floorPlans.value = newFloorPlans;
+            property.value =
+                currentProperty.copyWith(floorPlanUrls: newFloorPlans);
+            property.refresh();
+          }
+        }
+
+        final message = response['message']?.toString() ??
+            'Floor plan removed successfully';
+        AppSnackBar.success(message);
+
+        // Fetch refreshed property details in background
+        fetchPropertyDetails(currentProperty.id);
+        if (Get.isRegistered<PropertiesController>()) {
+          Get.find<PropertiesController>().fetchProperties();
+        }
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog("deleteFloorPlan", e);
+      AppSnackBar.error("Failed to delete floor plan: $e");
+    } finally {
+      isDeletingFloorPlan.value = false;
+    }
   }
 
   void removeFloorPlan(int index) {
-    final current = property.value;
-    if (current == null) return;
-    final list = List<String>.of(current.floorPlanUrls)..removeAt(index);
-    property.value = current.copyWith(floorPlanUrls: list);
+    if (index >= 0 && index < floorPlans.length) {
+      final photoUrl = floorPlans[index];
+      confirmDeleteFloorPlan(photoUrl);
+    }
   }
 
   void notifyComingSoon(String feature) => Get.toNamed(AppRoutes.chatDetailScreen);

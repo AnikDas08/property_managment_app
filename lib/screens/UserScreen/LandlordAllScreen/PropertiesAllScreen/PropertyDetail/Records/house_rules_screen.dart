@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../../../constant/const_color.dart';
+import '../../../../../../widget/AppLoader/app_loader.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import 'controller/house_rules_controller.dart';
@@ -12,7 +13,10 @@ class HouseRulesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final controller = Get.put(HouseRulesController());
+    final controller = Get.isRegistered<HouseRulesController>()
+        ? Get.find<HouseRulesController>()
+        : Get.put(HouseRulesController());
+
     return Scaffold(
       backgroundColor: ConstColor.screenBackground,
       appBar: GlobalAppBar(
@@ -47,49 +51,71 @@ class HouseRulesScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Obx(
-        () => ListView(
+      body: Obx(() {
+        if (controller.isLoading.value) {
+          return const Center(child: AppLoader());
+        }
+
+        if (controller.houseRulesText.value.isEmpty) {
+          return Center(
+            child: CustomText(
+              title: 'No house rules found',
+              textSize: 13.sp,
+              textColor: ConstColor.bodyColor,
+            ),
+          );
+        }
+
+        return ListView(
           padding: EdgeInsets.all(16.r),
           children: [
             Container(
+              width: double.infinity,
               padding: EdgeInsets.all(16.r),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(16.r),
-                  border: Border.all(color: ConstColor.titleColor.withAlpha(30))
+                border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: List.generate(controller.rules.length, (index) {
-                  return Padding(
-                    padding: EdgeInsets.only(bottom: 10.h),
-                    child: Row(
+              child: controller.rules.length == 1
+                  ? CustomText(
+                      title: controller.rules.first,
+                      textSize: 13.sp,
+                      textColor: ConstColor.titleColor,
+                      maxLine: 50,
+                    )
+                  : Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CustomText(
-                          title: '${index + 1}.',
-                          textSize: 13.sp,
-                          fontWeight: FontWeight.w700,
-                          textColor: ConstColor.titleColor,
-                        ),
-                        SizedBox(width: 6.w),
-                        Expanded(
-                          child: CustomText(
-                            title: controller.rules[index],
-                            textSize: 13.sp,
-                            textColor: ConstColor.titleColor,
-                            maxLine: 4,
+                      children: List.generate(controller.rules.length, (index) {
+                        return Padding(
+                          padding: EdgeInsets.only(bottom: 10.h),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CustomText(
+                                title: '${index + 1}.',
+                                textSize: 13.sp,
+                                fontWeight: FontWeight.w700,
+                                textColor: ConstColor.titleColor,
+                              ),
+                              SizedBox(width: 6.w),
+                              Expanded(
+                                child: CustomText(
+                                  title: controller.rules[index],
+                                  textSize: 13.sp,
+                                  textColor: ConstColor.titleColor,
+                                  maxLine: 10,
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
+                        );
+                      }),
                     ),
-                  );
-                }),
-              ),
             ),
           ],
-        ),
-      ),
+        );
+      }),
     );
   }
 }

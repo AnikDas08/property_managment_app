@@ -8,6 +8,7 @@ import 'package:get/get_state_manager/src/simple/get_view.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../widget/AppImage/app_image.dart';
+import '../../../../../../widget/AppLoader/app_loader.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import 'controller/inventory_controller.dart';
@@ -31,12 +32,28 @@ class RoomItemsScreen extends GetView<InventoryController> {
           children: [
             Container(
               padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14.r)),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14.r),
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  CustomText(title: room.name, textSize: 15.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor),
-                  if (room.sizeLabel.isNotEmpty) CustomText(title: room.sizeLabel, textSize: 12.sp, textColor: ConstColor.bodyColor),
+                  Expanded(
+                    child: CustomText(
+                      title: room.name,
+                      textSize: 15.sp,
+                      fontWeight: FontWeight.w700,
+                      textColor: ConstColor.titleColor,
+                      maxLine: 1,
+                    ),
+                  ),
+                  if (room.sizeLabel.isNotEmpty)
+                    CustomText(
+                      title: room.sizeLabel,
+                      textSize: 12.sp,
+                      textColor: ConstColor.bodyColor,
+                    ),
                 ],
               ),
             ),
@@ -44,15 +61,48 @@ class RoomItemsScreen extends GetView<InventoryController> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                CustomText(title: ConstString.itemsAndFixtures, textSize: 11.sp, fontWeight: FontWeight.w600, textColor: ConstColor.bodyColor, letterSpacing: 0.4),
+                CustomText(
+                  title: ConstString.itemsAndFixtures,
+                  textSize: 11.sp,
+                  fontWeight: FontWeight.w600,
+                  textColor: ConstColor.bodyColor,
+                  letterSpacing: 0.4,
+                ),
                 GestureDetector(
                   onTap: () => InventoryDialogs.showItemForm(controller),
-                  child: CustomText(title: '+ ${ConstString.addItem}', textSize: 12.sp, fontWeight: FontWeight.w500, textColor: ConstColor.primaryColor),
+                  child: CustomText(
+                    title: '+ ${ConstString.addItem}',
+                    textSize: 12.sp,
+                    fontWeight: FontWeight.w500,
+                    textColor: ConstColor.primaryColor,
+                  ),
                 ),
               ],
             ),
             SizedBox(height: 8.h),
-            ...room.items.map((item) => Padding(padding: EdgeInsets.only(bottom: 10.h), child: _ItemTile(item: item))),
+            if (controller.isLoadingItems.value)
+              Padding(
+                padding: EdgeInsets.only(top: 40.h),
+                child: const Center(child: AppLoader()),
+              )
+            else if (room.items.isEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: 40.h),
+                child: Center(
+                  child: CustomText(
+                    title: 'No items found',
+                    textSize: 13.sp,
+                    textColor: ConstColor.bodyColor,
+                  ),
+                ),
+              )
+            else
+              ...room.items.map(
+                (item) => Padding(
+                  padding: EdgeInsets.only(bottom: 10.h),
+                  child: _ItemTile(item: item),
+                ),
+              ),
           ],
         ),
       );

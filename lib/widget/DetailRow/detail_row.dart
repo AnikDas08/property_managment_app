@@ -19,13 +19,37 @@ class DetailRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              if (icon != null) ...[Icon(icon, size: 14.sp, color: ConstColor.bodyColor), SizedBox(width: 6.w)],
-              CustomText(title: label, textSize: 13.sp, textColor: ConstColor.bodyColor),
-            ],
+          Flexible(
+            flex: 2,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) ...[Icon(icon, size: 14.sp, color: ConstColor.bodyColor), SizedBox(width: 6.w)],
+                Flexible(
+                  child: CustomText(
+                    title: label,
+                    textSize: 13.sp,
+                    textColor: ConstColor.bodyColor,
+                    maxLine: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
           ),
-          Flexible(child: CustomText(title: value, textSize: 13.sp, fontWeight: FontWeight.w600, textColor: ConstColor.titleColor, textAlign: TextAlign.right, maxLine: 2)),
+          SizedBox(width: 10.w),
+          Flexible(
+            flex: 3,
+            child: CustomText(
+              title: value,
+              textSize: 13.sp,
+              fontWeight: FontWeight.w600,
+              textColor: ConstColor.titleColor,
+              textAlign: TextAlign.right,
+              maxLine: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
         ],
       ),
     );

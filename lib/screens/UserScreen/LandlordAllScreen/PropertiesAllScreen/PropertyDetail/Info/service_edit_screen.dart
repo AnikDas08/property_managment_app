@@ -1,8 +1,7 @@
 // lib/screens/UserScreen/LandlordAllScreen/PropertyDetail/service_edit_screen.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
-import 'package:get/get_state_manager/src/simple/get_view.dart';
+import 'package:get/get.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../widget/AppImage/app_image.dart';
@@ -14,8 +13,44 @@ import '../../../../../../widget/text/custom_text.dart';
 import '../controller/property_detail_controller.dart';
 import '../model/service_model.dart';
 
-class ServiceEditScreen extends GetView<PropertyDetailController> {
+class ServiceEditScreen extends StatefulWidget {
   const ServiceEditScreen({super.key});
+
+  @override
+  State<ServiceEditScreen> createState() => _ServiceEditScreenState();
+}
+
+class _ServiceEditScreenState extends State<ServiceEditScreen> {
+  final PropertyDetailController controller = Get.find<PropertyDetailController>();
+  final Map<String, TextEditingController> _textControllers = {};
+
+  @override
+  void initState() {
+    super.initState();
+    for (var field in controller.editingFields) {
+      if (field.dropdownOptions == null) {
+        _textControllers[field.key] = TextEditingController(text: field.value);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    for (var c in _textControllers.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _onSave() {
+    // Sync text controllers with field values
+    for (var field in controller.editingFields) {
+      if (_textControllers.containsKey(field.key)) {
+        field.value = _textControllers[field.key]!.text;
+      }
+    }
+    controller.saveServiceEdit();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,127 +61,162 @@ class ServiceEditScreen extends GetView<PropertyDetailController> {
       return Scaffold(
         backgroundColor: ConstColor.screenBackground,
         appBar: GlobalAppBar(title: service.type.editTitle),
-        body: ListView(
-          padding: EdgeInsets.all(16.r),
-          children: [
-            Row(
-              children: [
-                Icon(
-                  service.type.icon,
-                  size: 18.sp,
-                  color: ConstColor.primaryColor,
-                ),
-                SizedBox(width: 8.w),
-                CustomText(
-                  title: service.type.label,
-                  textSize: 15.sp,
-                  fontWeight: FontWeight.w700,
-                  textColor: ConstColor.titleColor,
-                ),
-              ],
-            ),
-            SizedBox(height: 16.h),
-            ...controller.editingFields.map((field) {
-              if (field.dropdownOptions != null) {
-                return Padding(
-                  padding: EdgeInsets.only(bottom: 4.h),
-                  child: CustomDropdownField<String>(
-                    label: field.label,
-                    value: field.value.isEmpty ? null : field.value,
-                    hintText: field.label,
-                    items: field.dropdownOptions!
-                        .map(
-                          (o) => DropdownMenuItem(
-                            value: o,
-                            child: CustomText(title: o, textSize: 14.sp),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) => field.value = v ?? '',
-                  ),
-                );
-              }
-              return CustomTextFormField(
-                fromTitle: field.label,
-                textController: TextEditingController(text: field.value)
-                  ..selection = TextSelection.collapsed(
-                    offset: field.value.length,
-                  ),
-                maxLine: field.isMultiline ? 3 : 1,
-                minLines: field.isMultiline ? 3 : null,
-                onChanged: (v) => field.value = v,
-              );
-            }),
-            SizedBox(height: 12.h),
-            Container(
-              padding: EdgeInsets.all(12.r),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(16.r),
-                border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        body: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.all(16.r),
+            children: [
+              Row(
                 children: [
-                  CustomText(
-                    title: ConstString.changePhoto,
-                    textSize: 14.sp,
-                    fontWeight: FontWeight.w600,
+                  Icon(
+                    service.type.icon,
+                    size: 18.sp,
+                    color: ConstColor.primaryColor,
                   ),
-                  SizedBox(height: 8.h),
-                  if (controller.editingPhotoPath.value != null) ...[
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12.r),
-                      child: AppImage(
-                        filePath: controller.editingPhotoPath.value,
-                        width: double.infinity,
-                        height: 140.h,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    SizedBox(height: 8.h),
-                  ],
-                  CustomElevatedButton(
-                    onPressed: controller.pickServicePhoto,
-                    color: ConstColor.infoBg,
-                    elevation: 0,
-                    icon: Icon(
-                      Icons.edit_outlined,
-                      color: ConstColor.primaryColor,
-                      size: 18.sp,
-                    ),
-                    child: CustomText(
-                      title: ConstString.changePhoto,
-                      textColor: ConstColor.primaryColor,
-                      textSize: 13.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  SizedBox(height: 6.h),
+                  SizedBox(width: 8.w),
                   CustomText(
-                    title: ConstString.uploadPhotoHint,
-                    textSize: 11.sp,
-                    textColor: ConstColor.bodyColor,
-                    textAlign: TextAlign.center,
+                    title: service.type.label,
+                    textSize: 15.sp,
+                    fontWeight: FontWeight.w700,
+                    textColor: ConstColor.titleColor,
                   ),
                 ],
               ),
-            ),
-            SizedBox(height: 20.h),
-            CustomElevatedButton(
-              onPressed: controller.isSavingService.value
-                  ? null
-                  : controller.saveServiceEdit,
-              child: CustomText(
-                title: controller.isSavingService.value
-                    ? ConstString.saving
-                    : ConstString.saveChanges,
-                textColor: Colors.white,
-                textSize: 14.sp,
-                fontWeight: FontWeight.w600,
+              SizedBox(height: 16.h),
+              ...controller.editingFields.map((field) {
+                if (field.dropdownOptions != null) {
+                  final matching = field.dropdownOptions!.firstWhereOrNull(
+                    (o) =>
+                        o.toLowerCase() == field.value.trim().toLowerCase() ||
+                        o.toLowerCase().replaceAll(' ', '_') ==
+                            field.value.trim().toLowerCase(),
+                  );
+                  final selectedValue = matching ??
+                      (field.dropdownOptions!.contains(field.value)
+                          ? field.value
+                          : null);
+
+                  return Padding(
+                    padding: EdgeInsets.only(bottom: 4.h),
+                    child: CustomDropdownField<String>(
+                      label: field.label,
+                      value: selectedValue,
+                      hintText: field.label,
+                      items: field.dropdownOptions!
+                          .map(
+                            (o) => DropdownMenuItem(
+                              value: o,
+                              child: CustomText(title: o, textSize: 14.sp),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) {
+                        field.value = v ?? '';
+                      },
+                    ),
+                  );
+                }
+
+                final textCtrl = _textControllers.putIfAbsent(
+                  field.key,
+                  () => TextEditingController(text: field.value),
+                );
+
+                return CustomTextFormField(
+                  fromTitle: field.label,
+                  textController: textCtrl,
+                  maxLine: field.isMultiline ? 3 : 1,
+                  minLines: field.isMultiline ? 3 : null,
+                  onChanged: (v) => field.value = v,
+                );
+              }),
+              SizedBox(height: 12.h),
+              Container(
+                padding: EdgeInsets.all(12.r),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16.r),
+                  border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    CustomText(
+                      title: ConstString.changePhoto,
+                      textSize: 14.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    SizedBox(height: 8.h),
+                    if (controller.editingPhotoPath.value != null &&
+                        controller.editingPhotoPath.value!.isNotEmpty) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12.r),
+                        child: Builder(
+                          builder: (context) {
+                            final photo = controller.editingPhotoPath.value!;
+                            final isNetwork =
+                                photo.startsWith('http') || photo.startsWith('/');
+                            return AppImage(
+                              url: isNetwork ? photo : null,
+                              filePath: !isNetwork ? photo : null,
+                              width: double.infinity,
+                              height: 140.h,
+                              fit: BoxFit.cover,
+                            );
+                          },
+                        ),
+                      ),
+                      SizedBox(height: 8.h),
+                    ],
+                    CustomElevatedButton(
+                      onPressed: controller.pickServicePhoto,
+                      color: ConstColor.infoBg,
+                      elevation: 0,
+                      icon: Icon(
+                        Icons.edit_outlined,
+                        color: ConstColor.primaryColor,
+                        size: 18.sp,
+                      ),
+                      child: CustomText(
+                        title: ConstString.changePhoto,
+                        textColor: ConstColor.primaryColor,
+                        textSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    SizedBox(height: 6.h),
+                    CustomText(
+                      title: ConstString.uploadPhotoHint,
+                      textSize: 11.sp,
+                      textColor: ConstColor.bodyColor,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              SizedBox(height: 20.h),
+              CustomElevatedButton(
+                onPressed: controller.isSavingService.value ? null : _onSave,
+                icon: controller.isSavingService.value
+                    ? SizedBox(
+                        width: 18.r,
+                        height: 18.r,
+                        child: const CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : null,
+                child: CustomText(
+                  title: controller.isSavingService.value
+                      ? ConstString.saving
+                      : ConstString.saveChanges,
+                  textColor: Colors.white,
+                  textSize: 14.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
         ),
       );
     });

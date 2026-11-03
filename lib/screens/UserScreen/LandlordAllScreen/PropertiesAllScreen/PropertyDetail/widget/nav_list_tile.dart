@@ -48,6 +48,7 @@ class NavListTile extends StatelessWidget {
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   CustomText(
                     title: title,
@@ -55,14 +56,18 @@ class NavListTile extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                     textColor: ConstColor.titleColor,
                     maxLine: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  if (subtitle != null)
+                  if (subtitle != null) ...[
+                    SizedBox(height: 2.h),
                     CustomText(
                       title: subtitle!,
                       textSize: 11.sp,
                       textColor: ConstColor.bodyColor,
                       maxLine: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
+                  ],
                 ],
               ),
             ),

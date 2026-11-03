@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../widget/AppImage/app_image.dart';
+import '../../../../../../widget/AppLoader/app_loader.dart';
 import '../../../../../../widget/AssetRecordDialogs/asset_record_dialogs.dart';
 import '../../../../../../widget/CustomDropdownField/custom_dropdown_field.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
@@ -97,12 +98,29 @@ class SafetyAlarmsScreen extends StatelessWidget {
               ),
             ),
             SizedBox(height: 14.h),
-            ...controller.filteredRecords.map(
-              (r) => Padding(
-                padding: EdgeInsets.only(bottom: 10.h),
-                child: _AssetTile(record: r, controller: controller),
+            if (controller.isLoading.value)
+              Padding(
+                padding: EdgeInsets.only(top: 40.h),
+                child: const Center(child: AppLoader()),
+              )
+            else if (controller.filteredRecords.isEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: 40.h),
+                child: Center(
+                  child: CustomText(
+                    title: 'No safety alarms found',
+                    textSize: 13.sp,
+                    textColor: ConstColor.bodyColor,
+                  ),
+                ),
+              )
+            else
+              ...controller.filteredRecords.map(
+                (r) => Padding(
+                  padding: EdgeInsets.only(bottom: 10.h),
+                  child: _AssetTile(record: r, controller: controller),
+                ),
               ),
-            ),
           ],
         ),
       ),

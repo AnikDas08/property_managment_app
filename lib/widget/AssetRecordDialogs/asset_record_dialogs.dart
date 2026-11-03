@@ -7,8 +7,10 @@ import '../../screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/Finance/paym
 import '../AppImage/app_image.dart';
 import '../ConfirmActionDialog/confirm_action_dialog.dart';
 import '../CustomDateField/custom_date_field.dart';
+import '../CustomDropdownField/custom_dropdown_field.dart';
 import '../CustomElevatedButton/custom_elevated_button.dart';
 import '../CustomTextFormField/custom_text_form_field.dart';
+import '../app_snack_bar/app_snack_bar.dart';
 import '../text/custom_text.dart';
 import '../../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Records/controller/asset_records_controller.dart';
 import '../../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Records/model/asset_record_model.dart';
@@ -191,9 +193,15 @@ class _AssetFormDialog extends StatelessWidget {
                   child: controller.formPhotoPath.value != null
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(12.r),
-                          child: AppImage(
-                            path: controller.formPhotoPath.value,
-                            fit: BoxFit.cover,
+                          child: SizedBox(
+                            width: double.infinity,
+                            height: 100.h,
+                            child: AppImage(
+                              path: controller.formPhotoPath.value,
+                              width: double.infinity,
+                              height: 100.h,
+                              fit: BoxFit.cover,
+                            ),
                           ),
                         )
                       : Column(
@@ -218,6 +226,21 @@ class _AssetFormDialog extends StatelessWidget {
                 ),
               ),
               SizedBox(height: 12.h),
+              CustomDropdownField<FlatFilterModel>(
+                label: 'Select Flat',
+                value: controller.formSelectedFlat.value,
+                hintText: 'Select Flat',
+                items: controller.selectableFlats
+                    .map(
+                      (f) => DropdownMenuItem(
+                        value: f,
+                        child: CustomText(title: f.label, textSize: 14.sp),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (f) => controller.formSelectedFlat.value = f,
+              ),
+              SizedBox(height: 10.h),
               CustomTextFormField(
                 fromTitle: controller.type.nameLabel,
                 textController: controller.nameController,
@@ -290,14 +313,19 @@ class _AssetFormDialog extends StatelessWidget {
                   SizedBox(width: 10.w),
                   Expanded(
                     child: CustomElevatedButton(
-                      onPressed: () {
-                        controller.saveForm();
+                      onPressed: () async {
+                        if (controller.isSaving.value) return;
+                        final message = await controller.saveForm();
+                        if (message == null) return;
                         Get.back();
+                        AppSnackBar.success(message);
                       },
                       child: CustomText(
-                        title: isEdit
-                            ? 'Save Changes'
-                            : controller.type.saveLabel,
+                        title: controller.isSaving.value
+                            ? 'Saving...'
+                            : (isEdit
+                                ? 'Save Changes'
+                                : controller.type.saveLabel),
                         textColor: Colors.white,
                         textSize: 13.sp,
                         fontWeight: FontWeight.w600,

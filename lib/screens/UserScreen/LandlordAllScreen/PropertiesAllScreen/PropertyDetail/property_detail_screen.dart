@@ -8,6 +8,7 @@ import '../../../../../constant/const_string.dart';
 import '../../../../../models/property_model.dart';
 import '../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../widget/AppImage/app_image.dart';
+import '../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
 import '../../../../../widget/CustomIconBadge/custom_icon_badge.dart';
 import '../../../../../widget/CustomSegmentedToggle/custom_segmented_toggle.dart';
 import '../../../../../widget/CustomStatusChip/custom_status_chip.dart';
@@ -525,6 +526,16 @@ class _TenantsTab extends StatelessWidget {
                         textSize: 13.sp,
                         textColor: ConstColor.bodyColor,
                       ),
+                      SizedBox(height: 16.h),
+                      CustomElevatedButton(
+                        onPressed: controller.openInviteTenant,
+                        child: CustomText(
+                          title: ConstString.inviteTenant,
+                          textColor: Colors.white,
+                          textSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ],
                   ),
                 )
@@ -889,6 +900,13 @@ class _RecordsTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = Get.put(RecordsController(), tag: 'records');
+    if (Get.isRegistered<PropertyDetailController>()) {
+      final prop = Get.find<PropertyDetailController>().property.value;
+      if (prop != null) {
+        controller.propertyId = prop.id;
+        controller.loadComplianceFromProperty(prop);
+      }
+    }
     final categories = [
       RecordCategoryModel(
         id: 'compliance',
@@ -982,7 +1000,7 @@ class _RecordsTab extends StatelessWidget {
                   Get.toNamed(AppRoutes.inventoryScreen);
                   break;
                 case 'vault':
-                  Get.toNamed(AppRoutes.otherDocumentsScreen);
+                  controller.openCertificateList(ComplianceType.otherDocuments);
                   break;
               }
             },

@@ -49,22 +49,27 @@ class GasCertificateDetailScreen extends StatelessWidget {
                           maxLine: 2,
                         ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          CustomText(
-                            title: ConstString.refCertNo,
-                            textSize: 9.sp,
-                            textColor: ConstColor.bodyColor,
-                          ),
-                          CustomText(
-                            title: cert.refCertNo ?? '-',
-                            textSize: 11.sp,
-                            fontWeight: FontWeight.w600,
-                            textColor: ConstColor.titleColor,
-                            textAlign: TextAlign.right,
-                          ),
-                        ],
+                      SizedBox(width: 8.w),
+                      Flexible(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            CustomText(
+                              title: ConstString.refCertNo,
+                              textSize: 9.sp,
+                              textColor: ConstColor.bodyColor,
+                            ),
+                            CustomText(
+                              title: cert.refCertNo ?? '-',
+                              textSize: 11.sp,
+                              fontWeight: FontWeight.w600,
+                              textColor: ConstColor.titleColor,
+                              textAlign: TextAlign.right,
+                              maxLine: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
@@ -178,7 +183,7 @@ class GasCertificateDetailScreen extends StatelessWidget {
             ),
             SizedBox(height: 20.h),
             CustomElevatedButton(
-              onPressed: () => controller.downloadDocument(cert.fileName),
+              onPressed: () => controller.downloadDocument(cert),
               child: CustomText(
                 title: ConstString.downloadDocumentPdf,
                 textColor: Colors.white,
@@ -188,9 +193,9 @@ class GasCertificateDetailScreen extends StatelessWidget {
             ),
             SizedBox(height: 10.h),
             CustomElevatedButton(
-              onPressed: () => controller.deleteCertificate(
+              onPressed: () => controller.confirmDeleteCertificate(
                 ComplianceType.gasSafety,
-                cert.id,
+                cert,
               ),
               isOutLined: true,
               elevation: 0,

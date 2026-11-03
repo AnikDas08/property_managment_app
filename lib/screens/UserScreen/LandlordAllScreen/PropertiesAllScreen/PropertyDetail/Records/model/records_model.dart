@@ -61,6 +61,26 @@ extension ComplianceTypeX on ComplianceType {
     ComplianceType.propertyLicence => const Color(0xFF37474F),
     ComplianceType.otherDocuments => const Color(0xFF1976D2),
   };
+
+  String get apiKey => switch (this) {
+    ComplianceType.gasSafety => 'gas_safety',
+    ComplianceType.electricalEicr => 'electrical',
+    ComplianceType.energyPerformance => 'energy_performance',
+    ComplianceType.landlordInsurance => 'landlord_insurance',
+    ComplianceType.depositProtection => 'deposit_protection',
+    ComplianceType.propertyLicence => 'property_licence',
+    ComplianceType.otherDocuments => 'other_documents',
+  };
+
+  String get deleteApiKey => switch (this) {
+    ComplianceType.gasSafety => 'gasSafety',
+    ComplianceType.electricalEicr => 'electrical',
+    ComplianceType.energyPerformance => 'energyPerformance',
+    ComplianceType.landlordInsurance => 'landlordInsurance',
+    ComplianceType.depositProtection => 'depositProtection',
+    ComplianceType.propertyLicence => 'propertyLicense',
+    ComplianceType.otherDocuments => 'otherDocuments',
+  };
 }
 
 class ApplianceCheckModel {
@@ -76,6 +96,7 @@ class CertificateFileModel {
   final String sizeLabel;
   final String dateLabel;
   final bool isCurrent;
+  final String? fileUrl;
 
   // Extended fields — only populated for Gas Safety certificates.
   final String? refCertNo;
@@ -94,6 +115,7 @@ class CertificateFileModel {
     required this.sizeLabel,
     required this.dateLabel,
     this.isCurrent = false,
+    this.fileUrl,
     this.refCertNo,
     this.propertyAddress,
     this.landlordOwner,

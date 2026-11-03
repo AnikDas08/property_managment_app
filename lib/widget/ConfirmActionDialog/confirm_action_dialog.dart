@@ -26,7 +26,7 @@ class ConfirmActionDialog {
             children: [
               CustomText(title: title, textSize: 16.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor),
               SizedBox(height: 8.h),
-              CustomText(title: message, textSize: 13.sp, textColor: ConstColor.bodyColor, maxLine: 3),
+              CustomText(title: message, textSize: 13.sp, textColor: ConstColor.bodyColor, maxLine: 4, overflow: TextOverflow.ellipsis),
               SizedBox(height: 20.h),
               Row(
                 children: [

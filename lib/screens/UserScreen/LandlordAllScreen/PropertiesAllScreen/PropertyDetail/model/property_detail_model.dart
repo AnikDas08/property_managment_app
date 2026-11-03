@@ -142,6 +142,9 @@ class PropertyTenantModel {
   final double? advanceRent;
   final String? depositProtectionScheme;
   final String? personalMessage;
+  final String? nidPhoto;
+  final String? nidNumber;
+  final String? dateOfBirth;
   final Map<String, dynamic>? rawData;
 
   const PropertyTenantModel({
@@ -163,6 +166,9 @@ class PropertyTenantModel {
     this.advanceRent,
     this.depositProtectionScheme,
     this.personalMessage,
+    this.nidPhoto,
+    this.nidNumber,
+    this.dateOfBirth,
     this.rawData,
   });
 
@@ -190,6 +196,36 @@ class PropertyTenantModel {
       avatar = json['avatarUrl']?.toString();
     }
 
+    String? nidPhoto = json['nidPhoto']?.toString() ??
+        json['nidImage']?.toString() ??
+        json['nidUrl']?.toString() ??
+        json['nidProof']?.toString();
+
+    String? nidNumber = json['nidNumber']?.toString() ??
+        json['documentNo']?.toString();
+
+    final nidVal = json['nid']?.toString();
+    if (nidVal != null &&
+        nidVal.isNotEmpty &&
+        !nidVal.toLowerCase().contains("null")) {
+      if (nidVal.contains('/') ||
+          nidVal.toLowerCase().endsWith('.png') ||
+          nidVal.toLowerCase().endsWith('.jpg') ||
+          nidVal.toLowerCase().endsWith('.jpeg') ||
+          nidVal.toLowerCase().endsWith('.pdf')) {
+        nidPhoto ??= nidVal;
+      } else {
+        nidNumber ??= nidVal;
+      }
+    }
+
+    if (nidPhoto != null &&
+        (nidPhoto.isEmpty || nidPhoto.toLowerCase().contains("null"))) {
+      nidPhoto = null;
+    }
+
+    final dob = json['dateOfBirth']?.toString() ?? json['dob']?.toString();
+
     return PropertyTenantModel(
       id: id,
       name: name,
@@ -213,6 +249,9 @@ class PropertyTenantModel {
       advanceRent: (json['advanceRent'] as num?)?.toDouble(),
       depositProtectionScheme: json['depositProtectionScheme']?.toString(),
       personalMessage: json['personalMessage']?.toString(),
+      nidPhoto: nidPhoto,
+      nidNumber: nidNumber,
+      dateOfBirth: dob,
       rawData: json,
     );
   }
@@ -232,6 +271,7 @@ class TenantDetailModel {
   final String emergencyContact;
   final String address;
   final String nidProofFileName;
+  final String? nidPhoto;
   final String depositSummary;
   final String keysSummary;
   final String buildingInfoSummary;
@@ -259,6 +299,7 @@ class TenantDetailModel {
     required this.emergencyContact,
     required this.address,
     required this.nidProofFileName,
+    this.nidPhoto,
     required this.depositSummary,
     required this.keysSummary,
     required this.buildingInfoSummary,
@@ -344,14 +385,17 @@ class LeaseAgreementModel {
   const LeaseAgreementModel({required this.documentName, required this.issuedDate, required this.landlordName});
 }
 
-enum DepositScheme { myDeposits, dps, tds, notYetRegistered }
+enum DepositScheme { myDeposits, securityDeposits }
 
 extension DepositSchemeX on DepositScheme {
   String get label => switch (this) {
     DepositScheme.myDeposits => 'MyDeposits',
-    DepositScheme.dps => 'DPS',
-    DepositScheme.tds => 'TDS',
-    DepositScheme.notYetRegistered => 'Not yet registered',
+    DepositScheme.securityDeposits => 'Security Deposits',
+  };
+
+  String get apiKey => switch (this) {
+    DepositScheme.myDeposits => 'my_deposits',
+    DepositScheme.securityDeposits => 'security_deposit',
   };
 }
 

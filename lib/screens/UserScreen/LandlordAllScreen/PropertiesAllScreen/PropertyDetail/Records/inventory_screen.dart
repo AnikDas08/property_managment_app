@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
+import '../../../../../../widget/AppLoader/app_loader.dart';
 import '../../../../../../widget/CustomDropdownField/custom_dropdown_field.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
@@ -98,12 +99,29 @@ class InventoryScreen extends GetView<InventoryController> {
               ],
             ),
             SizedBox(height: 10.h),
-            ...controller.rooms.map(
-              (r) => Padding(
-                padding: EdgeInsets.only(bottom: 10.h),
-                child: _RoomTile(room: r),
+            if (controller.isLoading.value)
+              Padding(
+                padding: EdgeInsets.only(top: 40.h),
+                child: const Center(child: AppLoader()),
+              )
+            else if (controller.rooms.isEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: 40.h),
+                child: Center(
+                  child: CustomText(
+                    title: 'No rooms found',
+                    textSize: 13.sp,
+                    textColor: ConstColor.bodyColor,
+                  ),
+                ),
+              )
+            else
+              ...controller.rooms.map(
+                (r) => Padding(
+                  padding: EdgeInsets.only(bottom: 10.h),
+                  child: _RoomTile(room: r),
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -157,7 +175,7 @@ class _RoomTile extends StatelessWidget {
                   CustomText(
                     title: [
                       if (room.sizeLabel.isNotEmpty) room.sizeLabel,
-                      '${room.items.length} ${ConstString.itemsSuffix}',
+                      '${room.displayItemsCount} ${ConstString.itemsSuffix}',
                     ].join(' · '),
                     textSize: 11.sp,
                     textColor: ConstColor.bodyColor,

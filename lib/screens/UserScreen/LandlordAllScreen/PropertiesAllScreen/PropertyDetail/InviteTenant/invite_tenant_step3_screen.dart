@@ -23,36 +23,39 @@ class InviteTenantStep3Screen extends GetView<PropertyDetailController> {
       return Scaffold(
         backgroundColor: ConstColor.screenBackground,
         appBar: GlobalAppBar(title: ConstString.inviteTenant),
-        body: ListView(
-          padding: EdgeInsets.all(16.r),
-          children: [
-            if (property != null) PropertyHeaderForInvite(property: property),
-            SizedBox(height: 14.h),
-            const StepProgressForInvite(step: 3),
-            SizedBox(height: 16.h),
-            Container(
-              padding: EdgeInsets.symmetric(horizontal: 16.r),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16.r)),
-              child: Column(
-                children: [
-                  DetailRow(label: ConstString.inviteEmail, value: controller.inviteEmailController.text),
-                  DetailRow(label: ConstString.selectFlat.replaceAll('Select ', ''), value: controller.inviteUnit.value?.label ?? '-'),
-                  DetailRow(label: ConstString.rentLabel, value: '£${controller.flatRentController.text}'),
-                  DetailRow(label: ConstString.lease, value: '${controller.leaseStartDate.value != null ? _fmt(controller.leaseStartDate.value!) : '-'} → ${controller.leaseEndDate.value != null ? _fmt(controller.leaseEndDate.value!) : '-'}'),
-                  DetailRow(label: ConstString.securityDeposit, value: '£${controller.securityDepositController.text}'),
-                  DetailRow(label: ConstString.depositScheme, value: controller.inviteDepositScheme.value?.label ?? '-'),
-                  DetailRow(label: ConstString.protectionRef, value: controller.protectionReferenceController.text.isEmpty ? '-' : controller.protectionReferenceController.text),
-                  DetailRow(label: ConstString.messageLabel, value: controller.invitePersonalMessageController.text.isEmpty ? '-' : controller.invitePersonalMessageController.text, isLast: true),
-                ],
+        body: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.all(16.r),
+            children: [
+              if (property != null) PropertyHeaderForInvite(property: property),
+              SizedBox(height: 14.h),
+              const StepProgressForInvite(step: 3),
+              SizedBox(height: 16.h),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 16.r),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16.r)),
+                child: Column(
+                  children: [
+                    DetailRow(label: ConstString.inviteEmail, value: controller.inviteEmailController.text),
+                    DetailRow(label: ConstString.selectFlat.replaceAll('Select ', ''), value: controller.inviteUnit.value?.label ?? '-'),
+                    DetailRow(label: ConstString.rentLabel, value: '£${controller.inviteRent.value.isNotEmpty ? controller.inviteRent.value : controller.flatRentController.text}'),
+                    DetailRow(label: ConstString.lease, value: '${controller.leaseStartDate.value != null ? _fmt(controller.leaseStartDate.value!) : '-'} → ${controller.leaseEndDate.value != null ? _fmt(controller.leaseEndDate.value!) : '-'}'),
+                    DetailRow(label: ConstString.securityDeposit, value: '£${controller.securityDepositController.text.isNotEmpty ? controller.securityDepositController.text : controller.inviteRent.value}'),
+                    DetailRow(label: ConstString.advanceRentLabel, value: '£${controller.advanceRentController.text.isNotEmpty ? controller.advanceRentController.text : controller.inviteRent.value}'),
+                    DetailRow(label: ConstString.depositScheme, value: controller.inviteDepositScheme.value?.label ?? '-'),
+                    DetailRow(label: 'Password', value: controller.isCustomPassword.value ? controller.invitePasswordController.text : 'Default (12345678)'),
+                    DetailRow(label: ConstString.messageLabel, value: controller.invitePersonalMessageController.text.isEmpty ? '-' : controller.invitePersonalMessageController.text, isLast: true),
+                  ],
+                ),
               ),
-            ),
-            SizedBox(height: 20.h),
-            CustomElevatedButton(
-              onPressed: controller.isSendingInvite.value ? null : controller.sendInvitation,
-              icon: Icon(Icons.send_rounded, color: Colors.white, size: 18.sp),
-              child: CustomText(title: controller.isSendingInvite.value ? ConstString.sending : ConstString.sendInvitation, textColor: Colors.white, textSize: 14.sp, fontWeight: FontWeight.w600),
-            ),
-          ],
+              SizedBox(height: 20.h),
+              CustomElevatedButton(
+                onPressed: controller.isSendingInvite.value ? null : controller.sendInvitation,
+                icon: Icon(Icons.send_rounded, color: Colors.white, size: 18.sp),
+                child: CustomText(title: controller.isSendingInvite.value ? ConstString.sending : ConstString.sendInvitation, textColor: Colors.white, textSize: 14.sp, fontWeight: FontWeight.w600),
+              ),
+            ],
+          ),
         ),
       );
     });

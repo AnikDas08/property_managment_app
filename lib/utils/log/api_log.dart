@@ -11,7 +11,16 @@ PrettyDioLogger apiLog() {
     compact: true,
     maxWidth: 90,
     enabled: kDebugMode,
-    logPrint: print,
+    logPrint: (object) {
+      final str = object.toString();
+      // Prevent printing massive binary byte arrays in console
+      if (str.length > 1000 &&
+          RegExp(r'^\s*\[\s*\d+(\s*,\s*\d+){50,}').hasMatch(str)) {
+        debugPrint('[Binary Data: ${str.length} chars omitted]');
+        return;
+      }
+      debugPrint(str);
+    },
   );
 }
 
