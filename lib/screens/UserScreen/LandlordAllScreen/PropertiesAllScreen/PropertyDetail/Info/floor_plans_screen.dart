@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../widget/AppImage/app_image.dart';
+import '../../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import '../controller/property_detail_controller.dart';
@@ -176,7 +177,12 @@ class FloorPlansScreen extends GetView<PropertyDetailController> {
                         fit: StackFit.expand,
                         children: [
                           GestureDetector(
-                            onTap: () => _showFullScreenImage(context, path),
+                            onTap: () => FullScreenImageViewer.show(
+                              path,
+                              title: ConstString.floorPlans,
+                              gallery: plans,
+                              initialIndex: index,
+                            ),
                             child: AppImage(
                               url: isNetwork ? path : null,
                               filePath: isNetwork ? null : path,
@@ -188,12 +194,6 @@ class FloorPlansScreen extends GetView<PropertyDetailController> {
                             right: 6.w,
                             child: GestureDetector(
                               onTap: () => CustomActionSheet.show([
-                                ActionSheetItem(
-                                  label: 'View Full Screen',
-                                  icon: Icons.fullscreen_rounded,
-                                  onTap: () =>
-                                      _showFullScreenImage(context, path),
-                                ),
                                 ActionSheetItem(
                                   label: ConstString.removeFloorPlan,
                                   icon: Icons.delete_outline_rounded,
@@ -222,46 +222,6 @@ class FloorPlansScreen extends GetView<PropertyDetailController> {
             ],
           );
         }),
-      ),
-    );
-  }
-
-  void _showFullScreenImage(BuildContext context, String photoUrl) {
-    if (photoUrl.isEmpty) return;
-    final isNetwork = photoUrl.startsWith('http://') ||
-        photoUrl.startsWith('https://') ||
-        photoUrl.startsWith('/uploads') ||
-        photoUrl.startsWith('/');
-
-    Get.dialog(
-      Scaffold(
-        backgroundColor: Colors.black.withAlpha(240),
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.close_rounded, color: Colors.white),
-            onPressed: () => Get.back(),
-          ),
-          title: CustomText(
-            title: ConstString.floorPlans,
-            textSize: 16.sp,
-            fontWeight: FontWeight.w700,
-            textColor: Colors.white,
-          ),
-        ),
-        body: Center(
-          child: InteractiveViewer(
-            panEnabled: true,
-            minScale: 0.5,
-            maxScale: 4.0,
-            child: AppImage(
-              url: isNetwork ? photoUrl : null,
-              filePath: !isNetwork ? photoUrl : null,
-              fit: BoxFit.contain,
-            ),
-          ),
-        ),
       ),
     );
   }

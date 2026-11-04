@@ -7,6 +7,7 @@ import 'package:imusa04_landlord_app/widget/CustomStatusChip/custom_status_chip.
 import '../../../../../constant/const_color.dart';
 import '../../../../../constant/const_string.dart';
 import '../../../../../widget/AppImage/app_image.dart';
+import '../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
 import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../widget/text/custom_text.dart';
 import 'controller/maintenance_controller.dart';
@@ -192,7 +193,23 @@ class _MediaThumbnails extends StatelessWidget {
         separatorBuilder: (_, __) => SizedBox(width: 8.w),
         itemBuilder: (context, index) {
           if (index < photoUrls.length) {
-            return ClipRRect(borderRadius: BorderRadius.circular(10.r), child: AppImage(path: photoUrls[index], width: 70.w, height: 70.h, fit: BoxFit.cover));
+            return GestureDetector(
+              onTap: () => FullScreenImageViewer.show(
+                photoUrls[index],
+                title: 'Issue Photos',
+                gallery: photoUrls,
+                initialIndex: index,
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10.r),
+                child: AppImage(
+                  path: photoUrls[index],
+                  width: 70.w,
+                  height: 70.h,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            );
           }
           return Container(
             width: 70.w,

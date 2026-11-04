@@ -75,7 +75,10 @@ class KeySetFormScreen extends GetView<UnitDetailController> {
             ),
             SizedBox(height: 20.h),
             CustomElevatedButton(
-              onPressed: controller.saveKeySet,
+              onPressed: () {
+                if (controller.isSavingKey.value) return;
+                controller.saveKeySet();
+              },
               child: CustomText(
                 title: isEdit ? 'Save Changes' : 'Save Key Register',
                 textColor: Colors.white,

@@ -128,6 +128,7 @@ class PropertyTenantModel {
   final String name;
   final String? avatarUrl;
   final String unitLabel;
+  final String? flatId;
   final double rent;
   final bool isActive;
   final String email;
@@ -152,6 +153,7 @@ class PropertyTenantModel {
     required this.name,
     this.avatarUrl,
     required this.unitLabel,
+    this.flatId,
     required this.rent,
     this.isActive = true,
     this.email = '',
@@ -185,9 +187,17 @@ class PropertyTenantModel {
         0.0;
 
     String unit = '';
+    String? flatId;
     if (json['flat'] is Map) {
       unit = json['flat']['unitName']?.toString() ?? '';
-    } else if (json['unitLabel'] != null) {
+      flatId = json['flat']['_id']?.toString() ??
+          json['flat']['id']?.toString();
+    } else if (json['flat'] is String) {
+      flatId = json['flat'].toString();
+    } else if (json['flatId'] != null) {
+      flatId = json['flatId'].toString();
+    }
+    if (json['unitLabel'] != null && unit.isEmpty) {
       unit = json['unitLabel'].toString();
     }
 
@@ -231,6 +241,7 @@ class PropertyTenantModel {
       name: name,
       avatarUrl: avatar,
       unitLabel: unit,
+      flatId: flatId,
       rent: rent,
       isActive: status.toLowerCase() == 'active',
       email: email,
@@ -263,6 +274,7 @@ class TenantDetailModel {
   final String? avatarUrl;
   final bool isActive;
   final String unitLabel;
+  final String? flatId;
   final String propertyName;
   final String dateOfBirth;
   final String nid;
@@ -291,6 +303,7 @@ class TenantDetailModel {
     this.avatarUrl,
     this.isActive = true,
     required this.unitLabel,
+    this.flatId,
     required this.propertyName,
     required this.dateOfBirth,
     required this.nid,
@@ -313,6 +326,45 @@ class TenantDetailModel {
     required this.notes,
     required this.documents,
   });
+
+  TenantDetailModel copyWith({
+    String? keysSummary,
+    List<KeySetModel>? keySets,
+    String? flatId,
+    List<TenantNoteModel>? notes,
+    String? latestNoteSummary,
+    String? latestNoteDateLabel,
+  }) {
+    return TenantDetailModel(
+      id: id,
+      fullName: fullName,
+      avatarUrl: avatarUrl,
+      isActive: isActive,
+      unitLabel: unitLabel,
+      flatId: flatId ?? this.flatId,
+      propertyName: propertyName,
+      dateOfBirth: dateOfBirth,
+      nid: nid,
+      email: email,
+      phone: phone,
+      emergencyContact: emergencyContact,
+      address: address,
+      nidProofFileName: nidProofFileName,
+      nidPhoto: nidPhoto,
+      depositSummary: depositSummary,
+      keysSummary: keysSummary ?? this.keysSummary,
+      buildingInfoSummary: buildingInfoSummary,
+      documentsCount: documentsCount,
+      latestNoteSummary: latestNoteSummary ?? this.latestNoteSummary,
+      latestNoteDateLabel: latestNoteDateLabel ?? this.latestNoteDateLabel,
+      leaseAgreement: leaseAgreement,
+      deposit: deposit,
+      paymentsHistory: paymentsHistory,
+      keySets: keySets ?? this.keySets,
+      notes: notes ?? this.notes,
+      documents: documents,
+    );
+  }
 }
 
 class KeySetModel {

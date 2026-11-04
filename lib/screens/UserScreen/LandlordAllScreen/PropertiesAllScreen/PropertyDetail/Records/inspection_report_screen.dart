@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../widget/AppImage/app_image.dart';
+import '../../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import 'controller/inspections_controller.dart';
@@ -85,9 +86,20 @@ class InspectionReportScreen extends StatelessWidget {
                   childAspectRatio: 1.3,
                 ),
                 itemCount: r.photoUrls.length,
-                itemBuilder: (context, index) => ClipRRect(
-                  borderRadius: BorderRadius.circular(20.r),
-                  child: AppImage(path: r.photoUrls[index], fit: BoxFit.cover),
+                itemBuilder: (context, index) => GestureDetector(
+                  onTap: () => FullScreenImageViewer.show(
+                    r.photoUrls[index],
+                    title: 'Inspection Photos',
+                    gallery: r.photoUrls,
+                    initialIndex: index,
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20.r),
+                    child: AppImage(
+                      path: r.photoUrls[index],
+                      fit: BoxFit.cover,
+                    ),
+                  ),
                 ),
               ),
             ],

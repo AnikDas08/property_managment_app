@@ -21,11 +21,12 @@ class InviteTenantStep1Screen extends GetView<PropertyDetailController> {
   Widget build(BuildContext context) {
     return Obx(() {
       final property = controller.property.value;
-      final availableUnits = controller.flats.isNotEmpty
-          ? controller.flats
-              .map((f) => UnitModel(id: f.id, label: f.displayTitle))
-              .toList()
-          : (property?.units ?? []);
+      final availableUnits = <UnitModel>[
+        ...(controller.flats.isNotEmpty
+            ? controller.flats
+                .map((f) => UnitModel(id: f.id, label: f.displayTitle))
+            : (property?.units ?? [])),
+      ];
 
       UnitModel? selectedDropdownValue;
       if (controller.inviteUnit.value != null) {
@@ -35,7 +36,14 @@ class InviteTenantStep1Screen extends GetView<PropertyDetailController> {
             break;
           }
         }
+        // Ensure locked / preselected flat appears even if floors list is empty
+        if (selectedDropdownValue == null) {
+          availableUnits.insert(0, controller.inviteUnit.value!);
+          selectedDropdownValue = controller.inviteUnit.value;
+        }
       }
+
+      final flatLocked = controller.inviteFlatLocked.value;
 
       return Scaffold(
         backgroundColor: ConstColor.screenBackground,
@@ -52,6 +60,7 @@ class InviteTenantStep1Screen extends GetView<PropertyDetailController> {
                 label: ConstString.selectFlat,
                 value: selectedDropdownValue,
                 hintText: ConstString.selectFlat,
+                enabled: !flatLocked,
                 items: availableUnits
                     .map(
                       (u) => DropdownMenuItem(
@@ -60,25 +69,27 @@ class InviteTenantStep1Screen extends GetView<PropertyDetailController> {
                       ),
                     )
                     .toList(),
-                onChanged: (u) {
-                  controller.inviteUnit.value = u;
-                  if (u != null) {
-                    UnitDetailModel? matched;
-                    for (final f in controller.flats) {
-                      if (f.id == u.id) {
-                        matched = f;
-                        break;
-                      }
-                    }
-                    if (matched != null && matched.rent > 0) {
-                      final rentStr = matched.rent.toInt().toString();
-                      controller.flatRentController.text = rentStr;
-                      controller.inviteRent.value = rentStr;
-                      controller.securityDepositController.text = rentStr;
-                      controller.advanceRentController.text = rentStr;
-                    }
-                  }
-                },
+                onChanged: flatLocked
+                    ? (_) {}
+                    : (u) {
+                        controller.inviteUnit.value = u;
+                        if (u != null) {
+                          UnitDetailModel? matched;
+                          for (final f in controller.flats) {
+                            if (f.id == u.id) {
+                              matched = f;
+                              break;
+                            }
+                          }
+                          if (matched != null && matched.rent > 0) {
+                            final rentStr = matched.rent.toInt().toString();
+                            controller.flatRentController.text = rentStr;
+                            controller.inviteRent.value = rentStr;
+                            controller.securityDepositController.text = rentStr;
+                            controller.advanceRentController.text = rentStr;
+                          }
+                        }
+                      },
               ),
               CustomTextFormField(
                 fromTitle: ConstString.emailAddressLabel,

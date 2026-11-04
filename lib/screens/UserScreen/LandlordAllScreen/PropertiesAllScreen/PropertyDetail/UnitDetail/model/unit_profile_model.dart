@@ -69,6 +69,7 @@ class UnitProfileModel {
   final int sqft;
   final FurnishedOption furnished;
   final UnitTypeOption unitType;
+  final String unitTypeLabel;
   final String? floorNote;
   final double monthlyRent;
   final double depositHeld;
@@ -87,7 +88,7 @@ class UnitProfileModel {
   const UnitProfileModel({
     required this.id, required this.name, required this.propertyName, required this.floorLabel,
     required this.isOccupied, this.photoUrls = const [], this.coverPhotoIndex = 0,
-    required this.beds, required this.baths, required this.sqft, required this.furnished, required this.unitType,
+    required this.beds, required this.baths, required this.sqft, required this.furnished, required this.unitType, this.unitTypeLabel = '',
     this.floorNote, required this.monthlyRent, required this.depositHeld, required this.depositScheme,
     required this.leaseStartLabel, required this.leaseEndLabel, required this.agreementType, required this.paymentScheduleLabel,
     required this.members, required this.contractedRent, required this.collectedYtd, required this.nextDueAmount,
@@ -98,7 +99,7 @@ class UnitProfileModel {
     return UnitProfileModel(
       id: id, name: name, propertyName: propertyName, floorLabel: floorLabel, isOccupied: isOccupied,
       photoUrls: photoUrls ?? this.photoUrls, coverPhotoIndex: coverPhotoIndex ?? this.coverPhotoIndex,
-      beds: beds, baths: baths, sqft: sqft, furnished: furnished, unitType: unitType, floorNote: floorNote,
+      beds: beds, baths: baths, sqft: sqft, furnished: furnished, unitType: unitType, unitTypeLabel: unitTypeLabel, floorNote: floorNote,
       monthlyRent: monthlyRent, depositHeld: depositHeld, depositScheme: depositScheme,
       leaseStartLabel: leaseStartLabel, leaseEndLabel: leaseEndLabel, agreementType: agreementType, paymentScheduleLabel: paymentScheduleLabel,
       members: members, contractedRent: contractedRent, collectedYtd: collectedYtd, nextDueAmount: nextDueAmount,

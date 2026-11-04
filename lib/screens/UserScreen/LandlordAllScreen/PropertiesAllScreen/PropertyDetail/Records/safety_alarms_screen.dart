@@ -7,6 +7,7 @@ import '../../../../../../widget/AppImage/app_image.dart';
 import '../../../../../../widget/AppLoader/app_loader.dart';
 import '../../../../../../widget/AssetRecordDialogs/asset_record_dialogs.dart';
 import '../../../../../../widget/CustomDropdownField/custom_dropdown_field.dart';
+import '../../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import 'controller/asset_records_controller.dart';
@@ -149,12 +150,18 @@ class _AssetTile extends StatelessWidget {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(10.r),
-              child: record.photoPath != null
-                  ? AppImage(
-                      path: record.photoPath,
-                      width: 48.r,
-                      height: 48.r,
-                      fit: BoxFit.cover,
+              child: record.photoPath != null && record.photoPath!.isNotEmpty
+                  ? GestureDetector(
+                      onTap: () => FullScreenImageViewer.show(
+                        record.photoPath!,
+                        title: record.name,
+                      ),
+                      child: AppImage(
+                        path: record.photoPath,
+                        width: 48.r,
+                        height: 48.r,
+                        fit: BoxFit.cover,
+                      ),
                     )
                   : Container(
                       width: 48.r,

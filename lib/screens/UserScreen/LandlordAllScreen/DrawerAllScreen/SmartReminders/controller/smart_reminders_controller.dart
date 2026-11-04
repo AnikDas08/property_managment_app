@@ -1,31 +1,61 @@
 // lib/screens/UserScreen/LandlordAllScreen/SmartReminders/controller/smart_reminders_controller.dart
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import '../../../../../../constant/app_api_url.dart';
+import '../../../../../../constant/const_string.dart';
+import '../../../../../../models/property_model.dart';
 import '../../../../../../routes/app_routes/app_routes.dart';
+import '../../../../../../service/api/api_service.dart';
+import '../../../../../../utils/log_print.dart';
+import '../../../../../../widget/ConfirmActionDialog/confirm_action_dialog.dart';
 import '../../../../../../widget/app_snack_bar/app_snack_bar.dart';
 import '../model/smart_reminder_model.dart';
 
 class SmartRemindersController extends GetxController {
   final RxList<SmartReminderModel> reminders = <SmartReminderModel>[].obs;
-  final RxList<String> properties = <String>[].obs;
-  final Rx<String?> selectedProperty = Rx<String?>(null);
+  final RxList<PropertyModel> propertyList = <PropertyModel>[].obs;
+  final Rx<PropertyModel?> selectedPropertyFilter = Rx<PropertyModel?>(null);
   final RxInt selectedTabIndex = 0.obs; // 0=All 1=Overdue 2=Due Soon
   final Rx<SmartReminderModel?> selectedReminder = Rx<SmartReminderModel?>(null);
 
-  // Add form
+  final RxInt summaryAll = 0.obs;
+  final RxInt summaryOverdue = 0.obs;
+  final RxInt summaryDueSoon = 0.obs;
+
+  final RxBool isLoadingList = false.obs;
+  final RxBool isLoadingDetail = false.obs;
+  final RxBool isDeleting = false.obs;
+
+  // Add / Edit form
   final titleController = TextEditingController();
-  final Rx<String?> formProperty = Rx<String?>(null);
+  final noteController = TextEditingController();
+  final Rx<PropertyModel?> formProperty = Rx<PropertyModel?>(null);
   final Rx<DateTime?> formDueDate = Rx<DateTime?>(null);
   final isSaving = false.obs;
+  final RxString formMode = 'add'.obs; // add | edit
+  final Rx<SmartReminderModel?> editingReminder = Rx<SmartReminderModel?>(null);
 
-  int get overdueCount => reminders.where((r) => r.category == ReminderCategory.overdue).length;
-  int get dueSoonCount => reminders.where((r) => r.category == ReminderCategory.dueSoon).length;
+  // Counts always follow the currently loaded list so tabs match visible items
+  int get overdueCount =>
+      reminders.where((r) => r.category == ReminderCategory.overdue).length;
+
+  int get dueSoonCount =>
+      reminders.where((r) => r.category == ReminderCategory.dueSoon).length;
+
+  int get allCount => reminders.length;
 
   List<SmartReminderModel> get filteredReminders {
-    var list = reminders;
-    if (selectedProperty.value != null) list = list.where((r) => r.propertyName == selectedProperty.value).toList().obs;
-    if (selectedTabIndex.value == 1) return list.where((r) => r.category == ReminderCategory.overdue).toList();
-    if (selectedTabIndex.value == 2) return list.where((r) => r.category == ReminderCategory.dueSoon).toList();
+    final list = List<SmartReminderModel>.from(reminders);
+    if (selectedTabIndex.value == 1) {
+      return list
+          .where((r) => r.category == ReminderCategory.overdue)
+          .toList();
+    }
+    if (selectedTabIndex.value == 2) {
+      return list
+          .where((r) => r.category == ReminderCategory.dueSoon)
+          .toList();
+    }
     return list;
   }
 
@@ -36,64 +66,260 @@ class SmartRemindersController extends GetxController {
     fetchReminders();
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
   Future<void> fetchProperties() async {
-    properties.value = ['12 Park Lane', '45 Queens Road', '88 King Street', '15 Victoria Ave'];
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.properties,
+      );
+      if (response != null && response['success'] == true) {
+        final list = response['data'] as List<dynamic>? ?? [];
+        propertyList.value = list
+            .whereType<Map<String, dynamic>>()
+            .map(PropertyModel.fromJson)
+            .toList();
+      }
+    } catch (e) {
+      errorLog('fetchSmartReminderProperties', e);
+    }
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
-  Future<void> fetchReminders() async {
-    reminders.value = [
-      SmartReminderModel(id: 'r1', title: 'Gas Certificate Expiry', propertyName: '45 Queens Road', expiryDate: DateTime(2025, 10, 2), expiryDateLabel: '2 Oct 2025', daysLateLabel: '359 days late', category: ReminderCategory.overdue),
-      SmartReminderModel(id: 'r2', title: 'Gas Certificate Expiry', propertyName: '12 Park Lane', expiryDate: DateTime(2025, 12, 16), expiryDateLabel: '16 Dec 2025', daysLateLabel: '289 days late', category: ReminderCategory.overdue),
-      SmartReminderModel(id: 'r3', title: 'Smoke Alarm Expiry', propertyName: '12 Park Lane', expiryDate: DateTime(2026, 1, 15), expiryDateLabel: '15 Jan 2026', daysLateLabel: '284 days late', category: ReminderCategory.overdue),
-      SmartReminderModel(id: 'r4', title: 'Heat Alarm Expiry', propertyName: '12 Park Lane', expiryDate: DateTime(2026, 1, 15), expiryDateLabel: '15 Jan 2026', daysLateLabel: '284 days late', category: ReminderCategory.overdue),
-      SmartReminderModel(id: 'r5', title: 'CO₂ Alarm Expiry', propertyName: '12 Park Lane', expiryDate: DateTime(2026, 1, 15), expiryDateLabel: '15 Jan 2026', daysLateLabel: '284 days late', category: ReminderCategory.overdue),
-      SmartReminderModel(id: 'r6', title: 'CO Alarm Expiry', propertyName: '12 Park Lane', expiryDate: DateTime(2026, 1, 15), expiryDateLabel: '15 Jan 2026', daysLateLabel: '284 days late', category: ReminderCategory.overdue),
-      SmartReminderModel(id: 'r7', title: 'Gas Certificate Expiry', propertyName: '88 King Street', expiryDate: DateTime(2026, 1, 20), expiryDateLabel: '20 Jan 2026', daysLateLabel: '279 days late', category: ReminderCategory.overdue),
-      SmartReminderModel(id: 'r8', title: 'Smoke Alarm Expiry', propertyName: '45 Queens Road', expiryDate: DateTime(2026, 3, 10), expiryDateLabel: '10 Mar 2026', daysLateLabel: '230 days late', category: ReminderCategory.dueSoon),
-      SmartReminderModel(id: 'r9', title: 'Heat Alarm Expiry', propertyName: '45 Queens Road', expiryDate: DateTime(2026, 3, 10), expiryDateLabel: '10 Mar 2026', daysLateLabel: '230 days late', category: ReminderCategory.dueSoon),
-    ];
+  Future<void> fetchReminders({String? propertyId}) async {
+    isLoadingList.value = true;
+    try {
+      final id = propertyId ?? selectedPropertyFilter.value?.id;
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.smartReminders,
+        queryParameters:
+            (id != null && id.isNotEmpty) ? {'propertyId': id} : null,
+      );
+
+      if (response != null && response['success'] == true) {
+        final list = response['data'] as List<dynamic>? ?? [];
+        reminders.value = list
+            .whereType<Map<String, dynamic>>()
+            .map(SmartReminderModel.fromJson)
+            .toList();
+
+        final meta = response['meta'];
+        if (meta is Map && meta['summary'] is Map) {
+          final s = meta['summary'] as Map;
+          summaryAll.value = (s['all'] as num?)?.toInt() ?? reminders.length;
+          summaryOverdue.value = (s['overdue'] as num?)?.toInt() ?? 0;
+          summaryDueSoon.value = (s['dueSoon'] as num?)?.toInt() ?? 0;
+        } else {
+          summaryAll.value = reminders.length;
+          summaryOverdue.value = reminders
+              .where((r) => r.category == ReminderCategory.overdue)
+              .length;
+          summaryDueSoon.value = reminders
+              .where((r) => r.category == ReminderCategory.dueSoon)
+              .length;
+        }
+      }
+    } catch (e) {
+      errorLog('fetchReminders', e);
+    } finally {
+      isLoadingList.value = false;
+    }
   }
 
-  void selectProperty(String? p) => selectedProperty.value = p;
+  void selectProperty(PropertyModel? p) {
+    selectedPropertyFilter.value = p;
+    fetchReminders(propertyId: p?.id);
+  }
+
   void selectTab(int index) => selectedTabIndex.value = index;
 
-  void openDetail(SmartReminderModel r) {
+  Future<void> openDetail(SmartReminderModel r) async {
     selectedReminder.value = r;
     Get.toNamed(AppRoutes.smartReminderDetailScreen);
+    await fetchReminderDetail(r.id);
+  }
+
+  Future<void> fetchReminderDetail(String id) async {
+    if (id.isEmpty) return;
+    isLoadingDetail.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.smartReminderById(id),
+      );
+      if (response != null && response['success'] == true) {
+        final data = response['data'];
+        if (data is Map<String, dynamic>) {
+          selectedReminder.value = SmartReminderModel.fromJson(data);
+        }
+      }
+    } catch (e) {
+      errorLog('fetchReminderDetail', e);
+    } finally {
+      isLoadingDetail.value = false;
+    }
   }
 
   void openAdd() {
+    formMode.value = 'add';
+    editingReminder.value = null;
     titleController.clear();
+    noteController.clear();
     formProperty.value = null;
     formDueDate.value = null;
+    fetchProperties();
+    Get.toNamed(AppRoutes.addSmartReminderScreen);
+  }
+
+  void openEdit([SmartReminderModel? reminder]) {
+    final r = reminder ?? selectedReminder.value;
+    if (r == null) return;
+
+    formMode.value = 'edit';
+    editingReminder.value = r;
+    titleController.text = r.title;
+    noteController.text = r.note ?? '';
+    formDueDate.value = r.expiryDate;
+
+    PropertyModel? match;
+    for (final p in propertyList) {
+      if (p.id == r.propertyId) {
+        match = p;
+        break;
+      }
+    }
+    match ??= (r.propertyId != null && r.propertyId!.isNotEmpty)
+        ? PropertyModel(id: r.propertyId!, name: r.propertyName)
+        : null;
+    formProperty.value = match;
+
+    fetchProperties();
     Get.toNamed(AppRoutes.addSmartReminderScreen);
   }
 
   Future<void> pickDueDate(BuildContext context) async {
-    final picked = await showDatePicker(context: context, initialDate: DateTime.now(), firstDate: DateTime(2020), lastDate: DateTime(2100));
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: formDueDate.value ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
     if (picked != null) formDueDate.value = picked;
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
-  void saveReminder() {
-    if (titleController.text.trim().isEmpty || formProperty.value == null || formDueDate.value == null) return;
-    isSaving.value = true;
-    final d = formDueDate.value!;
-    reminders.insert(0, SmartReminderModel(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      title: titleController.text.trim(),
-      propertyName: formProperty.value!,
-      expiryDate: d,
-      expiryDateLabel: '${d.day} ${_monthName(d.month)} ${d.year}',
-      daysLateLabel: 'Upcoming',
-      category: ReminderCategory.dueSoon,
-    ));
-    isSaving.value = false;
-    AppSnackBar.success('Smart reminder saved');
-    Get.back();
+  String _formatDueDateApi(DateTime date) {
+    final utc = DateTime.utc(date.year, date.month, date.day, 10, 0, 0);
+    return utc.toIso8601String();
   }
 
-  String _monthName(int m) => const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
+  Future<void> saveReminder() async {
+    final title = titleController.text.trim();
+    final property = formProperty.value;
+    final due = formDueDate.value;
+
+    if (title.isEmpty) {
+      AppSnackBar.error('Please enter a title');
+      return;
+    }
+    if (property == null) {
+      AppSnackBar.error('Please select a property');
+      return;
+    }
+    if (due == null) {
+      AppSnackBar.error('Please select a due date');
+      return;
+    }
+    if (isSaving.value) return;
+    isSaving.value = true;
+
+    final body = {
+      'title': title,
+      'property': property.id,
+      'dueDate': _formatDueDateApi(due),
+      'note': noteController.text.trim(),
+    };
+
+    final isEdit =
+        formMode.value == 'edit' && editingReminder.value != null;
+
+    try {
+      final response = isEdit
+          ? await ApiServices.instance.patchServices(
+              url: AppApiUrl.instance
+                  .smartReminderById(editingReminder.value!.id),
+              body: body,
+            )
+          : await ApiServices.instance.postServices(
+              url: AppApiUrl.instance.smartReminders,
+              body: body,
+            );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 201)) {
+        final message = response['message']?.toString() ??
+            (isEdit
+                ? 'Smart reminder updated successfully'
+                : 'Smart reminder saved successfully');
+        await fetchReminders();
+        if (isEdit && selectedReminder.value?.id == editingReminder.value?.id) {
+          await fetchReminderDetail(editingReminder.value!.id);
+        }
+        Get.back();
+        AppSnackBar.success(message);
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      } else {
+        AppSnackBar.error('Failed to save smart reminder');
+      }
+    } catch (e) {
+      errorLog('saveReminder', e);
+      AppSnackBar.error('Failed to save smart reminder');
+    } finally {
+      isSaving.value = false;
+    }
+  }
+
+  void confirmDeleteReminder(String id) {
+    ConfirmActionDialog.show(
+      title: 'Delete Reminder',
+      message: 'Are you sure you want to delete this smart reminder?',
+      confirmLabel: ConstString.delete,
+      onConfirm: () => deleteReminder(id),
+    );
+  }
+
+  Future<void> deleteReminder(String id) async {
+    if (id.isEmpty || isDeleting.value) return;
+    isDeleting.value = true;
+    try {
+      final response = await ApiServices.instance.deleteServices(
+        url: AppApiUrl.instance.smartReminderById(id),
+      );
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 204)) {
+        reminders.removeWhere((r) => r.id == id);
+        final message = response['message']?.toString() ??
+            'Smart reminder deleted successfully';
+        Get.back();
+        AppSnackBar.success(message);
+        fetchReminders();
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      } else {
+        AppSnackBar.error('Failed to delete smart reminder');
+      }
+    } catch (e) {
+      errorLog('deleteReminder', e);
+      AppSnackBar.error('Failed to delete smart reminder');
+    } finally {
+      isDeleting.value = false;
+    }
+  }
+
+  @override
+  void onClose() {
+    titleController.dispose();
+    noteController.dispose();
+    super.onClose();
+  }
 }

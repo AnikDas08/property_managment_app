@@ -6,6 +6,7 @@ import 'package:get/get_state_manager/src/simple/get_view.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../widget/AppImage/app_image.dart';
+import '../../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import '../../../HomeTabAllScreen/Finance/payment_record_detail_screen.dart';
@@ -66,20 +67,26 @@ class ServiceDetailScreen extends GetView<PropertyDetailController> {
             padding: EdgeInsets.all(16.r),
             children: [
               if (data.photoPath != null && data.photoPath!.isNotEmpty) ...[
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(16.r),
-                  child: AppImage(
-                    url: (data.photoPath!.startsWith('http') ||
-                            data.photoPath!.startsWith('/'))
-                        ? data.photoPath
-                        : null,
-                    filePath: (!data.photoPath!.startsWith('http') &&
-                            !data.photoPath!.startsWith('/'))
-                        ? data.photoPath
-                        : null,
-                    width: double.infinity,
-                    height: 150.h,
-                    fit: BoxFit.cover,
+                GestureDetector(
+                  onTap: () => FullScreenImageViewer.show(
+                    data.photoPath!,
+                    title: data.type.label,
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16.r),
+                    child: AppImage(
+                      url: (data.photoPath!.startsWith('http') ||
+                              data.photoPath!.startsWith('/'))
+                          ? data.photoPath
+                          : null,
+                      filePath: (!data.photoPath!.startsWith('http') &&
+                              !data.photoPath!.startsWith('/'))
+                          ? data.photoPath
+                          : null,
+                      width: double.infinity,
+                      height: 150.h,
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
                 SizedBox(height: 14.h),

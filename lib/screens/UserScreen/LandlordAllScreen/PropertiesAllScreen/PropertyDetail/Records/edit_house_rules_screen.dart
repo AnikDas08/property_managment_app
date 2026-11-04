@@ -19,7 +19,8 @@ class EditHouseRulesScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: ConstColor.screenBackground,
       appBar: GlobalAppBar(title: 'Edit House Rules'),
-      body: Obx(
+      body: SafeArea(
+        child: Obx(
         () => Column(
           children: [
             SingleChildScrollView(
@@ -59,6 +60,7 @@ class EditHouseRulesScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

@@ -12,6 +12,7 @@ import '../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
 import '../../../../../widget/CustomIconBadge/custom_icon_badge.dart';
 import '../../../../../widget/CustomSegmentedToggle/custom_segmented_toggle.dart';
 import '../../../../../widget/CustomStatusChip/custom_status_chip.dart';
+import '../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
 import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../widget/text/custom_text.dart';
 import '../Properties/controller/properties_controller.dart';
@@ -263,16 +264,23 @@ class _PropertyDetailHeaderCard extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(10.r),
                 child: property.photoUrls.isNotEmpty
-                    ? AppImage(
-                        url: (property.photoUrls.first.startsWith('http') || property.photoUrls.first.startsWith('/'))
-                            ? property.photoUrls.first
-                            : null,
-                        filePath: (!property.photoUrls.first.startsWith('http') && !property.photoUrls.first.startsWith('/'))
-                            ? property.photoUrls.first
-                            : null,
-                        width: 66.r,
-                        height: 66.r,
-                        fit: BoxFit.cover,
+                    ? GestureDetector(
+                        onTap: () => FullScreenImageViewer.show(
+                          property.photoUrls.first,
+                          title: ConstString.propertyPhotos,
+                          gallery: property.photoUrls,
+                        ),
+                        child: AppImage(
+                          url: (property.photoUrls.first.startsWith('http') || property.photoUrls.first.startsWith('/'))
+                              ? property.photoUrls.first
+                              : null,
+                          filePath: (!property.photoUrls.first.startsWith('http') && !property.photoUrls.first.startsWith('/'))
+                              ? property.photoUrls.first
+                              : null,
+                          width: 66.r,
+                          height: 66.r,
+                          fit: BoxFit.cover,
+                        ),
                       )
                     : Container(
                         width: 66.r,
@@ -742,14 +750,22 @@ class _InfoTab extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final photo = p.photoUrls[index];
                       final isNetwork = photo.startsWith('http') || photo.startsWith('/');
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(10.r),
-                        child: AppImage(
-                          url: isNetwork ? photo : null,
-                          filePath: isNetwork ? null : photo,
-                          width: 100.w,
-                          height: 111.h,
-                          fit: BoxFit.cover,
+                      return GestureDetector(
+                        onTap: () => FullScreenImageViewer.show(
+                          photo,
+                          title: ConstString.propertyPhotos,
+                          gallery: p.photoUrls,
+                          initialIndex: index,
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10.r),
+                          child: AppImage(
+                            url: isNetwork ? photo : null,
+                            filePath: isNetwork ? null : photo,
+                            width: 100.w,
+                            height: 111.h,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       );
                     },

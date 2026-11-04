@@ -8,6 +8,7 @@ import '../../../../../../../models/property_model.dart';
 import '../../../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../../../service/api/api_service.dart';
 import '../../../../../../../utils/log_print.dart';
+import '../../../../../../../widget/ConfirmActionDialog/confirm_action_dialog.dart';
 import '../../../../../../../widget/MediaPickerBottomSheet/media_picker_bottom_sheet.dart';
 import '../../../../../../../widget/app_snack_bar/app_snack_bar.dart';
 import '../../../Properties/controller/properties_controller.dart';
@@ -51,6 +52,10 @@ class UnitDetailController extends GetxController {
   final keyLocationController = TextEditingController();
   final keyHeldByController = TextEditingController();
   final Rx<UnitKeySetModel?> editingKeySet = Rx<UnitKeySetModel?>(null);
+  final RxBool isLoadingUnit = false.obs;
+  final RxBool isSavingKey = false.obs;
+  final RxBool isUploadingFlatPhoto = false.obs;
+  final RxBool isDeletingFlatPhoto = false.obs;
 
   int get totalKeySets => keySetsRx.length;
   int get totalKeyQuantity => keySetsRx.fold(0, (s, k) => s + k.quantity);
@@ -130,44 +135,176 @@ class UnitDetailController extends GetxController {
     }
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
-  void loadUnit({required String propertyName, required UnitDetailModel unitSummary}) {
-    unit.value = UnitProfileModel(
+  Future<void> loadUnit({
+    required String propertyName,
+    required UnitDetailModel unitSummary,
+  }) async {
+    selectedTabIndex.value = 0;
+    isLoadingUnit.value = true;
+    unit.value = _emptyProfile(
       id: unitSummary.id,
       name: unitSummary.label,
       propertyName: propertyName,
       floorLabel: unitSummary.floorLabel,
       isOccupied: unitSummary.isOccupied,
-      beds: 1, baths: 1, sqft: 620,
-      furnished: FurnishedOption.furnished,
+      rent: unitSummary.rent,
+    );
+    await fetchFlatDetails(unitSummary.id, propertyName: propertyName);
+    await fetchKeys(unitSummary.id);
+    isLoadingUnit.value = false;
+  }
+
+  UnitProfileModel _emptyProfile({
+    required String id,
+    required String name,
+    required String propertyName,
+    required String floorLabel,
+    required bool isOccupied,
+    required double rent,
+  }) {
+    return UnitProfileModel(
+      id: id,
+      name: name,
+      propertyName: propertyName,
+      floorLabel: floorLabel,
+      isOccupied: isOccupied,
+      beds: 0,
+      baths: 0,
+      sqft: 0,
+      furnished: FurnishedOption.notSet,
       unitType: UnitTypeOption.sameAsBuilding,
-      monthlyRent: unitSummary.rent,
-      depositHeld: unitSummary.rent > 0 ? unitSummary.rent * 1.15 : 0,
-      depositScheme: 'TDS',
-      leaseStartLabel: '1 Sept 2023',
-      leaseEndLabel: '31 Aug 2026',
-      agreementType: 'Fixed-term AST',
-      paymentScheduleLabel: 'Due 1st of month',
-      members: const [
-        UnitMemberModel(id: 'm1', name: 'Priya Sharma', roleLabel: 'Lead Member', keySetsSummary: '3 key sets'),
-        UnitMemberModel(id: 'm2', name: 'James Chen', roleLabel: 'Member'),
-        UnitMemberModel(id: 'm3', name: 'Aisha Khan', roleLabel: 'Member'),
-      ],
-      contractedRent: unitSummary.rent > 0 ? unitSummary.rent : 2200,
+      monthlyRent: rent,
+      depositHeld: 0,
+      depositScheme: '',
+      leaseStartLabel: '—',
+      leaseEndLabel: '—',
+      agreementType: '—',
+      paymentScheduleLabel: '—',
+      members: const [],
+      contractedRent: rent,
       collectedYtd: 0,
       nextDueAmount: 0,
-      paymentLedger: const [
-        PaymentLedgerEntryModel(monthLabel: 'May 2026', dateLabel: 'May 2, 2026', typeLabel: 'Rent', amount: 2200, statusLabel: 'Rent'),
-        PaymentLedgerEntryModel(monthLabel: 'Jun 2026', dateLabel: 'Jun 2, 2026', typeLabel: 'Rent', amount: 2200, statusLabel: 'Rent'),
-        PaymentLedgerEntryModel(monthLabel: 'Jul 2026', dateLabel: 'Due Jul 1, 2026', typeLabel: 'Rent', amount: 2200, statusLabel: 'Rent', isPaid: false),
-      ],
-      keySets: [
-        UnitKeySetModel(id: 'k1', keyType: 'Front entrance key', quantity: 1, locationTag: 'Flat entrance', heldBy: 'Priya Sharma'),
-        UnitKeySetModel(id: 'k2', keyType: 'Building electronic fob', quantity: 1, locationTag: 'Lobby', heldBy: 'Priya Sharma'),
-      ],
+      paymentLedger: const [],
+      keySets: const [],
     );
-    keySetsRx.value = List.of(unit.value!.keySets);
-    selectedTabIndex.value = 0;
+  }
+
+  Future<void> fetchFlatDetails(String id, {required String propertyName}) async {
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.flatById(id),
+      );
+      if (response == null || response['success'] != true) return;
+      final data = response['data'];
+      if (data is! Map<String, dynamic>) return;
+
+      final photos = (data['flatPhotos'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .where((e) => e.isNotEmpty)
+          .toList();
+
+      final tenant = data['tenant'];
+      final members = <UnitMemberModel>[];
+      var occupied = false;
+      if (tenant is Map) {
+        final name = tenant['name']?.toString() ?? '';
+        if (name.isNotEmpty) {
+          occupied = tenant['status']?.toString().toLowerCase() != 'inactive';
+          final image = tenant['profileImage']?.toString() ?? '';
+          members.add(
+            UnitMemberModel(
+              id: tenant['_id']?.toString() ?? '',
+              name: name,
+              avatarUrl: image.isEmpty ? null : image,
+              roleLabel: (tenant['status']?.toString().toLowerCase() == 'active')
+                  ? 'Lead Member'
+                  : (tenant['role']?.toString() ?? 'Tenant'),
+              keySetsSummary: tenant['email']?.toString(),
+            ),
+          );
+        }
+      }
+
+      final floor = data['floor'];
+      final floorLabel = floor == null || floor.toString().isEmpty
+          ? ''
+          : 'Floor $floor';
+      final rent = (data['rentPerMonth'] as num?)?.toDouble() ?? 0;
+      final property = data['property'];
+      final propertyTitle = property is Map
+          ? property['propertyName']?.toString() ?? propertyName
+          : propertyName;
+
+      unit.value = UnitProfileModel(
+        id: data['_id']?.toString() ?? id,
+        name: data['unitName']?.toString() ?? unit.value?.name ?? '',
+        propertyName: propertyTitle,
+        floorLabel: floorLabel,
+        isOccupied: occupied,
+        photoUrls: photos,
+        beds: (data['beds'] as num?)?.toInt() ?? 0,
+        baths: (data['baths'] as num?)?.toInt() ?? 0,
+        sqft: (data['sqft'] as num?)?.toInt() ?? 0,
+        furnished: _mapFurnished(data['furnished']?.toString()),
+        unitType: UnitTypeOption.sameAsBuilding,
+        unitTypeLabel: data['unitType']?.toString() ?? '',
+        floorNote: data['floorNote']?.toString(),
+        monthlyRent: rent,
+        depositHeld: 0,
+        depositScheme: '',
+        leaseStartLabel: '—',
+        leaseEndLabel: '—',
+        agreementType: '—',
+        paymentScheduleLabel: '—',
+        members: members,
+        contractedRent: rent,
+        collectedYtd: 0,
+        nextDueAmount: occupied ? rent : 0,
+        paymentLedger: const [],
+        keySets: unit.value?.keySets ?? const [],
+      );
+    } catch (e) {
+      errorLog('fetchFlatDetails', e);
+    }
+  }
+
+  FurnishedOption _mapFurnished(String? raw) {
+    switch (raw?.toLowerCase().replaceAll('_', ' ').trim()) {
+      case 'furnished':
+        return FurnishedOption.furnished;
+      case 'unfurnished':
+        return FurnishedOption.unfurnished;
+      case 'part furnished':
+        return FurnishedOption.partFurnished;
+      default:
+        return FurnishedOption.notSet;
+    }
+  }
+
+  Future<void> fetchKeys(String flatId) async {
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.flatKeys(flatId),
+      );
+      if (response == null || response['success'] != true) return;
+      final list = response['data'] as List<dynamic>? ?? [];
+      final keys = list.whereType<Map<String, dynamic>>().map((json) {
+        return UnitKeySetModel(
+          id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
+          keyType: json['keyType']?.toString() ?? '',
+          quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+          locationTag: json['location']?.toString() ?? '',
+          heldBy: json['heldBy']?.toString() ?? '',
+        );
+      }).toList();
+      keySetsRx.value = keys;
+      final current = unit.value;
+      if (current != null) {
+        unit.value = current.copyWith(keySets: keys);
+      }
+    } catch (e) {
+      errorLog('fetchKeys', e);
+    }
   }
 
   void selectTab(int index) => selectedTabIndex.value = index;
@@ -191,47 +328,109 @@ class UnitDetailController extends GetxController {
     Get.toNamed(AppRoutes.editKeySetScreen);
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
-  void saveKeySet() {
-    if (keyTypeController.text.trim().isEmpty) return;
-    if (editingKeySet.value != null) {
-      final k = editingKeySet.value!;
-      k.keyType = keyTypeController.text.trim();
-      k.quantity = int.tryParse(keyQuantityController.text.trim()) ?? k.quantity;
-      k.locationTag = keyLocationController.text.trim();
-      k.heldBy = keyHeldByController.text.trim();
-      keySetsRx.refresh();
-    } else {
-      keySetsRx.add(UnitKeySetModel(
-        id: DateTime.now().millisecondsSinceEpoch.toString(),
-        keyType: keyTypeController.text.trim(),
-        quantity: int.tryParse(keyQuantityController.text.trim()) ?? 1,
-        locationTag: keyLocationController.text.trim(),
-        heldBy: keyHeldByController.text.trim(),
-      ));
+  Future<void> saveKeySet() async {
+    final flatId = unit.value?.id;
+    if (flatId == null || flatId.isEmpty) {
+      AppSnackBar.error('Flat not found');
+      return;
     }
-    AppSnackBar.success('Key set saved');
-    Get.back();
+    if (keyTypeController.text.trim().isEmpty) {
+      AppSnackBar.error('Please enter key type');
+      return;
+    }
+    if (isSavingKey.value) return;
+    isSavingKey.value = true;
+
+    final isEdit = editingKeySet.value != null;
+    final body = {
+      'keyType': keyTypeController.text.trim(),
+      'quantity': int.tryParse(keyQuantityController.text.trim()) ?? 1,
+      'location': keyLocationController.text.trim(),
+      'heldBy': keyHeldByController.text.trim(),
+    };
+
+    try {
+      final response = isEdit
+          ? await ApiServices.instance.patchServices(
+              url: AppApiUrl.instance.flatKey(flatId, editingKeySet.value!.id),
+              body: body,
+            )
+          : await ApiServices.instance.postServices(
+              url: AppApiUrl.instance.flatKeys(flatId),
+              body: body,
+            );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 201)) {
+        final message = response['message']?.toString() ??
+            (isEdit ? 'Key updated successfully' : 'Key added successfully');
+        await fetchKeys(flatId);
+        Get.back();
+        AppSnackBar.success(message);
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog('saveKeySet', e);
+      AppSnackBar.error(isEdit ? 'Failed to update key' : 'Failed to add key');
+    } finally {
+      isSavingKey.value = false;
+    }
   }
 
-  void deleteKeySet(String id) {
-    keySetsRx.removeWhere((k) => k.id == id);
-    Get.back();
-    AppSnackBar.success('Key set deleted');
+  Future<void> deleteKeySet(String id) async {
+    final flatId = unit.value?.id;
+    if (flatId == null || flatId.isEmpty) {
+      AppSnackBar.error('Flat not found');
+      return;
+    }
+    try {
+      final response = await ApiServices.instance.deleteServices(
+        url: AppApiUrl.instance.flatKey(flatId, id),
+      );
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 204)) {
+        final message =
+            response['message']?.toString() ?? 'Key deleted successfully';
+        Get.back();
+        await fetchKeys(flatId);
+        AppSnackBar.success(message);
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog('deleteKeySet', e);
+      AppSnackBar.error('Failed to delete key');
+    }
   }
 
   Future<void> addUnitPhoto({required bool forForm}) async {
     await MediaPickerBottomSheet.show(
       onCamera: () async {
-        final file = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 80);
-        if (file != null) _appendPhoto(file.path, forForm: forForm);
+        final file = await ImagePicker().pickImage(
+          source: ImageSource.camera,
+          imageQuality: 80,
+        );
+        if (file == null) return;
+        if (forForm) {
+          _appendPhoto(file.path, forForm: true);
+        } else {
+          await uploadFlatPhotos([file.path]);
+        }
       },
       onGallery: () async {
         final files = await ImagePicker().pickMultiImage(imageQuality: 80);
-        if (files.isNotEmpty) {
-          for (var f in files) {
-            _appendPhoto(f.path, forForm: forForm);
+        if (files.isEmpty) return;
+        if (forForm) {
+          for (final f in files) {
+            _appendPhoto(f.path, forForm: true);
           }
+        } else {
+          await uploadFlatPhotos(files.map((f) => f.path).toList());
         }
       },
     );
@@ -240,10 +439,156 @@ class UnitDetailController extends GetxController {
   void _appendPhoto(String path, {required bool forForm}) {
     if (forForm) {
       formPhotoPaths.add(path);
-    } else {
-      final u = unit.value;
-      if (u == null) return;
-      unit.value = u.copyWith(photoUrls: [...u.photoUrls, path]);
+    }
+  }
+
+  Future<void> uploadFlatPhotos(List<String> paths) async {
+    final u = unit.value;
+    if (u == null || u.id.isEmpty) {
+      AppSnackBar.error('Flat not loaded');
+      return;
+    }
+    if (isUploadingFlatPhoto.value) return;
+    isUploadingFlatPhoto.value = true;
+
+    try {
+      final files = <Map<String, String>>[];
+      for (final path in paths) {
+        if (!path.startsWith('http://') &&
+            !path.startsWith('https://') &&
+            !path.startsWith('/uploads')) {
+          files.add({'name': 'flatPhotos', 'image': path});
+        }
+      }
+      if (files.isEmpty) {
+        AppSnackBar.error('No new image selected');
+        return;
+      }
+
+      final response = await ApiServices.instance.multipartImage(
+        AppApiUrl.instance.flatPhotos(u.id),
+        method: 'PATCH',
+        files: files,
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 201)) {
+        AppSnackBar.success(
+          response['message']?.toString() ?? 'Flat photo added successfully',
+        );
+
+        List<String>? newPhotos;
+        final data = response['data'];
+        if (data is Map<String, dynamic>) {
+          if (data['flatPhotos'] is List) {
+            newPhotos = (data['flatPhotos'] as List)
+                .map((e) => e.toString())
+                .toList();
+          } else if (data['photoUrls'] is List) {
+            newPhotos = (data['photoUrls'] as List)
+                .map((e) => e.toString())
+                .toList();
+          }
+        } else if (data is List) {
+          newPhotos = data.map((e) => e.toString()).toList();
+        }
+
+        if (newPhotos != null) {
+          unit.value = u.copyWith(photoUrls: newPhotos);
+        } else {
+          await fetchFlatDetails(u.id, propertyName: u.propertyName);
+        }
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog('uploadFlatPhotos', e);
+      AppSnackBar.error('Failed to upload flat photo');
+    } finally {
+      isUploadingFlatPhoto.value = false;
+    }
+  }
+
+  void confirmDeleteFlatPhoto(String photoUrl) {
+    ConfirmActionDialog.show(
+      title: 'Remove Photo',
+      message: 'Are you sure you want to remove this flat photo?',
+      confirmLabel: 'Delete',
+      onConfirm: () => deleteFlatPhoto(photoUrl),
+    );
+  }
+
+  Future<void> deleteFlatPhoto(String photoUrl) async {
+    final u = unit.value;
+    if (u == null || u.id.isEmpty) {
+      AppSnackBar.error('Flat not loaded');
+      return;
+    }
+    if (isDeletingFlatPhoto.value) return;
+    isDeletingFlatPhoto.value = true;
+
+    try {
+      var cleanPhotoUrl = photoUrl;
+      if (cleanPhotoUrl.startsWith('http://') ||
+          cleanPhotoUrl.startsWith('https://')) {
+        final uri = Uri.tryParse(cleanPhotoUrl);
+        if (uri != null && uri.path.isNotEmpty) {
+          cleanPhotoUrl = uri.path;
+        }
+      }
+      if (!cleanPhotoUrl.startsWith('/') &&
+          cleanPhotoUrl.startsWith('uploads/')) {
+        cleanPhotoUrl = '/$cleanPhotoUrl';
+      }
+
+      final response = await ApiServices.instance.deleteServices(
+        url: AppApiUrl.instance.flatPhotos(u.id),
+        body: {'photoUrl': cleanPhotoUrl},
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 204)) {
+        final updated = List<String>.from(u.photoUrls)
+          ..removeWhere(
+            (item) =>
+                item == photoUrl ||
+                item == cleanPhotoUrl ||
+                item.endsWith(cleanPhotoUrl) ||
+                cleanPhotoUrl.endsWith(item),
+          );
+
+        List<String>? newPhotos;
+        final data = response['data'];
+        if (data is Map<String, dynamic>) {
+          if (data['flatPhotos'] is List) {
+            newPhotos = (data['flatPhotos'] as List)
+                .map((e) => e.toString())
+                .toList();
+          } else if (data['photoUrls'] is List) {
+            newPhotos = (data['photoUrls'] as List)
+                .map((e) => e.toString())
+                .toList();
+          }
+        } else if (data is List) {
+          newPhotos = data.map((e) => e.toString()).toList();
+        }
+
+        unit.value = u.copyWith(photoUrls: newPhotos ?? updated);
+        AppSnackBar.success(
+          response['message']?.toString() ?? 'Flat photo removed successfully',
+        );
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog('deleteFlatPhoto', e);
+      AppSnackBar.error('Failed to delete flat photo');
+    } finally {
+      isDeletingFlatPhoto.value = false;
     }
   }
 
@@ -252,16 +597,16 @@ class UnitDetailController extends GetxController {
       if (index >= 0 && index < formPhotoPaths.length) {
         formPhotoPaths.removeAt(index);
       }
+      return;
     }
+    final u = unit.value;
+    if (u == null || index < 0 || index >= u.photoUrls.length) return;
+    confirmDeleteFlatPhoto(u.photoUrls[index]);
   }
 
   void setCoverPhoto(int index, {required bool forForm}) {
     if (forForm) {
       formCoverIndex.value = index;
-    } else {
-      final u = unit.value;
-      if (u == null) return;
-      unit.value = u.copyWith(coverPhotoIndex: index);
     }
   }
 
@@ -373,6 +718,84 @@ class UnitDetailController extends GetxController {
     } finally {
       isSubmittingUnit.value = false;
     }
+  }
+
+  void openInviteMember() {
+    final u = unit.value;
+    if (u == null) return;
+
+    if (!Get.isRegistered<PropertyDetailController>()) {
+      AppSnackBar.error('Unable to open invite tenant');
+      return;
+    }
+
+    Get.find<PropertyDetailController>().openInviteTenant(
+      preselectedUnit: UnitModel(id: u.id, label: u.name),
+      preselectedRent: u.monthlyRent,
+    );
+  }
+
+  void openMemberDetails(UnitMemberModel member) {
+    if (!Get.isRegistered<PropertyDetailController>()) {
+      AppSnackBar.error('Unable to open tenant details');
+      return;
+    }
+
+    final pdc = Get.find<PropertyDetailController>();
+    final email = member.keySetsSummary ?? '';
+
+    PropertyTenantModel? match;
+    for (final t in pdc.tenants) {
+      if (t.id == member.id ||
+          (email.isNotEmpty && t.email.toLowerCase() == email.toLowerCase())) {
+        match = t;
+        break;
+      }
+    }
+
+    match ??= PropertyTenantModel(
+      id: member.id,
+      name: member.name,
+      avatarUrl: member.avatarUrl,
+      unitLabel: unit.value?.name ?? '',
+      flatId: unit.value?.id,
+      rent: unit.value?.monthlyRent ?? 0,
+      isActive: member.roleLabel == 'Lead Member',
+      email: email,
+      status: member.roleLabel == 'Lead Member' ? 'active' : 'pending',
+    );
+
+    // Prefer current flat id when opening from unit detail
+    if ((match.flatId == null || match.flatId!.isEmpty) &&
+        unit.value?.id != null) {
+      match = PropertyTenantModel(
+        id: match.id,
+        name: match.name,
+        avatarUrl: match.avatarUrl,
+        unitLabel: match.unitLabel,
+        flatId: unit.value!.id,
+        rent: match.rent,
+        isActive: match.isActive,
+        email: match.email,
+        phone: match.phone,
+        emergencyContact: match.emergencyContact,
+        address: match.address,
+        status: match.status,
+        formattedRent: match.formattedRent,
+        leaseStartDate: match.leaseStartDate,
+        leaseEndDate: match.leaseEndDate,
+        securityDeposit: match.securityDeposit,
+        advanceRent: match.advanceRent,
+        depositProtectionScheme: match.depositProtectionScheme,
+        personalMessage: match.personalMessage,
+        nidPhoto: match.nidPhoto,
+        nidNumber: match.nidNumber,
+        dateOfBirth: match.dateOfBirth,
+        rawData: match.rawData,
+      );
+    }
+
+    pdc.openTenantDetails(match);
   }
 
   @override

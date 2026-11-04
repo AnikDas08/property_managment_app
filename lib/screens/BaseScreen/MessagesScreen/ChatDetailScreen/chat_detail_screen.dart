@@ -28,7 +28,12 @@ class ChatDetailScreen extends StatelessWidget {
             centerWidget: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                ChatAvatar(isOnline: conversation.isOnline, isGroup: conversation.isGroup, size: 36),
+                ChatAvatar(
+                  imageUrl: conversation.avatarUrl,
+                  isOnline: conversation.isOnline,
+                  isGroup: conversation.isGroup,
+                  size: 36,
+                ),
                 SizedBox(width: 8.w),
                 Expanded(
                   child: Column(
@@ -160,20 +165,46 @@ class ChatDetailScreen extends StatelessWidget {
           body: Column(
             children: [
               Expanded(
-                child: Obx(
-                      () => ListView(
-                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                    children: [
-                      Center(
-                        child: CustomText(title: 'Today', textSize: 11.sp, textColor: ConstColor.bodyColor),
+                child: Obx(() {
+                  if (controller.isLoading.value &&
+                      controller.messages.isEmpty) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: ConstColor.primaryColor,
                       ),
-                      SizedBox(height: 12.h),
-                      for (final message in controller.messages) ChatBubble(message: message),
-                    ],
-                  ),
-                ),
+                    );
+                  }
+
+                  if (controller.messages.isEmpty) {
+                    return Center(
+                      child: CustomText(
+                        title: 'No messages yet',
+                        textSize: 14.sp,
+                        textColor: ConstColor.bodyColor,
+                      ),
+                    );
+                  }
+
+                  return ListView.builder(
+                    controller: controller.scrollController,
+                    reverse: true,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 16.w,
+                      vertical: 12.h,
+                    ),
+                    itemCount: controller.messages.length,
+                    itemBuilder: (_, index) {
+                      return ChatBubble(
+                        message: controller.messages[index],
+                      );
+                    },
+                  );
+                }),
               ),
-              _MessageInputBar(controller: controller.messageController, onSend: controller.onSend),
+              _MessageInputBar(
+                controller: controller.messageController,
+                onSend: controller.onSend,
+              ),
             ],
           ),
         );

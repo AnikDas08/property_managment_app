@@ -6,6 +6,7 @@ import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../widget/AppImage/app_image.dart';
 import '../../../../../../widget/CustomStatusChip/custom_status_chip.dart';
+import '../../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import '../../../../../../widget/DetailRow/detail_row.dart';
@@ -153,11 +154,19 @@ class _OverviewTab extends StatelessWidget {
                 child: Stack(
                   children: [
                     unit.photoUrls.isNotEmpty
-                        ? AppImage(
-                            filePath: unit.photoUrls[unit.coverPhotoIndex],
-                            width: double.infinity,
-                            height: 160.h,
-                            fit: BoxFit.cover,
+                        ? GestureDetector(
+                            onTap: () => FullScreenImageViewer.show(
+                              unit.photoUrls[unit.coverPhotoIndex],
+                              title: unit.name,
+                              gallery: unit.photoUrls,
+                              initialIndex: unit.coverPhotoIndex,
+                            ),
+                            child: AppImage(
+                              path: unit.photoUrls[unit.coverPhotoIndex],
+                              width: double.infinity,
+                              height: 160.h,
+                              fit: BoxFit.cover,
+                            ),
                           )
                         : Container(
                             width: double.infinity,
@@ -198,8 +207,16 @@ class _OverviewTab extends StatelessWidget {
                     ),
                     SizedBox(height: 2.h),
                     CustomText(
-                      title:
-                          '${unit.floorLabel} · ${unit.beds} Bed · ${unit.baths} Bath · ${unit.sqft} sq ft · ${unit.furnished.label}',
+                      title: [
+                        if (unit.floorLabel.isNotEmpty) unit.floorLabel,
+                        '${unit.beds} Bed',
+                        '${unit.baths} Bath',
+                        '${unit.sqft} sq ft',
+                        if (unit.unitTypeLabel.isNotEmpty)
+                          unit.unitTypeLabel
+                        else
+                          unit.furnished.label,
+                      ].join(' · '),
                       textSize: 12.sp,
                       textColor: ConstColor.bodyColor,
                     ),
@@ -251,7 +268,7 @@ class _OverviewTab extends StatelessWidget {
   }
 }
 
-class _TenantTab extends StatelessWidget {
+class _TenantTab extends GetView<UnitDetailController> {
   const _TenantTab({required this.unit});
 
   final UnitProfileModel unit;
@@ -291,93 +308,95 @@ class _TenantTab extends StatelessWidget {
         ...unit.members.map(
           (m) => Padding(
             padding: EdgeInsets.only(bottom: 10.h),
-            child: Container(
-              padding: EdgeInsets.all(10.r),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14.r),
-                  border: Border.all(color: ConstColor.titleColor.withAlpha(30))
-              ),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(20.r),
-                    child: AppImage(
-                      url: m.avatarUrl,
-                      width: 40.r,
-                      height: 40.r,
-                      fit: BoxFit.cover,
+            child: GestureDetector(
+              onTap: () => controller.openMemberDetails(m),
+              child: Container(
+                padding: EdgeInsets.all(10.r),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14.r),
+                  border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(20.r),
+                      child: AppImage(
+                        url: m.avatarUrl,
+                        width: 40.r,
+                        height: 40.r,
+                        fit: BoxFit.cover,
+                      ),
                     ),
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            CustomText(
-                              title: m.name,
-                              textSize: 13.sp,
-                              fontWeight: FontWeight.w600,
-                              textColor: ConstColor.titleColor,
-                            ),
-                            if (m.roleLabel == 'Lead Member') ...[
-                              SizedBox(width: 6.w),
-                              Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 6.w,
-                                  vertical: 2.h,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: ConstColor.infoBg,
-                                  borderRadius: BorderRadius.circular(20.r),
-                                ),
-                                child: CustomText(
-                                  title: m.roleLabel,
-                                  textSize: 9.sp,
-                                  fontWeight: FontWeight.w600,
-                                  textColor: ConstColor.primaryColor,
-                                ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              CustomText(
+                                title: m.name,
+                                textSize: 13.sp,
+                                fontWeight: FontWeight.w600,
+                                textColor: ConstColor.titleColor,
                               ),
+                              if (m.roleLabel == 'Lead Member') ...[
+                                SizedBox(width: 6.w),
+                                Container(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 6.w,
+                                    vertical: 2.h,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: ConstColor.infoBg,
+                                    borderRadius: BorderRadius.circular(20.r),
+                                  ),
+                                  child: CustomText(
+                                    title: m.roleLabel,
+                                    textSize: 9.sp,
+                                    fontWeight: FontWeight.w600,
+                                    textColor: ConstColor.primaryColor,
+                                  ),
+                                ),
+                              ],
                             ],
-                          ],
-                        ),
-                        if (m.roleLabel != 'Lead Member')
-                          CustomText(
-                            title: m.roleLabel,
-                            textSize: 11.sp,
-                            textColor: ConstColor.bodyColor,
                           ),
-                        if (m.keySetsSummary != null)
-                          CustomText(
-                            title: m.keySetsSummary!,
-                            textSize: 11.sp,
-                            textColor: ConstColor.bodyColor,
-                          ),
-                      ],
+                          if (m.roleLabel != 'Lead Member')
+                            CustomText(
+                              title: m.roleLabel,
+                              textSize: 11.sp,
+                              textColor: ConstColor.bodyColor,
+                            ),
+                          if (m.keySetsSummary != null)
+                            CustomText(
+                              title: m.keySetsSummary!,
+                              textSize: 11.sp,
+                              textColor: ConstColor.bodyColor,
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    size: 18.sp,
-                    color: ConstColor.bodyColor,
-                  ),
-                ],
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 18.sp,
+                      color: ConstColor.bodyColor,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
         GestureDetector(
-          onTap: () {},
-          // TODO: link to Invite Tenant flow once tenant-unit linking confirmed
+          onTap: controller.openInviteMember,
           child: Container(
             width: double.infinity,
             padding: EdgeInsets.symmetric(vertical: 12.h),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(color: ConstColor.primaryColor.withAlpha(80))
+              border: Border.all(color: ConstColor.primaryColor.withAlpha(80)),
             ),
             alignment: Alignment.center,
             child: CustomText(
@@ -580,114 +599,169 @@ class _PhotosTab extends StatelessWidget {
     final controller = Get.find<UnitDetailController>();
     return Obx(() {
       final unit = controller.unit.value!;
-      return ListView(
-        padding: EdgeInsets.all(16.r),
+      final photos = unit.photoUrls;
+      final busy = controller.isUploadingFlatPhoto.value ||
+          controller.isDeletingFlatPhoto.value;
+
+      return Column(
         children: [
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 10.h,
-              crossAxisSpacing: 10.w,
-              childAspectRatio: 1.1,
+          if (busy)
+            const LinearProgressIndicator(
+              color: ConstColor.primaryColor,
+              backgroundColor: ConstColor.infoBg,
             ),
-            itemCount: unit.photoUrls.length,
-            itemBuilder: (context, index) {
-              final isCover = index == unit.coverPhotoIndex;
-              return ClipRRect(
-                borderRadius: BorderRadius.circular(12.r),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    AppImage(
-                      filePath: unit.photoUrls[index],
-                      fit: BoxFit.cover,
-                    ),
-                    if (isCover)
-                      Positioned(
-                        top: 6.h,
-                        left: 6.w,
-                        child: Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 8.w,
-                            vertical: 3.h,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withAlpha(160),
-                            borderRadius: BorderRadius.circular(20.r),
-                          ),
-                          child: CustomText(
-                            title: 'Cover',
-                            textSize: 10.sp,
-                            fontWeight: FontWeight.w600,
-                            textColor: Colors.white,
-                          ),
-                        ),
-                      )
-                    else
-                      Positioned(
-                        top: 4.h,
-                        right: 4.w,
-                        child: GestureDetector(
-                          onTap: () =>
-                              controller.setCoverPhoto(index, forForm: false),
-                          child: CircleAvatar(
-                            radius: 13.r,
-                            backgroundColor: Colors.black45,
-                            child: Icon(
-                              Icons.star_border_rounded,
-                              size: 16.sp,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.all(16.r),
+              children: [
+                if (photos.isEmpty)
+                  Padding(
+                    padding: EdgeInsets.symmetric(vertical: 32.h),
+                    child: Center(
+                      child: CustomText(
+                        title: 'No flat photos uploaded yet',
+                        textSize: 13.sp,
+                        textColor: ConstColor.bodyColor,
                       ),
-                  ],
-                ),
-              );
-            },
-          ),
-          SizedBox(height: 12.h),
-          GestureDetector(
-            onTap: () => controller.addUnitPhoto(forForm: false),
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(vertical: 12.h),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: ConstColor.primaryColor.withAlpha(60),
-                ),
-                borderRadius: BorderRadius.circular(12.r),
-                color: ConstColor.infoBg,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.add_photo_alternate_outlined,
-                    color: ConstColor.primaryColor,
-                    size: 18.sp,
+                    ),
+                  )
+                else
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 10.h,
+                      crossAxisSpacing: 10.w,
+                      childAspectRatio: 1.1,
+                    ),
+                    itemCount: photos.length,
+                    itemBuilder: (context, index) {
+                      final path = photos[index];
+                      final isNetwork = path.startsWith('http') ||
+                          path.startsWith('/') ||
+                          path.startsWith('uploads');
+
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(12.r),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            GestureDetector(
+                              onTap: () => FullScreenImageViewer.show(
+                                path,
+                                title: 'Flat Photos',
+                                gallery: photos,
+                                initialIndex: index,
+                              ),
+                              child: AppImage(
+                                url: isNetwork ? path : null,
+                                filePath: isNetwork ? null : path,
+                                fit: BoxFit.cover,
+                              ),
+                            ),
+                            Positioned(
+                              top: 2.h,
+                              right: 2.w,
+                              child: Material(
+                                color: Colors.white,
+                                shape: const CircleBorder(),
+                                child: PopupMenuButton<String>(
+                                  color: Colors.white,
+                                  padding: EdgeInsets.zero,
+                                  iconSize: 18.sp,
+                                  icon: Icon(
+                                    Icons.more_horiz_rounded,
+                                    size: 16.sp,
+                                    color: ConstColor.titleColor,
+                                  ),
+                                  onSelected: (v) {
+                                    if (v == 'delete') {
+                                      controller.confirmDeleteFlatPhoto(path);
+                                    }
+                                  },
+                                  itemBuilder: (context) => [
+                                    PopupMenuItem(
+                                      value: 'delete',
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.delete_outline_rounded,
+                                            size: 16.sp,
+                                            color: ConstColor.errorColor,
+                                          ),
+                                          SizedBox(width: 8.w),
+                                          CustomText(
+                                            title: ConstString.delete,
+                                            textSize: 13.sp,
+                                            textColor: ConstColor.errorColor,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'cancel',
+                                      child: Row(
+                                        children: [
+                                          Icon(
+                                            Icons.close_rounded,
+                                            size: 16.sp,
+                                            color: ConstColor.bodyColor,
+                                          ),
+                                          SizedBox(width: 8.w),
+                                          CustomText(
+                                            title: ConstString.cancel,
+                                            textSize: 13.sp,
+                                            textColor: ConstColor.bodyColor,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
-                  SizedBox(width: 6.w),
-                  CustomText(
-                    title: 'Add more photos',
-                    textSize: 13.sp,
-                    fontWeight: FontWeight.w600,
-                    textColor: ConstColor.primaryColor,
+                SizedBox(height: 12.h),
+                GestureDetector(
+                  onTap: busy
+                      ? null
+                      : () => controller.addUnitPhoto(forForm: false),
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(vertical: 12.h),
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: ConstColor.primaryColor.withAlpha(60),
+                      ),
+                      borderRadius: BorderRadius.circular(12.r),
+                      color: ConstColor.infoBg,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.add_photo_alternate_outlined,
+                          color: ConstColor.primaryColor,
+                          size: 18.sp,
+                        ),
+                        SizedBox(width: 6.w),
+                        CustomText(
+                          title: 'Add more photos',
+                          textSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          textColor: ConstColor.primaryColor,
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ),
-          SizedBox(height: 8.h),
-          CustomText(
-            title:
-                'Tap the star on a thumbnail to set the cover for Overview and unit lists.',
-            textSize: 11.sp,
-            textColor: ConstColor.bodyColor,
-            textAlign: TextAlign.center,
-            maxLine: 2,
           ),
         ],
       );

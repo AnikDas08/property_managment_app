@@ -26,7 +26,8 @@ class TenantDetailsScreen extends GetView<PropertyDetailController> {
       return Scaffold(
         backgroundColor: ConstColor.screenBackground,
         appBar: GlobalAppBar(title: ConstString.tenantDetails),
-        body: ListView(
+        body: SafeArea(
+          child: ListView(
           padding: EdgeInsets.all(16.r),
           children: [
             Container(
@@ -99,16 +100,14 @@ class TenantDetailsScreen extends GetView<PropertyDetailController> {
                         child: _QuickAction(
                           icon: Icons.call_outlined,
                           label: ConstString.call,
-                          onTap: () =>
-                              controller.notifyComingSoon(ConstString.call),
+                          onTap: controller.openTenantCall,
                         ),
                       ),
                       Expanded(
                         child: _QuickAction(
                           icon: Icons.chat_bubble_outline_rounded,
                           label: ConstString.message,
-                          onTap: () =>
-                              controller.notifyComingSoon(ConstString.message),
+                          onTap: controller.openTenantMessage,
                         ),
                       ),
                       Expanded(
@@ -249,6 +248,7 @@ class TenantDetailsScreen extends GetView<PropertyDetailController> {
               onTap: controller.openNotes,
             ),
           ],
+        ),
         ),
       );
     });

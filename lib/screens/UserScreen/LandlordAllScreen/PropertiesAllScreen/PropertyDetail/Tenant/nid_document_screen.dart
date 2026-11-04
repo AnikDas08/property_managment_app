@@ -6,6 +6,7 @@ import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../widget/AppImage/app_image.dart';
 import '../../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
+import '../../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import '../controller/property_detail_controller.dart';
@@ -161,7 +162,10 @@ class NidDocumentScreen extends GetView<PropertyDetailController> {
               // NID Document Preview Image
               if (hasNidPhoto)
                 GestureDetector(
-                  onTap: () => _showFullScreenImage(context, tenant),
+                  onTap: () => FullScreenImageViewer.show(
+                    tenant.nidPhoto!,
+                    title: 'NID · ${tenant.fullName}',
+                  ),
                   child: Container(
                     decoration: BoxDecoration(
                       color: Colors.white,
@@ -299,62 +303,4 @@ class NidDocumentScreen extends GetView<PropertyDetailController> {
     });
   }
 
-  void _showFullScreenImage(BuildContext context, TenantDetailModel tenant) {
-    final photo = tenant.nidPhoto;
-    if (photo == null || photo.isEmpty) return;
-
-    final isNetwork = photo.startsWith('http://') ||
-        photo.startsWith('https://') ||
-        photo.startsWith('/uploads') ||
-        photo.startsWith('/');
-
-    Get.dialog(
-      Scaffold(
-        backgroundColor: Colors.black.withAlpha(240),
-        appBar: AppBar(
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.close_rounded, color: Colors.white),
-            onPressed: () => Get.back(),
-          ),
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CustomText(
-                title: tenant.fullName,
-                textSize: 15.sp,
-                fontWeight: FontWeight.w700,
-                textColor: Colors.white,
-              ),
-              CustomText(
-                title: 'NID Document · ${tenant.nid}',
-                textSize: 11.sp,
-                textColor: Colors.white70,
-              ),
-            ],
-          ),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.download_rounded, color: Colors.white),
-              onPressed: () => controller.downloadNidDocument(tenant),
-            ),
-          ],
-        ),
-        body: Center(
-          child: InteractiveViewer(
-            panEnabled: true,
-            minScale: 0.5,
-            maxScale: 4.0,
-            child: AppImage(
-              url: isNetwork ? photo : null,
-              filePath: !isNetwork ? photo : null,
-              fit: BoxFit.contain,
-            ),
-          ),
-        ),
-      ),
-      useSafeArea: true,
-    );
-  }
 }

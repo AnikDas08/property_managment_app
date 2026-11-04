@@ -26,11 +26,36 @@ class AppApiUrl {
   // ==================== Home Screen ====================
   final String landlordDashboard = "/landlords/dashboard";
 
+  // ==================== Announcements ====================
+  final String announcements = "/announcements";
+
+  String announcementById(String id) => "$announcements/$id";
+
+  // ==================== Smart Reminders ====================
+  final String smartReminders = "/smart-reminders";
+
+  String smartReminderById(String id) => "$smartReminders/$id";
+
+  // ==================== Contractors ====================
+  final String contractors = "/contractors";
+  final String inviteContractor = "/contractors/invite";
+
+  String contractorById(String id) => "$contractors/$id";
+
+  String contractorReviews(String contractorId) =>
+      "/reviews/contractor/$contractorId";
+
   // ==================== Properties ====================
   final String properties = "/properties";
   final String appOptions = "/app-options";
   final String flats = "/flats";
   final String inviteTenant = "/tenants/invite";
+  final String tenants = "/tenants";
+
+  String tenantNotes(String tenantId) => "$tenants/$tenantId/notes";
+
+  String tenantNote(String tenantId, String noteId) =>
+      "$tenants/$tenantId/notes/$noteId";
 
   String propertyHouseRules(String propertyId) =>
       "$properties/$propertyId/house-rules";
@@ -45,7 +70,15 @@ class AppApiUrl {
   String flatAppliance(String flatId, String applianceId) =>
       "$flats/$flatId/appliances/$applianceId";
 
+  String flatById(String flatId) => "$flats/$flatId";
+
+  String flatPhotos(String flatId) => "$flats/$flatId/photos";
+
   String flatRooms(String flatId) => "$flats/$flatId/rooms";
+
+  String flatKeys(String flatId) => "$flats/$flatId/keys";
+
+  String flatKey(String flatId, String keyId) => "$flats/$flatId/keys/$keyId";
 
   // ==================== Inventory ====================
   final String inventoryRooms = "/inventory/rooms";
@@ -61,6 +94,20 @@ class AppApiUrl {
 
 
 
+
+  // ==================== Notifications ====================
+  final String notifications = "/notifications";
+
+  String notificationRead(String id) => "$notifications/$id/read";
+
+  // ==================== Chat / Messages ====================
+  final String chats = "/chats";
+  final String createChat = "/chats/create-chat";
+  final String messages = "/messages";
+
+  String chatById(String chatId) => "$chats/$chatId";
+
+  String messagesByChatId(String chatId) => "$messages/$chatId";
 
   // ==================== Profile ====================
   final String userProfile = "/users";

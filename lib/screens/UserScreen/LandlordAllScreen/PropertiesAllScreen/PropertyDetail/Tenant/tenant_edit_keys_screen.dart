@@ -16,11 +16,17 @@ class TenantEditKeysScreen extends GetView<PropertyDetailController> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: ConstColor.screenBackground,
-      appBar: GlobalAppBar(title: ConstString.editKeys),
-      body: Obx(
-        () => ListView(
+    return Obx(() {
+      final isAdd = controller.tenantKeysFormMode.value == 'add';
+      final saving = controller.isSavingTenantKeys.value;
+
+      return Scaffold(
+        backgroundColor: ConstColor.screenBackground,
+        appBar: GlobalAppBar(
+          title: isAdd ? ConstString.addKeySet : ConstString.editKeys,
+        ),
+        body: SafeArea(
+          child: ListView(
           padding: EdgeInsets.all(16.r),
           children: [
             ...controller.editingKeySets.map((k) {
@@ -30,7 +36,9 @@ class TenantEditKeysScreen extends GetView<PropertyDetailController> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(14.r),
-                    border: Border.all(color: ConstColor.titleColor.withAlpha(30))
+                  border: Border.all(
+                    color: ConstColor.titleColor.withAlpha(30),
+                  ),
                 ),
                 child: Column(
                   children: [
@@ -40,8 +48,10 @@ class TenantEditKeysScreen extends GetView<PropertyDetailController> {
                         ..selection = TextSelection.collapsed(
                           offset: k.keyType.length,
                         ),
-                      onChanged: (v) =>
-                          controller.updateEditingKeyField(k.id, keyType: v),
+                      onChanged: (v) => controller.updateEditingKeyField(
+                        k.id,
+                        keyType: v,
+                      ),
                     ),
                     Row(
                       children: [
@@ -82,57 +92,56 @@ class TenantEditKeysScreen extends GetView<PropertyDetailController> {
                         ..selection = TextSelection.collapsed(
                           offset: k.heldBy.length,
                         ),
-                      onChanged: (v) =>
-                          controller.updateEditingKeyField(k.id, heldBy: v),
-                    ),
-                    SizedBox(height: 6.h),
-                    CustomElevatedButton(
-                      onPressed: () => controller.removeEditingKeySet(k.id),
-                      isOutLined: true,
-                      elevation: 0,
-                      outLineColour: ConstColor.errorColor,
-                      height: 40,
-                      child: CustomText(
-                        title: ConstString.removeKeySet,
-                        textColor: ConstColor.errorColor,
-                        textSize: 13.sp,
-                        fontWeight: FontWeight.w600,
+                      onChanged: (v) => controller.updateEditingKeyField(
+                        k.id,
+                        heldBy: v,
                       ),
                     ),
+                    if (!isAdd) ...[
+                      SizedBox(height: 6.h),
+                      CustomElevatedButton(
+                        onPressed: saving
+                            ? null
+                            : () => controller.removeEditingKeySet(k.id),
+                        isOutLined: true,
+                        elevation: 0,
+                        outLineColour: ConstColor.errorColor,
+                        height: 40,
+                        child: CustomText(
+                          title: ConstString.removeKeySet,
+                          textColor: ConstColor.errorColor,
+                          textSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               );
             }),
+            SizedBox(height: 8.h),
             CustomElevatedButton(
-              onPressed: controller.addEditingKeySet,
-              isOutLined: true,
-              outLineColour: ConstColor.dividerColor,
-              elevation: 0,
-              icon: Icon(
-                Icons.add_rounded,
-                color: ConstColor.titleColor,
-                size: 18.sp,
-              ),
-              child: CustomText(
-                title: ConstString.addKeySet,
-                textColor: ConstColor.titleColor,
-                textSize: 14.sp,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            SizedBox(height: 20.h),
-            CustomElevatedButton(
-              onPressed: controller.saveKeys,
-              child: CustomText(
-                title: ConstString.saveKeys,
-                textColor: Colors.white,
-                textSize: 14.sp,
-                fontWeight: FontWeight.w600,
-              ),
+              onPressed: saving ? null : controller.saveKeys,
+              child: saving
+                  ? SizedBox(
+                      width: 20.r,
+                      height: 20.r,
+                      child: const CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : CustomText(
+                      title: ConstString.saveKeys,
+                      textColor: Colors.white,
+                      textSize: 14.sp,
+                      fontWeight: FontWeight.w600,
+                    ),
             ),
           ],
         ),
-      ),
-    );
+        ),
+      );
+    });
   }
 }

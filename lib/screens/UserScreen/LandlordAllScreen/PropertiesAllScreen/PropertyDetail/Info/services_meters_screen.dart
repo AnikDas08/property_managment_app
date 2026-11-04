@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../widget/AppImage/app_image.dart';
+import '../../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/app_snack_bar/app_snack_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
@@ -312,10 +313,16 @@ class _ServiceCard extends StatelessWidget {
                   fit: StackFit.expand,
                   children: [
                     photo != null && photo.isNotEmpty
-                        ? AppImage(
-                            url: isNetwork ? photo : null,
-                            filePath: !isNetwork ? photo : null,
-                            fit: BoxFit.cover,
+                        ? GestureDetector(
+                            onTap: () => FullScreenImageViewer.show(
+                              photo,
+                              title: data.type.label,
+                            ),
+                            child: AppImage(
+                              url: isNetwork ? photo : null,
+                              filePath: !isNetwork ? photo : null,
+                              fit: BoxFit.cover,
+                            ),
                           )
                         : Container(
                             color: ConstColor.dividerColor.withAlpha(60),

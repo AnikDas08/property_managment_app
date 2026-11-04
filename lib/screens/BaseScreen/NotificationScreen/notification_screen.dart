@@ -36,32 +36,58 @@ class NotificationScreen extends GetView<NotificationController> {
           ),
           Expanded(
             child: Obx(() {
+              if (controller.isLoading.value && controller.groups.isEmpty) {
+                return const Center(
+                  child: CircularProgressIndicator(
+                    color: ConstColor.primaryColor,
+                  ),
+                );
+              }
+
               final groups = controller.filteredGroups;
-              return ListView.builder(
-                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                itemCount: groups.length,
-                itemBuilder: (context, index) {
-                  final group = groups[index];
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Padding(
-                        padding: EdgeInsets.only(
-                          bottom: 8.h,
-                          top: index == 0 ? 0 : 16.h,
+              if (groups.isEmpty) {
+                return Center(
+                  child: CustomText(
+                    title: 'No notifications',
+                    textSize: 14.sp,
+                    textColor: ConstColor.bodyColor,
+                  ),
+                );
+              }
+
+              return RefreshIndicator(
+                color: ConstColor.primaryColor,
+                onRefresh: controller.fetchNotifications,
+                child: ListView.builder(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                  itemCount: groups.length,
+                  itemBuilder: (context, index) {
+                    final group = groups[index];
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: 8.h,
+                            top: index == 0 ? 0 : 16.h,
+                          ),
+                          child: CustomText(
+                            title: group.sectionLabel.toUpperCase(),
+                            textSize: 11.sp,
+                            fontWeight: FontWeight.w600,
+                            textColor: ConstColor.bodyColor,
+                            letterSpacing: 0.5,
+                          ),
                         ),
-                        child: CustomText(
-                          title: group.sectionLabel.toUpperCase(),
-                          textSize: 11.sp,
-                          fontWeight: FontWeight.w600,
-                          textColor: ConstColor.bodyColor,
-                          letterSpacing: 0.5,
-                        ),
+                        _NotificationGroupCard(
+                        items: group.items,
+                        onItemTap: controller.markOneAsRead,
                       ),
-                      _NotificationGroupCard(items: group.items),
-                    ],
-                  );
-                },
+                      ],
+                    );
+                  },
+                ),
               );
             }),
           ),
@@ -174,9 +200,13 @@ class _TabItem extends StatelessWidget {
 
 /// Ekta group (Today / Earlier) er sob notification ekta white card e.
 class _NotificationGroupCard extends StatelessWidget {
-  const _NotificationGroupCard({required this.items});
+  const _NotificationGroupCard({
+    required this.items,
+    required this.onItemTap,
+  });
 
   final List<NotificationItemModel> items;
+  final ValueChanged<NotificationItemModel> onItemTap;
 
   @override
   Widget build(BuildContext context) {
@@ -200,7 +230,10 @@ class _NotificationGroupCard extends StatelessWidget {
       child: Column(
         children: [
           for (int i = 0; i < items.length; i++) ...[
-            _NotificationTile(data: items[i]),
+            _NotificationTile(
+              data: items[i],
+              onTap: () => onItemTap(items[i]),
+            ),
             if (i != items.length - 1)
               Divider(
                 height: 1,
@@ -215,71 +248,76 @@ class _NotificationGroupCard extends StatelessWidget {
 }
 
 class _NotificationTile extends StatelessWidget {
-  const _NotificationTile({required this.data});
+  const _NotificationTile({required this.data, required this.onTap});
 
   final NotificationItemModel data;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.all(12.r),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CustomIconBadge(
-            icon: data.icon,
-            svgPath: data.svgPath,
-            iconColor: data.iconColor,
-            backgroundColor: data.iconBg,
-            size: 42,
-            isCircle: false,
-            borderRadius: 12,
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.all(12.r),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CustomIconBadge(
+              icon: data.icon,
+              svgPath: data.svgPath,
+              iconColor: data.iconColor,
+              backgroundColor: data.iconBg,
+              size: 42,
+              isCircle: false,
+              borderRadius: 12,
+            ),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CustomText(
+                    title: data.title,
+                    textSize: 13.sp,
+                    fontWeight:
+                        data.isUnread ? FontWeight.w700 : FontWeight.w600,
+                    textColor: ConstColor.titleColor,
+                    maxLine: 1,
+                  ),
+                  SizedBox(height: 2.h),
+                  CustomText(
+                    title: data.subtitle,
+                    textSize: 12.sp,
+                    textColor: ConstColor.bodyColor,
+                    maxLine: 2,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: 8.w),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 CustomText(
-                  title: data.title,
-                  textSize: 13.sp,
-                  fontWeight: data.isUnread ? FontWeight.w700 : FontWeight.w600,
-                  textColor: ConstColor.titleColor,
-                  maxLine: 1,
-                ),
-                SizedBox(height: 2.h),
-                CustomText(
-                  title: data.subtitle,
-                  textSize: 12.sp,
+                  title: data.time,
+                  textSize: 11.sp,
                   textColor: ConstColor.bodyColor,
-                  maxLine: 2,
                 ),
+                if (data.isUnread) ...[
+                  SizedBox(height: 6.h),
+                  Container(
+                    width: 6.r,
+                    height: 6.r,
+                    decoration: BoxDecoration(
+                      color: ConstColor.primaryColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ],
               ],
             ),
-          ),
-          SizedBox(width: 8.w),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              CustomText(
-                title: data.time,
-                textSize: 11.sp,
-                textColor: ConstColor.bodyColor,
-              ),
-              if (data.isUnread) ...[
-                SizedBox(height: 6.h),
-                Container(
-                  width: 6.r,
-                  height: 6.r,
-                  decoration: BoxDecoration(
-                    color: ConstColor.primaryColor,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -22,7 +22,8 @@ class CreateAnnouncementScreen extends GetView<AnnouncementController> {
     return Scaffold(
       backgroundColor: ConstColor.screenBackground,
       appBar: GlobalAppBar(title: ConstString.createAnnouncement),
-      body: Obx(
+      body: SafeArea(
+        child: Obx(
             () => ListView(
           padding: EdgeInsets.all(16.r),
           children: [
@@ -85,16 +86,37 @@ class CreateAnnouncementScreen extends GetView<AnnouncementController> {
                 ],
               ),
               SizedBox(height: 6.h),
-              ...controller.availableFlats.map(
-                (unit) => Padding(
+              if (controller.isLoadingFlats.value)
+                Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12.h),
+                  child: const Center(
+                    child: CircularProgressIndicator(
+                      color: ConstColor.primaryColor,
+                    ),
+                  ),
+                )
+              else if (controller.availableFlats.isEmpty)
+                Padding(
                   padding: EdgeInsets.only(bottom: 8.h),
-                  child: _FlatSelectableTile(
-                    data: unit,
-                    isSelected: controller.selectedFlatIds.contains(unit.id),
-                    onTap: () => controller.toggleFlat(unit.id),
+                  child: CustomText(
+                    title: controller.selectedProperty.value == null
+                        ? 'Select a property first'
+                        : 'No flats found for this property',
+                    textSize: 12.sp,
+                    textColor: ConstColor.bodyColor,
+                  ),
+                )
+              else
+                ...controller.availableFlats.map(
+                  (unit) => Padding(
+                    padding: EdgeInsets.only(bottom: 8.h),
+                    child: _FlatSelectableTile(
+                      data: unit,
+                      isSelected: controller.selectedFlatIds.contains(unit.id),
+                      onTap: () => controller.toggleFlat(unit.id),
+                    ),
                   ),
                 ),
-              ),
               SizedBox(height: 6.h),
               CustomText(title: ConstString.selectedFlatsHint, textSize: 11.sp, textColor: ConstColor.bodyColor),
             ],
@@ -166,6 +188,7 @@ class CreateAnnouncementScreen extends GetView<AnnouncementController> {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -229,13 +252,17 @@ class _FlatSelectableTile extends StatelessWidget {
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             SizedBox(width: 8.w),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8.r),
-              child: AppImage(
-                path: 'assets/images/home_screen_property.png', // Fallback to property mock image
-                width: 40.r, 
-                height: 40.r, 
-                fit: BoxFit.cover
+            Container(
+              width: 40.r,
+              height: 40.r,
+              decoration: BoxDecoration(
+                color: ConstColor.infoBg,
+                borderRadius: BorderRadius.circular(8.r),
+              ),
+              child: Icon(
+                Icons.meeting_room_outlined,
+                size: 20.sp,
+                color: ConstColor.primaryColor,
               ),
             ),
             SizedBox(width: 12.w),

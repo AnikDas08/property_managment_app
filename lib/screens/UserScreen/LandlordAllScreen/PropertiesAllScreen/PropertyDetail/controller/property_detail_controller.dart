@@ -16,8 +16,10 @@ import '../../../../../../constant/const_string.dart';
 import '../../../../../../models/property_model.dart';
 import '../../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../../service/api/api_service.dart';
+import '../../../../../../service/chat/chat_navigator.dart';
 import '../../../../../../service/storage/storage_services.dart';
 import '../../../../../../utils/log_print.dart';
+import '../../../../../../utils/phone_dialer.dart';
 import '../../../../../../widget/ConfirmActionDialog/confirm_action_dialog.dart';
 import '../../../../../../widget/MediaPickerBottomSheet/media_picker_bottom_sheet.dart';
 import '../../../../../../widget/app_snack_bar/app_snack_bar.dart';
@@ -62,11 +64,22 @@ class PropertyDetailController extends GetxController {
   final isSavingService = false.obs;
 
   final RxList<KeySetModel> editingKeySets = <KeySetModel>[].obs;
+  final RxBool isLoadingTenantKeys = false.obs;
+  final RxBool isSavingTenantKeys = false.obs;
+  final Rx<KeySetModel?> editingSingleKey = Rx<KeySetModel?>(null);
+  /// `add` | `edit` — controls tenant edit-keys form actions
+  final RxString tenantKeysFormMode = 'edit'.obs;
   final RxList<TenantNoteModel> tenantNotesRx = <TenantNoteModel>[].obs;
   final noteTextController = TextEditingController();
+  final RxBool isLoadingTenantNotes = false.obs;
+  final RxBool isSavingTenantNote = false.obs;
+  /// `add` | `edit`
+  final RxString tenantNotesFormMode = 'add'.obs;
+  final Rx<TenantNoteModel?> editingTenantNote = Rx<TenantNoteModel?>(null);
   final RxList<TenantDocumentModel> tenantDocumentsRx = <TenantDocumentModel>[].obs;
 
   final Rx<UnitModel?> inviteUnit = Rx<UnitModel?>(null);
+  final RxBool inviteFlatLocked = false.obs;
   final inviteEmailController = TextEditingController();
   final invitePersonalMessageController = TextEditingController();
   final flatRentController = TextEditingController();
@@ -294,6 +307,7 @@ class PropertyDetailController extends GetxController {
       avatarUrl: tenant.avatarUrl,
       isActive: tenant.isActive,
       unitLabel: tenant.unitLabel,
+      flatId: _resolveTenantFlatId(tenant),
       propertyName: property.value?.name ?? '',
       dateOfBirth: tenant.dateOfBirth ?? '18 Apr 1992',
       nid: tenant.nidNumber ??
@@ -354,6 +368,31 @@ class PropertyDetailController extends GetxController {
       documents: const [],
     );
     Get.toNamed(AppRoutes.tenantDetailsScreen);
+  }
+
+  String? _resolveTenantFlatId(PropertyTenantModel tenant) {
+    if (tenant.flatId != null && tenant.flatId!.isNotEmpty) {
+      return tenant.flatId;
+    }
+    final raw = tenant.rawData;
+    if (raw != null) {
+      if (raw['flat'] is Map) {
+        final id = raw['flat']['_id']?.toString() ??
+            raw['flat']['id']?.toString();
+        if (id != null && id.isNotEmpty) return id;
+      }
+      final flatId = raw['flatId']?.toString();
+      if (flatId != null && flatId.isNotEmpty) return flatId;
+    }
+    for (final f in flats) {
+      if (f.tenantId == tenant.id) return f.id;
+      if (tenant.unitLabel.isNotEmpty &&
+          (f.label == tenant.unitLabel ||
+              f.displayTitle.contains(tenant.unitLabel))) {
+        return f.id;
+      }
+    }
+    return null;
   }
 
   Future<void> downloadNidDocument(TenantDetailModel tenant) async {
@@ -788,20 +827,101 @@ class PropertyDetailController extends GetxController {
 
   void openPaymentsHistory() => Get.toNamed(AppRoutes.tenantPaymentsHistoryScreen);
 
-  void openKeys() => Get.toNamed(AppRoutes.tenantKeysScreen);
+  Future<void> openKeys() async {
+    await fetchTenantKeys();
+    Get.toNamed(AppRoutes.tenantKeysScreen);
+  }
 
-  void openEditKeys() {
-    editingKeySets.value = selectedTenant.value?.keySets.map((k) => KeySetModel(
-          id: k.id,
-          keyType: k.keyType,
-          quantity: k.quantity,
-          location: k.location,
-          heldBy: k.heldBy,
-        )).toList() ?? [];
+  Future<void> fetchTenantKeys() async {
+    final tenant = selectedTenant.value;
+    final flatId = tenant?.flatId;
+    if (tenant == null || flatId == null || flatId.isEmpty) {
+      return;
+    }
+
+    isLoadingTenantKeys.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.flatKeys(flatId),
+      );
+      if (response == null || response['success'] != true) return;
+
+      final list = response['data'] as List<dynamic>? ?? [];
+      final keys = list.whereType<Map<String, dynamic>>().map((json) {
+        return KeySetModel(
+          id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
+          keyType: json['keyType']?.toString() ?? '',
+          quantity: (json['quantity'] as num?)?.toInt() ?? 1,
+          location: json['location']?.toString() ?? '',
+          heldBy: json['heldBy']?.toString() ?? '',
+        );
+      }).toList();
+
+      selectedTenant.value = tenant.copyWith(
+        keySets: keys,
+        keysSummary: keys.isEmpty
+            ? 'No keys assigned'
+            : '${keys.length} key set${keys.length == 1 ? '' : 's'} assigned',
+      );
+    } catch (e) {
+      errorLog('fetchTenantKeys', e);
+    } finally {
+      isLoadingTenantKeys.value = false;
+    }
+  }
+
+  void openEditKeys({KeySetModel? key}) {
+    tenantKeysFormMode.value = 'edit';
+    editingSingleKey.value = key;
+    if (key != null) {
+      editingKeySets.value = [
+        KeySetModel(
+          id: key.id,
+          keyType: key.keyType,
+          quantity: key.quantity,
+          location: key.location,
+          heldBy: key.heldBy,
+        ),
+      ];
+    } else {
+      editingKeySets.value = selectedTenant.value?.keySets
+              .map(
+                (k) => KeySetModel(
+                  id: k.id,
+                  keyType: k.keyType,
+                  quantity: k.quantity,
+                  location: k.location,
+                  heldBy: k.heldBy,
+                ),
+              )
+              .toList() ??
+          [];
+    }
     Get.toNamed(AppRoutes.tenantEditKeysScreen);
   }
 
-  void updateEditingKeyField(String id, {String? keyType, int? quantity, String? location, String? heldBy}) {
+  void openAddTenantKey() {
+    tenantKeysFormMode.value = 'add';
+    editingSingleKey.value = null;
+    editingKeySets.value = [
+      KeySetModel(
+        id: 'new_${DateTime.now().millisecondsSinceEpoch}',
+        keyType: '',
+        quantity: 1,
+        location: '',
+        heldBy: '',
+      ),
+    ];
+    Get.toNamed(AppRoutes.tenantEditKeysScreen);
+  }
+
+  void updateEditingKeyField(
+    String id, {
+    String? keyType,
+    int? quantity,
+    String? location,
+    String? heldBy,
+  }) {
     final index = editingKeySets.indexWhere((k) => k.id == id);
     if (index == -1) return;
     final k = editingKeySets[index];
@@ -814,74 +934,258 @@ class PropertyDetailController extends GetxController {
     );
   }
 
-  void removeEditingKeySet(String id) => editingKeySets.removeWhere((k) => k.id == id);
+  Future<void> removeEditingKeySet(String id) async {
+    if (_isPersistedKeyId(id)) {
+      final deleted = await deleteTenantKey(id, popOnSuccess: false);
+      if (!deleted) return;
+    }
+    editingKeySets.removeWhere((k) => k.id == id);
+  }
 
   void addEditingKeySet() {
-    editingKeySets.add(KeySetModel(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      keyType: '',
-      quantity: 1,
-      location: '',
-      heldBy: '',
-    ));
-  }
-
-  // TODO: Replace with Dio API call once backend endpoint is ready.
-  void saveKeys() {
-    final tenant = selectedTenant.value;
-    if (tenant == null) return;
-    selectedTenant.value = TenantDetailModel(
-      id: tenant.id,
-      fullName: tenant.fullName,
-      avatarUrl: tenant.avatarUrl,
-      isActive: tenant.isActive,
-      unitLabel: tenant.unitLabel,
-      propertyName: tenant.propertyName,
-      dateOfBirth: tenant.dateOfBirth,
-      nid: tenant.nid,
-      email: tenant.email,
-      phone: tenant.phone,
-      emergencyContact: tenant.emergencyContact,
-      address: tenant.address,
-      nidProofFileName: tenant.nidProofFileName,
-      depositSummary: tenant.depositSummary,
-      keysSummary: '${editingKeySets.length} keys assigned · ${editingKeySets.isNotEmpty ? editingKeySets.first.keyType : ''}',
-      buildingInfoSummary: tenant.buildingInfoSummary,
-      documentsCount: tenant.documentsCount,
-      latestNoteSummary: tenant.latestNoteSummary,
-      latestNoteDateLabel: tenant.latestNoteDateLabel,
-      leaseAgreement: tenant.leaseAgreement,
-      deposit: tenant.deposit,
-      paymentsHistory: tenant.paymentsHistory,
-      keySets: List.of(editingKeySets),
-      notes: tenant.notes,
-      documents: tenant.documents,
+    editingKeySets.add(
+      KeySetModel(
+        id: 'new_${DateTime.now().millisecondsSinceEpoch}',
+        keyType: '',
+        quantity: 1,
+        location: '',
+        heldBy: '',
+      ),
     );
-    AppSnackBar.success('Keys updated');
-    Get.back();
   }
 
-  void openNotes() {
-    tenantNotesRx.value = List.of(selectedTenant.value?.notes ?? []);
+  bool _isPersistedKeyId(String id) =>
+      id.isNotEmpty && !id.startsWith('new_') && id.length > 8;
+
+  Future<void> saveKeys() async {
+    final tenant = selectedTenant.value;
+    final flatId = tenant?.flatId;
+    if (tenant == null || flatId == null || flatId.isEmpty) {
+      AppSnackBar.error('Flat not found for this tenant');
+      return;
+    }
+    if (editingKeySets.isEmpty) {
+      AppSnackBar.error('Please add at least one key set');
+      return;
+    }
+    for (final k in editingKeySets) {
+      if (k.keyType.trim().isEmpty) {
+        AppSnackBar.error('Please enter key type');
+        return;
+      }
+    }
+    if (isSavingTenantKeys.value) return;
+    isSavingTenantKeys.value = true;
+
+    try {
+      for (final k in editingKeySets) {
+        final body = {
+          'keyType': k.keyType.trim(),
+          'quantity': k.quantity,
+          'location': k.location.trim(),
+          'heldBy': k.heldBy.trim(),
+        };
+        final isEdit = _isPersistedKeyId(k.id);
+        final response = isEdit
+            ? await ApiServices.instance.patchServices(
+                url: AppApiUrl.instance.flatKey(flatId, k.id),
+                body: body,
+              )
+            : await ApiServices.instance.postServices(
+                url: AppApiUrl.instance.flatKeys(flatId),
+                body: body,
+              );
+
+        if (response == null ||
+            !(response['success'] == true ||
+                response['statusCode'] == 200 ||
+                response['statusCode'] == 201)) {
+          AppSnackBar.error(
+            response?['message']?.toString() ?? 'Failed to save key',
+          );
+          return;
+        }
+      }
+
+      await fetchTenantKeys();
+      Get.back();
+      AppSnackBar.success('Keys updated successfully');
+    } catch (e) {
+      errorLog('saveKeys', e);
+      AppSnackBar.error('Failed to save keys');
+    } finally {
+      isSavingTenantKeys.value = false;
+    }
+  }
+
+  void confirmDeleteTenantKey(KeySetModel key) {
+    ConfirmActionDialog.show(
+      title: 'Delete Key',
+      message: 'Are you sure you want to delete "${key.keyType}"?',
+      confirmLabel: ConstString.delete,
+      onConfirm: () => deleteTenantKey(key.id),
+    );
+  }
+
+  Future<bool> deleteTenantKey(String id, {bool popOnSuccess = true}) async {
+    final tenant = selectedTenant.value;
+    final flatId = tenant?.flatId;
+    if (tenant == null || flatId == null || flatId.isEmpty) {
+      AppSnackBar.error('Flat not found for this tenant');
+      return false;
+    }
+
+    try {
+      final response = await ApiServices.instance.deleteServices(
+        url: AppApiUrl.instance.flatKey(flatId, id),
+      );
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 204)) {
+        await fetchTenantKeys();
+        if (popOnSuccess) {
+          AppSnackBar.success(
+            response['message']?.toString() ?? 'Key deleted successfully',
+          );
+        }
+        return true;
+      }
+      if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+      return false;
+    } catch (e) {
+      errorLog('deleteTenantKey', e);
+      AppSnackBar.error('Failed to delete key');
+      return false;
+    }
+  }
+
+  Future<void> openNotes() async {
+    await fetchTenantNotes();
     Get.toNamed(AppRoutes.tenantNotesScreen);
   }
 
+  String _formatNoteDate(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    final dt = DateTime.tryParse(raw);
+    if (dt == null) return raw;
+    return PropertiesController.formatDate(dt.toLocal());
+  }
+
+  Future<void> fetchTenantNotes() async {
+    final tenant = selectedTenant.value;
+    if (tenant == null || tenant.id.isEmpty) return;
+
+    isLoadingTenantNotes.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.tenantNotes(tenant.id),
+      );
+      if (response == null || response['success'] != true) return;
+
+      final list = response['data'] as List<dynamic>? ?? [];
+      final notes = list.whereType<Map<String, dynamic>>().map((json) {
+        final text = json['notes']?.toString() ??
+            json['text']?.toString() ??
+            json['note']?.toString() ??
+            '';
+        return TenantNoteModel(
+          id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
+          text: text,
+          dateLabel: _formatNoteDate(
+            json['updatedAt']?.toString() ?? json['createdAt']?.toString(),
+          ),
+          authorLabel: json['author']?.toString() ?? 'Landlord',
+        );
+      }).toList();
+
+      tenantNotesRx.value = notes;
+      selectedTenant.value = tenant.copyWith(
+        notes: notes,
+        latestNoteSummary: notes.isNotEmpty ? notes.first.text : '',
+        latestNoteDateLabel: notes.isNotEmpty ? notes.first.dateLabel : '',
+      );
+    } catch (e) {
+      errorLog('fetchTenantNotes', e);
+    } finally {
+      isLoadingTenantNotes.value = false;
+    }
+  }
+
   void openAddNote() {
+    tenantNotesFormMode.value = 'add';
+    editingTenantNote.value = null;
     noteTextController.clear();
     Get.toNamed(AppRoutes.tenantAddNoteScreen);
   }
 
-  // TODO: Replace with Dio API call once backend endpoint is ready.
-  void saveNote() {
-    if (noteTextController.text.trim().isEmpty) return;
-    tenantNotesRx.insert(0, TenantNoteModel(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      text: noteTextController.text.trim(),
-      dateLabel: 'Just now',
-      authorLabel: 'You',
-    ));
-    AppSnackBar.success('Note saved');
-    Get.back();
+  void openEditNote(TenantNoteModel note) {
+    tenantNotesFormMode.value = 'edit';
+    editingTenantNote.value = note;
+    noteTextController.text = note.text;
+    Get.toNamed(AppRoutes.tenantAddNoteScreen);
+  }
+
+  void openEditNotesFromAppBar() {
+    if (tenantNotesRx.isEmpty) {
+      AppSnackBar.error('No notes available to edit');
+      return;
+    }
+    openEditNote(tenantNotesRx.first);
+  }
+
+  Future<void> saveNote() async {
+    final tenant = selectedTenant.value;
+    if (tenant == null || tenant.id.isEmpty) {
+      AppSnackBar.error('Tenant not found');
+      return;
+    }
+    final text = noteTextController.text.trim();
+    if (text.isEmpty) {
+      AppSnackBar.error('Please enter a note');
+      return;
+    }
+    if (isSavingTenantNote.value) return;
+    isSavingTenantNote.value = true;
+
+    final isEdit = tenantNotesFormMode.value == 'edit' &&
+        editingTenantNote.value != null;
+    final body = {'notes': text};
+
+    try {
+      final response = isEdit
+          ? await ApiServices.instance.patchServices(
+              url: AppApiUrl.instance.tenantNote(
+                tenant.id,
+                editingTenantNote.value!.id,
+              ),
+              body: body,
+            )
+          : await ApiServices.instance.postServices(
+              url: AppApiUrl.instance.tenantNotes(tenant.id),
+              body: body,
+            );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 201)) {
+        final message = response['message']?.toString() ??
+            (isEdit ? 'Note updated successfully' : 'Note saved successfully');
+        await fetchTenantNotes();
+        Get.back();
+        AppSnackBar.success(message);
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog('saveNote', e);
+      AppSnackBar.error(isEdit ? 'Failed to update note' : 'Failed to save note');
+    } finally {
+      isSavingTenantNote.value = false;
+    }
   }
 
   void confirmDeleteNote(String id) {
@@ -889,11 +1193,35 @@ class PropertyDetailController extends GetxController {
       title: ConstString.deleteNote,
       message: ConstString.removeThisNote,
       confirmLabel: ConstString.delete,
-      onConfirm: () {
-        tenantNotesRx.removeWhere((n) => n.id == id);
-        AppSnackBar.success('Note deleted');
-      },
+      onConfirm: () => deleteTenantNote(id),
     );
+  }
+
+  Future<void> deleteTenantNote(String id) async {
+    final tenant = selectedTenant.value;
+    if (tenant == null || tenant.id.isEmpty) {
+      AppSnackBar.error('Tenant not found');
+      return;
+    }
+    try {
+      final response = await ApiServices.instance.deleteServices(
+        url: AppApiUrl.instance.tenantNote(tenant.id, id),
+      );
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 204)) {
+        await fetchTenantNotes();
+        AppSnackBar.success(
+          response['message']?.toString() ?? 'Note deleted successfully',
+        );
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog('deleteTenantNote', e);
+      AppSnackBar.error('Failed to delete note');
+    }
   }
 
   void openDocuments() {
@@ -939,8 +1267,12 @@ class PropertyDetailController extends GetxController {
     return '$y-$m-$d';
   }
 
-  void openInviteTenant({UnitModel? preselectedUnit}) {
+  void openInviteTenant({
+    UnitModel? preselectedUnit,
+    double? preselectedRent,
+  }) {
     inviteUnit.value = preselectedUnit;
+    inviteFlatLocked.value = preselectedUnit != null;
     inviteEmail.value = '';
     inviteRent.value = '';
     isCustomPassword.value = false;
@@ -957,15 +1289,18 @@ class PropertyDetailController extends GetxController {
     protectionReferenceController.clear();
 
     if (preselectedUnit != null) {
-      UnitDetailModel? matchedFlat;
+      double? rent;
       for (final f in flats) {
-        if (f.id == preselectedUnit.id) {
-          matchedFlat = f;
+        if (f.id == preselectedUnit.id && f.rent > 0) {
+          rent = f.rent;
           break;
         }
       }
-      if (matchedFlat != null && matchedFlat.rent > 0) {
-        final rentStr = matchedFlat.rent.toInt().toString();
+      rent ??= (preselectedRent != null && preselectedRent > 0)
+          ? preselectedRent
+          : null;
+      if (rent != null) {
+        final rentStr = rent.toInt().toString();
         flatRentController.text = rentStr;
         inviteRent.value = rentStr;
         securityDepositController.text = rentStr;
@@ -2240,7 +2575,36 @@ class PropertyDetailController extends GetxController {
     }
   }
 
-  void notifyComingSoon(String feature) => Get.toNamed(AppRoutes.chatDetailScreen);
+  void notifyComingSoon(String feature) {
+    if (feature == ConstString.call) {
+      openTenantCall();
+      return;
+    }
+    if (feature == ConstString.message) {
+      openTenantMessage();
+      return;
+    }
+    AppSnackBar.message('$feature coming soon');
+  }
+
+  Future<void> openTenantMessage() async {
+    final tenant = selectedTenant.value;
+    if (tenant == null || tenant.id.isEmpty) {
+      AppSnackBar.error('Tenant not available for messaging');
+      return;
+    }
+    await ChatNavigator.openChatWithParticipant(
+      participantId: tenant.id,
+      participantName: tenant.fullName,
+      avatarUrl: tenant.avatarUrl,
+    );
+  }
+
+  Future<void> openTenantCall() async {
+    final phone = selectedTenant.value?.phone;
+    await openPhoneDialer(phone);
+  }
+
   void viewRent(String feature) => Get.toNamed("");
 
   void openUnitDetail(UnitDetailModel unitSummary) {

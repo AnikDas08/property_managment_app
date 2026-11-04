@@ -14,7 +14,9 @@ class KeySetDialogs {
       Dialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
-        child: Padding(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxHeight: 0.8.sh),
+          child: SingleChildScrollView(
           padding: EdgeInsets.all(18.r),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -42,6 +44,7 @@ class KeySetDialogs {
                       textSize: 15.sp,
                       fontWeight: FontWeight.w700,
                       textColor: ConstColor.titleColor,
+                      maxLine: 4,
                     ),
                   ),
                   GestureDetector(
@@ -71,52 +74,22 @@ class KeySetDialogs {
               SizedBox(height: 14.h),
               _DialogFieldRow(
                 label: 'Key Type / Tag',
-                valueWidget: CustomText(
-                  title: keySet.keyType,
-                  textSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  textColor: ConstColor.titleColor,
-                ),
+                value: keySet.keyType,
               ),
               SizedBox(height: 10.h),
               _DialogFieldRow(
                 label: 'Quantity',
-                valueWidget: CustomText(
-                  title: '${keySet.quantity} Sets',
-                  textSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  textColor: ConstColor.titleColor,
-                ),
+                value: '${keySet.quantity} Sets',
               ),
               SizedBox(height: 10.h),
               _DialogFieldRow(
                 label: 'Location / Access',
-                valueWidget: CustomText(
-                  title: keySet.locationTag,
-                  textSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  textColor: ConstColor.titleColor,
-                ),
+                value: keySet.locationTag.isEmpty ? '—' : keySet.locationTag,
               ),
               SizedBox(height: 10.h),
               _DialogFieldRow(
-                label: 'Current Custody',
-                valueWidget: Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                  decoration: BoxDecoration(
-                    color: ConstColor.infoBg,
-                    borderRadius: BorderRadius.circular(16.r),
-                    border: Border.all(
-                      color: ConstColor.primaryColor.withAlpha(40),
-                    ),
-                  ),
-                  child: CustomText(
-                    title: keySet.custodyLabel,
-                    textSize: 11.sp,
-                    fontWeight: FontWeight.w600,
-                    textColor: ConstColor.primaryColor,
-                  ),
-                ),
+                label: 'Held By',
+                value: keySet.heldBy.isEmpty ? '—' : keySet.heldBy,
               ),
               SizedBox(height: 18.h),
               Row(
@@ -167,6 +140,7 @@ class KeySetDialogs {
               ),
             ],
           ),
+          ),
         ),
       ),
     );
@@ -176,30 +150,39 @@ class KeySetDialogs {
 class _DialogFieldRow extends StatelessWidget {
   const _DialogFieldRow({
     required this.label,
-    required this.valueWidget,
+    required this.value,
   });
 
   final String label;
-  final Widget valueWidget;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
     return Container(
+      width: double.infinity,
       padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12.r),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CustomText(
             title: label,
             textSize: 12.sp,
             fontWeight: FontWeight.w600,
             textColor: ConstColor.bodyColor,
+            maxLine: 1,
           ),
-          valueWidget,
+          SizedBox(height: 4.h),
+          CustomText(
+            title: value,
+            textSize: 13.sp,
+            fontWeight: FontWeight.w700,
+            textColor: ConstColor.titleColor,
+            maxLine: 8,
+          ),
         ],
       ),
     );

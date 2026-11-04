@@ -9,6 +9,7 @@ import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../widget/AppImage/app_image.dart';
 import '../../../../../../widget/AppLoader/app_loader.dart';
+import '../../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import 'controller/inventory_controller.dart';
@@ -124,9 +125,29 @@ class _ItemTile extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(20.r),
-            child: item.photoPath != null
-                ? AppImage(path: item.photoPath, width: 36.r, height: 36.r, fit: BoxFit.cover)
-                : Container(width: 36.r, height: 36.r, color: ConstColor.dividerColor, child: Icon(Icons.image_outlined, size: 16.sp, color: ConstColor.bodyColor)),
+            child: item.photoPath != null && item.photoPath!.isNotEmpty
+                ? GestureDetector(
+                    onTap: () => FullScreenImageViewer.show(
+                      item.photoPath!,
+                      title: item.name,
+                    ),
+                    child: AppImage(
+                      path: item.photoPath,
+                      width: 36.r,
+                      height: 36.r,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                : Container(
+                    width: 36.r,
+                    height: 36.r,
+                    color: ConstColor.dividerColor,
+                    child: Icon(
+                      Icons.image_outlined,
+                      size: 16.sp,
+                      color: ConstColor.bodyColor,
+                    ),
+                  ),
           ),
           SizedBox(width: 12.w),
           Expanded(child: CustomText(title: item.name, textSize: 13.sp, fontWeight: FontWeight.w600, textColor: ConstColor.titleColor)),

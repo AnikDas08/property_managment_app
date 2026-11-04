@@ -391,6 +391,7 @@ class ConstString {
   static const saveKeys = 'Save keys';
   static const keyType = 'Key type';
   static const addNote = 'Add note';
+  static const editNote = 'Edit note';
   static const notesHelper = "Private landlord note — visible on this tenant's profile and activity.";
   static const note = 'Note';
   static const saveNote = 'Save note';

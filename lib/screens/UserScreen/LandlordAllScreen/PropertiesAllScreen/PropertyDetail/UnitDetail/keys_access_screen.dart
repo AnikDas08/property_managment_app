@@ -86,34 +86,6 @@ class KeysAccessScreen extends GetView<UnitDetailController> {
         return ListView(
           padding: EdgeInsets.all(16.r),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: _StatBox(
-                    label: 'TOTAL',
-                    value: '${controller.totalKeySets}',
-                    sub: '${controller.totalKeyQuantity} sets',
-                  ),
-                ),
-                SizedBox(width: 10.w),
-                Expanded(
-                  child: _StatBox(
-                    label: 'TENANT',
-                    value: '${controller.issuedQuantity}',
-                    sub: 'Issued',
-                  ),
-                ),
-                SizedBox(width: 10.w),
-                Expanded(
-                  child: _StatBox(
-                    label: 'IN SAFE',
-                    value: '${controller.inSafeQuantity}',
-                    sub: 'Office',
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 14.h),
             ...controller.keySetsRx.map(
               (k) => Padding(
                 padding: EdgeInsets.only(bottom: 10.h),
@@ -155,50 +127,6 @@ class KeysAccessScreen extends GetView<UnitDetailController> {
           ],
         );
       }),
-    );
-  }
-}
-
-class _StatBox extends StatelessWidget {
-  const _StatBox({required this.label, required this.value, required this.sub});
-
-  final String label;
-  final String value;
-  final String sub;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(10.r),
-      decoration: BoxDecoration(
-        color: ConstColor.primaryColor,
-        borderRadius: BorderRadius.circular(12.r),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.vpn_key_outlined, size: 12.sp, color: Colors.white70),
-              SizedBox(width: 4.w),
-              CustomText(
-                title: label,
-                textSize: 9.sp,
-                fontWeight: FontWeight.w600,
-                textColor: Colors.white70,
-              ),
-            ],
-          ),
-          SizedBox(height: 4.h),
-          CustomText(
-            title: value,
-            textSize: 18.sp,
-            fontWeight: FontWeight.w800,
-            textColor: Colors.white,
-          ),
-          CustomText(title: sub, textSize: 10.sp, textColor: Colors.white70),
-        ],
-      ),
     );
   }
 }

@@ -37,19 +37,44 @@ class MessagesListScreen extends StatelessWidget {
                   _SearchBar(onChanged: controller.onSearchChanged),
                   SizedBox(height: 4.h),
                   Expanded(
-                    child: Obx(
-                          () => ListView.builder(
-                        padding: EdgeInsets.zero,
-                        itemCount: controller.conversations.length,
-                        itemBuilder: (_, index) {
-                          final conversation = controller.conversations[index];
-                          return ConversationTile(
-                            conversation: conversation,
-                            onTap: () => controller.onOpenConversation(conversation),
-                          );
-                        },
-                      ),
-                    ),
+                    child: Obx(() {
+                      if (controller.isLoading.value &&
+                          controller.allConversations.isEmpty) {
+                        return const Center(
+                          child: CircularProgressIndicator(
+                            color: ConstColor.primaryColor,
+                          ),
+                        );
+                      }
+
+                      final list = controller.conversations;
+                      if (list.isEmpty) {
+                        return Center(
+                          child: CustomText(
+                            title: 'No messages yet',
+                            textSize: 14.sp,
+                            textColor: ConstColor.bodyColor,
+                          ),
+                        );
+                      }
+
+                      return RefreshIndicator(
+                        color: ConstColor.primaryColor,
+                        onRefresh: controller.fetchChats,
+                        child: ListView.builder(
+                          padding: EdgeInsets.zero,
+                          itemCount: list.length,
+                          itemBuilder: (_, index) {
+                            final conversation = list[index];
+                            return ConversationTile(
+                              conversation: conversation,
+                              onTap: () =>
+                                  controller.onOpenConversation(conversation),
+                            );
+                          },
+                        ),
+                      );
+                    }),
                   ),
                 ],
               ),
@@ -71,7 +96,7 @@ class _ContractorHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.menu_rounded, size: 24.sp, color: ConstColor.titleColor), // TODO: wire drawer later
+          Icon(Icons.menu_rounded, size: 24.sp, color: ConstColor.titleColor),
           SizedBox(height: 10.h),
           CustomText(
             title: 'Messages',
@@ -109,7 +134,8 @@ class _SearchBar extends StatelessWidget {
               decoration: InputDecoration(
                 border: InputBorder.none,
                 hintText: 'Search messages...',
-                hintStyle: TextStyle(fontSize: 14.sp, color: ConstColor.bodyColor),
+                hintStyle:
+                    TextStyle(fontSize: 14.sp, color: ConstColor.bodyColor),
                 isDense: true,
                 contentPadding: EdgeInsets.symmetric(vertical: 12.h),
               ),

@@ -16,6 +16,7 @@ class CustomDropdownField<T> extends StatelessWidget {
     this.backgroundColor,
     this.selectedItemBuilder,
     this.onTap,
+    this.enabled = true,
   });
 
   final String? label;
@@ -27,6 +28,7 @@ class CustomDropdownField<T> extends StatelessWidget {
   final Color? backgroundColor;
   final DropdownButtonBuilder? selectedItemBuilder;
   final VoidCallback? onTap;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -57,7 +59,8 @@ class CustomDropdownField<T> extends StatelessWidget {
         Container(
           padding: EdgeInsets.symmetric(horizontal: 12.w),
           decoration: BoxDecoration(
-            color: backgroundColor ?? Colors.white,
+            color: backgroundColor ??
+                (enabled ? Colors.white : ConstColor.screenBackground),
             border: Border.all(color: ConstColor.dividerColor),
             borderRadius: BorderRadius.circular(12.r),
             boxShadow: [
@@ -75,11 +78,14 @@ class CustomDropdownField<T> extends StatelessWidget {
               isExpanded: true,
               dropdownColor: Colors.white,
               hint: CustomText(title: hintText, textSize: 14.sp, textColor: ConstColor.bodyColor),
-              icon: Icon(Icons.keyboard_arrow_down_rounded, color: ConstColor.bodyColor),
+              icon: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                color: enabled ? ConstColor.bodyColor : ConstColor.dividerColor,
+              ),
               items: items,
               selectedItemBuilder: selectedItemBuilder,
-              onChanged: onChanged,
-              onTap: onTap,
+              onChanged: enabled ? onChanged : null,
+              onTap: enabled ? onTap : null,
             ),
           ),
         ),
