@@ -152,7 +152,7 @@ class AppApiUrl {
 }
 
 String _getDomain() {
-  const String liveServer = "http://10.10.7.10:8000"; // 🔴live URL
+  const String liveServer = "http://2.25.113.130:8000"; // 🔴live URL
   // const String localServer = "http://10.10.7.93:5001"; // 🟡 local Server
 
   try {
