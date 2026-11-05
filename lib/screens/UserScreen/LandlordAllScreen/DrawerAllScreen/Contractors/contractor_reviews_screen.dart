@@ -5,8 +5,8 @@ import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
 import 'package:get/get_state_manager/src/simple/get_view.dart';
 import '../../../../../constant/const_color.dart';
 import '../../../../../constant/const_string.dart';
-import '../../../../../widget/AppImage/app_image.dart';
 import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
+import '../../../../../widget/ProfileAvatar/profile_avatar.dart';
 import '../../../../../widget/text/custom_text.dart';
 import 'controller/contractors_controller.dart';
 
@@ -120,14 +120,10 @@ class ContractorReviewsScreen extends GetView<ContractorsController> {
                         children: [
                           Row(
                             children: [
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(18.r),
-                                child: AppImage(
-                                  url: r.reviewerImage,
-                                  width: 36.r,
-                                  height: 36.r,
-                                  fit: BoxFit.cover,
-                                ),
+                              ProfileAvatar(
+                                url: r.reviewerImage,
+                                name: r.reviewerName,
+                                size: 36,
                               ),
                               SizedBox(width: 10.w),
                               Expanded(

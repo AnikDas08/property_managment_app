@@ -18,7 +18,8 @@ class AppRoutes {
   static const notificationSettingsScreen = '/notificationSettingsScreen';
   static const landlordTransactionHistoryScreen = '/landlordTransactionHistoryScreen';
   static const landlordSubscriptionScreen = '/landlordSubscriptionScreen';
-  
+  static const subscriptionPackagesScreen = '/subscriptionPackagesScreen';
+
   static const assignedPropertiesScreen = '/assignedPropertiesScreen';
   static const certificatesScreen = '/certificatesScreen';
   static const earningsPayoutsScreen = '/earningsPayoutsScreen';
@@ -27,6 +28,7 @@ class AppRoutes {
   static const changePasswordScreen = '/changePasswordScreen';
   static const aboutScreen = '/aboutScreen';
   static const helpSupportScreen = '/helpSupportScreen';
+  static const contactSupportScreen = '/contactSupportScreen';
   static const privacyPolicyScreen = '/privacyPolicyScreen';
   static const termsConditionsScreen = '/termsConditionsScreen';
 

@@ -18,7 +18,7 @@ class ViewAllContractorAssignController extends GetxController {
       name: 'Electric Fix',
       roleLabel: 'Electrician',
       roleColor: ConstColor.contractorIconColor,
-      avatarUrl: 'assets/images/home_screen_property.png',
+      avatarUrl: null,
       isSuggested: true,
     ),
     ContractorModel(
@@ -26,7 +26,7 @@ class ViewAllContractorAssignController extends GetxController {
       name: 'Heating Co.',
       roleLabel: 'Heating engineer',
       roleColor: ConstColor.contractorIconColor,
-      avatarUrl: 'assets/images/home_screen_property.png',
+      avatarUrl: null,
       isSuggested: false,
     ),
     ContractorModel(
@@ -34,7 +34,7 @@ class ViewAllContractorAssignController extends GetxController {
       name: 'Plumber Pro',
       roleLabel: 'Plumber',
       roleColor: ConstColor.primaryColor,
-      avatarUrl: 'assets/images/home_screen_property.png',
+      avatarUrl: null,
       isSuggested: false,
     ),
   ];

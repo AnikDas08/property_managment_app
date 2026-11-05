@@ -9,6 +9,7 @@ import '../../../../../models/property_model.dart';
 import '../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../widget/AppImage/app_image.dart';
 import '../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
+import '../../../../../widget/ProfileAvatar/profile_avatar.dart';
 import '../../../../../widget/CustomIconBadge/custom_icon_badge.dart';
 import '../../../../../widget/CustomSegmentedToggle/custom_segmented_toggle.dart';
 import '../../../../../widget/CustomStatusChip/custom_status_chip.dart';
@@ -573,10 +574,6 @@ class _TenantListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final avatar = data.avatarUrl;
-    final isNetwork =
-        avatar != null && (avatar.startsWith('http') || avatar.startsWith('/'));
-
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -588,26 +585,10 @@ class _TenantListTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20.r),
-              child: avatar != null && avatar.isNotEmpty
-                  ? AppImage(
-                      url: isNetwork ? avatar : null,
-                      filePath: isNetwork ? null : avatar,
-                      width: 40.r,
-                      height: 40.r,
-                      fit: BoxFit.cover,
-                    )
-                  : Container(
-                      width: 40.r,
-                      height: 40.r,
-                      color: ConstColor.primaryColor.withAlpha(20),
-                      child: Icon(
-                        Icons.person_rounded,
-                        size: 22.sp,
-                        color: ConstColor.primaryColor,
-                      ),
-                    ),
+            ProfileAvatar(
+              url: data.avatarUrl,
+              name: data.name,
+              size: 40,
             ),
             SizedBox(width: 12.w),
             Expanded(

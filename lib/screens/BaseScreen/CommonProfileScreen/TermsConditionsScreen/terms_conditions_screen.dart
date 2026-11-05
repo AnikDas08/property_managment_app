@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_html/flutter_html.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../constant/const_color.dart';
@@ -21,70 +22,77 @@ class TermsConditionsScreen extends StatelessWidget {
             showBack: true,
           ),
           body: SafeArea(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  CustomText(
-                    title: "Last updated: 15 January 2025",
-                    textSize: 13.sp,
-                    fontWeight: FontWeight.w400,
+            child: Obx(() {
+              if (controller.isLoading.value) {
+                return const Center(
+                  child: CircularProgressIndicator(
+                    color: ConstColor.primaryColor,
+                  ),
+                );
+              }
+
+              if (controller.hasError.value) {
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CustomText(
+                        title: 'Failed to load terms & conditions',
+                        textSize: 14.sp,
+                        textColor: ConstColor.bodyColor,
+                      ),
+                      SizedBox(height: 12.h),
+                      TextButton(
+                        onPressed: controller.fetchTerms,
+                        child: CustomText(
+                          title: 'Retry',
+                          textSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                          textColor: ConstColor.primaryColor,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              if (controller.content.value.isEmpty) {
+                return Center(
+                  child: CustomText(
+                    title: 'No terms & conditions available',
+                    textSize: 14.sp,
                     textColor: ConstColor.bodyColor,
                   ),
-                  SizedBox(height: 16.h),
-                  Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.all(20.w),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16.r),
-                      border: Border.all(color: ConstColor.dividerColor),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _buildSection("Agreement", "These Terms govern your use of the Landlord HQ application operated by Landlord HQ Ltd. By accessing the app, you accept these Terms in full."),
-                        _buildSection("Account Registration", "You must provide accurate information when creating an account. You are responsible for maintaining the confidentiality of your login credentials.\n\nYou must be at least 18 years old and legally able to enter into binding contracts."),
-                        _buildSection("Acceptable Use", "You agree not to misuse the platform, upload false information, harass other users, or attempt to gain unauthorized access to our systems.\n\nLandlord HQ is a management tool — you remain solely responsible for compliance with UK landlord-tenant law."),
-                        _buildSection("Subscription & Payments", "Pro features require a paid subscription billed monthly or annually. Prices are shown before purchase and may change with 30 days notice.\n\nRefunds are handled per our refund policy. Cancel anytime via Subscription settings."),
-                        _buildSection("Intellectual Property", "All content, trademarks, and software in Landlord HQ are owned by Landlord HQ Ltd. You may not copy, modify, or distribute without written permission."),
-                        _buildSection("Limitation of Liability", "We are not liable for lost profits, data loss, or damages arising from your use of the platform. The app is provided 'as is' without warranties."),
-                      ],
-                    ),
+                );
+              }
+
+              return SingleChildScrollView(
+                padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
+                child: Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.all(20.w),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16.r),
+                    border: Border.all(color: ConstColor.dividerColor),
                   ),
-                  SizedBox(height: 20.h),
-                ],
-              ),
-            ),
+                  child: Html(
+                    data: controller.content.value,
+                    style: {
+                      'body': Style(
+                        margin: Margins.zero,
+                        padding: HtmlPaddings.zero,
+                        fontSize: FontSize(13.sp),
+                        color: ConstColor.bodyColor,
+                      ),
+                    },
+                  ),
+                ),
+              );
+            }),
           ),
         );
       },
-    );
-  }
-
-  Widget _buildSection(String title, String body) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 24.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CustomText(
-            title: title,
-            textSize: 15.sp,
-            fontWeight: FontWeight.w600,
-            textColor: ConstColor.titleColor,
-          ),
-          SizedBox(height: 12.h),
-          CustomText(
-            title: body,
-            textSize: 13.sp,
-            fontWeight: FontWeight.w400,
-            textColor: ConstColor.bodyColor,
-            maxLine: 50,
-          ),
-        ],
-      ),
     );
   }
 }

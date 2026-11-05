@@ -8,6 +8,7 @@ import 'package:imusa04_landlord_app/screens/UserScreen/LandlordAllScreen/HomeTa
 import 'package:imusa04_landlord_app/screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/Maintenance/model/maintenance_issue_model.dart';
 import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
 import 'package:imusa04_landlord_app/widget/CustomElevatedButton/custom_elevated_button.dart';
+import 'package:imusa04_landlord_app/widget/ProfileAvatar/profile_avatar.dart';
 import 'package:imusa04_landlord_app/widget/GlobalAppBar/global_app_bar.dart';
 import 'package:imusa04_landlord_app/widget/text/custom_text.dart';
 import 'controller/maintenanceIssueContrller.dart';
@@ -428,14 +429,10 @@ class MaintenanceIssueScreen extends GetView<MaintenanceIssueContrller> {
               ),
               child: Row(
                 children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(20.r),
-                    child: AppImage(
-                      path: contractor.avatarUrl ?? 'assets/images/home_screen_property.png',
-                      width: 40.r,
-                      height: 40.r,
-                      fit: BoxFit.cover,
-                    ),
+                  ProfileAvatar(
+                    url: contractor.avatarUrl,
+                    name: contractor.name,
+                    size: 40,
                   ),
                   SizedBox(width: 12.w),
                   Expanded(
@@ -512,14 +509,10 @@ class MaintenanceIssueScreen extends GetView<MaintenanceIssueContrller> {
       ),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(22.r),
-            child: AppImage(
-              path: contractor.avatarUrl ?? 'assets/images/home_screen_property.png',
-              width: 44.r,
-              height: 44.r,
-              fit: BoxFit.cover,
-            ),
+          ProfileAvatar(
+            url: contractor.avatarUrl,
+            name: contractor.name,
+            size: 44,
           ),
           SizedBox(width: 12.w),
           Expanded(

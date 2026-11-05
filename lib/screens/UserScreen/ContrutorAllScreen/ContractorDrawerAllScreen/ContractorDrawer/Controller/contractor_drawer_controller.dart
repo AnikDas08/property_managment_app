@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import '../../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../../service/storage/storage_services.dart';
+import '../../../../../../widget/ConfirmActionDialog/confirm_action_dialog.dart';
 import '../../../ContrutorHomeTapScreen/ContractorHomeTap/controller/contractorHomeTapController.dart';
 
 class ContractorDrawerController extends GetxController {
@@ -32,8 +33,15 @@ class ContractorDrawerController extends GetxController {
   //   }
   // }
 
-  Future<void> onLogOutTap() async {
-    await StorageServices.instance.logout();
-    Get.offAllNamed(AppRoutes.onboardingScreen);
+  void onLogOutTap() {
+    ConfirmActionDialog.show(
+      title: 'Log out',
+      message: 'Are you sure you want to log out of your account?',
+      confirmLabel: 'Log out',
+      onConfirm: () async {
+        await StorageServices.instance.logout();
+        Get.offAllNamed(AppRoutes.onboardingScreen);
+      },
+    );
   }
 }

@@ -97,6 +97,7 @@ class AppApiUrl {
 
   // ==================== Notifications ====================
   final String notifications = "/notifications";
+  final String notificationPreferences = "/notification-preferences";
 
   String notificationRead(String id) => "$notifications/$id/read";
 
@@ -109,15 +110,23 @@ class AppApiUrl {
 
   String messagesByChatId(String chatId) => "$messages/$chatId";
 
+  // ==================== Subscription ====================
+  final String packages = "/packages";
+  final String mySubscription = "/subscriptions/my-subscription";
+  final String subscriptionCheckout = "/subscriptions/checkout-session";
+
   // ==================== Profile ====================
   final String userProfile = "/users";
   final String userProfileInfo = "/users/profile";
   final String userDeleteProfile = "/users/profile";
   final String changePassword = "/auth/change-password";
+  /// GET /rules/about?type=about|privacy|terms|guidelines
+  final String rulesAbout = "/rules/about";
   final String about = "/rules/about";
   final String privacy = "/rules/privacy";
   final String terms = "/rules/terms";
   final String faqs = "/faqs";
+  final String supports = "/supports";
   final String refreshToken = "/refreshToken";
 
   // ==================== Banner ====================

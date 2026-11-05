@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../constant/const_color.dart';
-import '../../../../widget/AppImage/app_image.dart';
+import '../../../../widget/ProfileAvatar/profile_avatar.dart';
 import '../../../../widget/text/custom_text.dart';
 
 /// Reused across all 3 role Profile screens: avatar, name and one subtitle line.
@@ -19,8 +19,6 @@ class ProfileUserCard extends StatelessWidget {
     this.onTap,
   });
 
-  bool get _hasAvatar => avatarUrl != null && avatarUrl!.isNotEmpty;
-
   @override
   Widget build(BuildContext context) {
     return InkWell(
@@ -34,16 +32,7 @@ class ProfileUserCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            ClipOval(
-              child: _hasAvatar
-                  ? AppImage(url: avatarUrl, width: 48.w, height: 48.w, fit: BoxFit.cover)
-                  : Container(
-                width: 48.w,
-                height: 48.w,
-                color: ConstColor.primaryColor.withAlpha(20),
-                child: Icon(Icons.person_rounded, size: 26.sp, color: ConstColor.primaryColor),
-              ),
-            ),
+            ProfileAvatar(url: avatarUrl, name: name, size: 48),
             SizedBox(width: 12.w),
             Expanded(
               child: Column(
@@ -56,7 +45,11 @@ class ProfileUserCard extends StatelessWidget {
                     textColor: ConstColor.titleColor,
                   ),
                   SizedBox(height: 2.h),
-                  CustomText(title: subtitle, textSize: 12.sp, textColor: ConstColor.bodyColor),
+                  CustomText(
+                    title: subtitle,
+                    textSize: 12.sp,
+                    textColor: ConstColor.bodyColor,
+                  ),
                 ],
               ),
             ),
@@ -66,6 +59,3 @@ class ProfileUserCard extends StatelessWidget {
     );
   }
 }
-
-
-

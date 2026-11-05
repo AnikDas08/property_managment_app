@@ -1,12 +1,16 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../../../../constant/app_api_url.dart';
+import '../../../../../service/api/api_service.dart';
 import '../../../../../utils/app_role.dart';
 import '../../../../../utils/log_print.dart';
-import '../../../../../widget/app_snack_bar/app_snack_bar.dart';
-// TODO: verify this path — the Media Picker file location wasn't included in the shared files.
 import '../../../../../widget/MediaPickerBottomSheet/media_picker_bottom_sheet.dart';
+import '../../../../../widget/app_snack_bar/app_snack_bar.dart';
+import '../../../../UserScreen/LandlordAllScreen/DrawerAllScreen/Drawer/controller/app_drawer_controller.dart';
+import '../../../ProfileAllScreen/Controller/profile_screen_controller.dart';
 
 enum ProfileFieldType { text, email, phone, date, document }
 
@@ -18,45 +22,51 @@ class ProfileFieldModel {
   final bool required;
 
   const ProfileFieldModel(
-      this.key,
-      this.label, {
-        this.type = ProfileFieldType.text,
-        this.required = true,
-      });
+    this.key,
+    this.label, {
+    this.type = ProfileFieldType.text,
+    this.required = true,
+  });
 }
 
 class PersonalInformationController extends GetxController {
   final formKey = GlobalKey<FormState>();
   final ImagePicker _picker = ImagePicker();
 
-  // ─── Role-based form definition ───
   late final List<ProfileFieldModel> fields = _fieldsFor(selectedUserRole);
 
-  // One TextEditingController per text-like field (document has none).
   final Map<String, TextEditingController> textControllers = {};
 
-  // ─── Reactive state (only what the UI must rebuild for) ───
   final Rxn<File> avatarFile = Rxn<File>();
   final Rxn<File> documentFile = Rxn<File>();
   final RxnString documentName = RxnString();
   final RxBool documentError = false.obs;
   final RxBool isSaving = false.obs;
+  final RxBool isLoading = false.obs;
 
-  // TODO: set from the user model / API once available.
-  String? avatarUrl;
+  final RxnString avatarUrlRx = RxnString();
+  String? get avatarUrl => avatarUrlRx.value;
 
+  String? _gender;
   DateTime? _dobValue;
 
-  // ─── Field definitions ───
-  static const _email = ProfileFieldModel('email', 'Email', type: ProfileFieldType.email);
-  static const _phone = ProfileFieldModel('phone', 'Phone', type: ProfileFieldType.phone);
-  static const _dob = ProfileFieldModel('dob', 'Date of Birth', type: ProfileFieldType.date);
+  static const _email =
+      ProfileFieldModel('email', 'Email', type: ProfileFieldType.email);
+  static const _phone =
+      ProfileFieldModel('phone', 'Phone', type: ProfileFieldType.phone);
+  static const _dob =
+      ProfileFieldModel('dob', 'Date of Birth', type: ProfileFieldType.date);
   static const _nid = ProfileFieldModel('nid', 'NID number');
-  static const _idDocument = ProfileFieldModel('idDocument', 'ID document', type: ProfileFieldType.document);
-  static const _emergencyPhone = ProfileFieldModel('emergencyPhone', 'Emergency phone', type: ProfileFieldType.phone);
-
-
-
+  static const _idDocument = ProfileFieldModel(
+    'idDocument',
+    'ID document',
+    type: ProfileFieldType.document,
+  );
+  static const _emergencyPhone = ProfileFieldModel(
+    'emergencyPhone',
+    'Emergency phone',
+    type: ProfileFieldType.phone,
+  );
 
   List<ProfileFieldModel> _fieldsFor(AppUserType role) {
     switch (role) {
@@ -92,50 +102,15 @@ class PersonalInformationController extends GetxController {
     }
   }
 
-  // TODO: replace with the real profile from the API (Dio) for the logged-in user.
-  Map<String, String> _initialValuesFor(AppUserType role) {
-    switch (role) {
-      case AppUserType.landlord:
-        return {
-          'fullName': 'Sazad Chowdhury',
-          'email': 'zeqi@mailinator.com',
-          'phone': '+44 7700 900123',
-          'address': '14 Oakwood Drive, London, SW1A 2AA',
-        };
-      case AppUserType.tenant:
-        return {
-          'fullName': 'Sarah Johnson',
-          'nid': '4859217360',
-          'idDocument': 'NID Proof.jpg',
-          'email': 'sarah.j@email.com',
-          'phone': '+44 7700 900456',
-          'emergencyPhone': '+44 7700 900789',
-        };
-      case AppUserType.contractor:
-        return {
-          'fullName': 'Mike Thompson',
-          'nid': '4859217360',
-          'idDocument': 'NID Proof.jpg',
-          'email': 'sarah.j@email.com',
-          'phone': '+44 7700 900456',
-          'companyName': 'Plumber Pro Ltd',
-          'emergencyPhone': '+44 7700 900789',
-        };
-    }
-  }
-
-  // ─── Lifecycle ───
   @override
   void onInit() {
-    final initial = _initialValuesFor(selectedUserRole);
     for (final field in fields) {
-      if (field.type == ProfileFieldType.document) {
-        documentName.value = initial[field.key];
-      } else {
-        textControllers[field.key] = TextEditingController(text: initial[field.key] ?? '');
+      if (field.type != ProfileFieldType.document) {
+        textControllers[field.key] = TextEditingController();
       }
     }
     super.onInit();
+    fetchProfile();
   }
 
   @override
@@ -146,7 +121,70 @@ class PersonalInformationController extends GetxController {
     super.onClose();
   }
 
-  // ─── Validation ───
+  Future<void> fetchProfile() async {
+    isLoading.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.userProfileInfo,
+      );
+      if (response != null && response['success'] == true) {
+        final data = response['data'];
+        if (data is Map<String, dynamic>) {
+          _applyProfile(data);
+        }
+      }
+    } catch (e) {
+      errorLog('PersonalInformationController.fetchProfile', e);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  void _applyProfile(Map<String, dynamic> data) {
+    void setText(String key, String? value) {
+      final c = textControllers[key];
+      if (c != null) c.text = value?.trim() ?? '';
+    }
+
+    setText('fullName', data['name']?.toString());
+    setText('email', data['email']?.toString());
+    setText('phone', data['phone']?.toString());
+    setText('address', data['address']?.toString());
+    setText('nid', data['nid']?.toString() ?? data['nidNumber']?.toString());
+    setText('emergencyPhone', data['emergencyPhone']?.toString());
+    setText('companyName', data['companyName']?.toString());
+
+    _gender = data['gender']?.toString();
+
+    final dobRaw = data['dateOfBirth']?.toString() ?? data['dob']?.toString();
+    if (dobRaw != null && dobRaw.isNotEmpty) {
+      final dt = DateTime.tryParse(dobRaw)?.toLocal();
+      if (dt != null) {
+        _dobValue = dt;
+        setText(
+          'dob',
+          '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}',
+        );
+      } else {
+        setText('dob', dobRaw);
+      }
+    }
+
+    String? image = data['profileImage']?.toString();
+    if (image != null &&
+        (image.isEmpty || image.toLowerCase().contains('null'))) {
+      image = null;
+    }
+    avatarUrlRx.value = image;
+
+    final nidPhoto = data['nidPhoto']?.toString();
+    if (nidPhoto != null &&
+        nidPhoto.isNotEmpty &&
+        !nidPhoto.toLowerCase().contains('null')) {
+      documentName.value = nidPhoto.split('/').last;
+    }
+  }
+
   String? validate(ProfileFieldModel field, String? value) {
     final v = value?.trim() ?? '';
     if (v.isEmpty) return field.required ? 'This field is required' : null;
@@ -167,7 +205,6 @@ class PersonalInformationController extends GetxController {
     }
   }
 
-  // ─── Pickers (via the shared MediaPickerBottomSheet) ───
   void pickAvatar() {
     MediaPickerBottomSheet.show(
       onGallery: () => _pickImage(ImageSource.gallery, forAvatar: true),
@@ -182,9 +219,13 @@ class PersonalInformationController extends GetxController {
     );
   }
 
-  Future<void> _pickImage(ImageSource source, {required bool forAvatar}) async {
+  Future<void> _pickImage(
+    ImageSource source, {
+    required bool forAvatar,
+  }) async {
     try {
-      final XFile? picked = await _picker.pickImage(source: source, imageQuality: 80);
+      final XFile? picked =
+          await _picker.pickImage(source: source, imageQuality: 80);
       if (picked == null) return;
 
       if (forAvatar) {
@@ -195,7 +236,7 @@ class PersonalInformationController extends GetxController {
         documentError.value = false;
       }
     } catch (e) {
-      errorLog("_pickImage", e);
+      errorLog('_pickImage', e);
       AppSnackBar.message("Couldn't open the selected source");
     }
   }
@@ -216,14 +257,50 @@ class PersonalInformationController extends GetxController {
 
     _dobValue = picked;
     textController.text =
-    '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
+        '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
   }
 
-  // ─── Save ───
-  /// Text values keyed by field key — send this (plus avatarFile / documentFile) to the API.
   Map<String, String> get formValues => {
-    for (final e in textControllers.entries) e.key: e.value.text.trim(),
-  };
+        for (final e in textControllers.entries) e.key: e.value.text.trim(),
+      };
+
+  Map<String, dynamic> _buildDataPayload() {
+    final values = formValues;
+    final data = <String, dynamic>{
+      'name': values['fullName'] ?? '',
+      'email': values['email'] ?? '',
+    };
+
+    final phone = values['phone'];
+    if (phone != null && phone.isNotEmpty) data['phone'] = phone;
+
+    final address = values['address'];
+    if (address != null && address.isNotEmpty) data['address'] = address;
+
+    final companyName = values['companyName'];
+    if (companyName != null && companyName.isNotEmpty) {
+      data['companyName'] = companyName;
+    }
+
+    final emergencyPhone = values['emergencyPhone'];
+    if (emergencyPhone != null && emergencyPhone.isNotEmpty) {
+      data['emergencyPhone'] = emergencyPhone;
+    }
+
+    final nid = values['nid'];
+    if (nid != null && nid.isNotEmpty) data['nid'] = nid;
+
+    if (_gender != null && _gender!.isNotEmpty) {
+      data['gender'] = _gender;
+    }
+
+    if (_dobValue != null) {
+      data['dateOfBirth'] =
+          '${_dobValue!.year.toString().padLeft(4, '0')}-${_dobValue!.month.toString().padLeft(2, '0')}-${_dobValue!.day.toString().padLeft(2, '0')}';
+    }
+
+    return data;
+  }
 
   Future<void> onSave() async {
     if (isSaving.value) return;
@@ -231,20 +308,65 @@ class PersonalInformationController extends GetxController {
 
     final formOk = formKey.currentState?.validate() ?? false;
     final documentMissing = fields.any(
-          (f) => f.type == ProfileFieldType.document && f.required && documentName.value == null,
+      (f) =>
+          f.type == ProfileFieldType.document &&
+          f.required &&
+          documentName.value == null,
     );
     documentError.value = documentMissing;
     if (!formOk || documentMissing) return;
 
     isSaving.value = true;
     try {
-      await Future.delayed(const Duration(seconds: 2)); // TODO: replace with Dio API call (formValues)
-      isSaving.value = false;
-      AppSnackBar.message("Profile updated successfully");
-      Get.back();
+      final files = <Map<String, String>>[];
+      if (avatarFile.value != null) {
+        files.add({
+          'name': 'profileImage',
+          'path': avatarFile.value!.path,
+        });
+      }
+      if (documentFile.value != null) {
+        files.add({
+          'name': 'nidPhoto',
+          'path': documentFile.value!.path,
+        });
+      }
+
+      final response = await ApiServices.instance.multipartImage(
+        AppApiUrl.instance.userProfile,
+        method: 'PATCH',
+        body: {
+          'data': jsonEncode(_buildDataPayload()),
+        },
+        files: files,
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 201)) {
+        final message =
+            response['message']?.toString() ?? 'Profile updated successfully';
+
+        if (Get.isRegistered<ProfileScreenController>()) {
+          await Get.find<ProfileScreenController>().fetchProfile();
+        }
+        if (Get.isRegistered<AppDrawerController>()) {
+          await Get.find<AppDrawerController>().fetchProfile();
+        }
+
+        Get.back();
+        AppSnackBar.success(message);
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      } else {
+        AppSnackBar.error('Failed to update profile');
+      }
     } catch (e) {
+      errorLog('onSave', e);
+      AppSnackBar.error('Failed to update profile');
+    } finally {
       isSaving.value = false;
-      errorLog("onSave", e);
     }
   }
 }

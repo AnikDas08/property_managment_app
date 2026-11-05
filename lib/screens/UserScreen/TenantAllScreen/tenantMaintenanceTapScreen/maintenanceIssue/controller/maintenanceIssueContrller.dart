@@ -17,21 +17,21 @@ class MaintenanceIssueContrller extends GetxController {
       name: 'Electric Fix',
       roleLabel: 'Electrician',
       roleColor: ConstColor.contractorIconColor,
-      avatarUrl: 'assets/images/home_screen_property.png',
+      avatarUrl: null,
     ),
     ContractorModel(
       id: 'c2',
       name: 'Heating Co.',
       roleLabel: 'Heating engineer',
       roleColor: ConstColor.contractorIconColor,
-      avatarUrl: 'assets/images/home_screen_property.png',
+      avatarUrl: null,
     ),
     ContractorModel(
       id: 'c3',
       name: 'Plumber Pro',
       roleLabel: 'Plumber',
       roleColor: ConstColor.primaryColor,
-      avatarUrl: 'assets/images/home_screen_property.png',
+      avatarUrl: null,
     ),
   ];
 

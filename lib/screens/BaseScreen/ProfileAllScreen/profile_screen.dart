@@ -21,35 +21,54 @@ class ProfileScreen extends StatelessWidget {
       builder: (controller) {
         return Scaffold(
           backgroundColor: ConstColor.screenBackground,
-          appBar: const GlobalAppBar(showBack: false, title: "Profile"),
+          appBar: const GlobalAppBar(showBack: false, title: 'Profile'),
           body: SafeArea(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.symmetric(horizontal: 16.w),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(height: 12.h),
-                  ProfileUserCard(
-                    avatarUrl: controller.avatarUrl,
-                    name: controller.userName,
-                    subtitle: controller.userSubtitle,
-                  ),
-                  SizedBox(height: 16.h),
-                  ...controller.sections.map((section) => ProfileSectionCard(section: section)),
-                  CustomElevatedButton(
-                    onPressed: controller.onLogOut,
-                    isOutLined: true,
-                    elevation: 0,
-                    outLineColour: Colors.red,
-                    child: CustomText(
-                      title: "Log out",
-                      textColor: Colors.red,
-                      textSize: 15.sp,
-                      fontWeight: FontWeight.w600,
+            child: RefreshIndicator(
+              color: ConstColor.primaryColor,
+              onRefresh: controller.fetchProfile,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.symmetric(horizontal: 16.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(height: 12.h),
+                    Obx(() {
+                      return Column(
+                        children: [
+                          ProfileUserCard(
+                            avatarUrl: controller.avatarUrl,
+                            name: controller.userName,
+                            subtitle: controller.userSubtitle,
+                          ),
+                          if (controller.isLoading.value) ...[
+                            SizedBox(height: 8.h),
+                            const LinearProgressIndicator(
+                              color: ConstColor.primaryColor,
+                              backgroundColor: ConstColor.infoBg,
+                            ),
+                          ],
+                        ],
+                      );
+                    }),
+                    SizedBox(height: 16.h),
+                    ...controller.sections
+                        .map((section) => ProfileSectionCard(section: section)),
+                    CustomElevatedButton(
+                      onPressed: controller.onLogOut,
+                      isOutLined: true,
+                      elevation: 0,
+                      outLineColour: Colors.red,
+                      child: CustomText(
+                        title: 'Log out',
+                        textColor: Colors.red,
+                        textSize: 15.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 20.h),
-                ],
+                    SizedBox(height: 20.h),
+                  ],
+                ),
               ),
             ),
           ),
@@ -58,5 +77,3 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 }
-
-

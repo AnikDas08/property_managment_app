@@ -146,6 +146,7 @@ import 'app_routes.dart';
 
 import '../../screens/BaseScreen/CommonProfileScreen/ChangePasswordScreen/change_password_screen.dart';
 import '../../screens/UserScreen/ProfileDetailsScreen/landlordAllProfileScreen/LandlordSubscription/landlord_subscription_screen.dart';
+import '../../screens/UserScreen/ProfileDetailsScreen/landlordAllProfileScreen/LandlordSubscription/subscription_packages_screen.dart';
 import '../../screens/UserScreen/ProfileDetailsScreen/landlordAllProfileScreen/LandlordTransactionHistory/landlord_transaction_history_screen.dart';
 import '../../screens/BaseScreen/CommonProfileScreen/NotificationSettings/notification_settings_screen.dart';
 import '../../screens/UserScreen/ProfileDetailsScreen/ContractorAllProfileScreen/AssignedProperties/assigned_properties_screen.dart';
@@ -153,6 +154,7 @@ import '../../screens/UserScreen/ProfileDetailsScreen/ContractorAllProfileScreen
 import '../../screens/UserScreen/ProfileDetailsScreen/ContractorAllProfileScreen/EarningsPayouts/earnings_payouts_screen.dart';
 import '../../screens/UserScreen/ProfileDetailsScreen/ContractorAllProfileScreen/Reviews/reviews_screen.dart';
 import '../../screens/BaseScreen/CommonProfileScreen/AboutScreen/about_screen.dart';
+import '../../screens/BaseScreen/CommonProfileScreen/HelpSupportScreen/contact_support_screen.dart';
 import '../../screens/BaseScreen/CommonProfileScreen/HelpSupportScreen/help_support_screen.dart';
 import '../../screens/BaseScreen/CommonProfileScreen/PrivacyPolicyScreen/privacy_policy_screen.dart';
 import '../../screens/BaseScreen/CommonProfileScreen/TermsConditionsScreen/terms_conditions_screen.dart';
@@ -206,6 +208,10 @@ List<GetPage> appRouteFile = <GetPage>[
     page: () => const LandlordSubscriptionScreen(),
   ),
   GetPage(
+    name: AppRoutes.subscriptionPackagesScreen,
+    page: () => const SubscriptionPackagesScreen(),
+  ),
+  GetPage(
     name: AppRoutes.assignedPropertiesScreen,
     page: () => const AssignedPropertiesScreen(),
   ),
@@ -236,6 +242,10 @@ List<GetPage> appRouteFile = <GetPage>[
   GetPage(
     name: AppRoutes.helpSupportScreen,
     page: () => const HelpSupportScreen(),
+  ),
+  GetPage(
+    name: AppRoutes.contactSupportScreen,
+    page: () => const ContactSupportScreen(),
   ),
   GetPage(
     name: AppRoutes.privacyPolicyScreen,

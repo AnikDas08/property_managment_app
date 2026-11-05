@@ -8,6 +8,7 @@ import '../../../../../constant/const_color.dart';
 import '../../../../../constant/const_string.dart';
 import '../../../../../widget/AppImage/app_image.dart';
 import '../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
+import '../../../../../widget/ProfileAvatar/profile_avatar.dart';
 import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../widget/text/custom_text.dart';
 import 'controller/maintenance_controller.dart';
@@ -42,7 +43,7 @@ class MaintenanceIssueDetailScreen extends GetView<MaintenanceController> {
               decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14.r)),
               child: Row(
                 children: [
-                  ClipRRect(borderRadius: BorderRadius.circular(24.r), child: AppImage(url: null, width: 40.r, height: 40.r, fit: BoxFit.cover)),
+                  ProfileAvatar(name: data.tenantName, size: 40),
                   SizedBox(width: 10.w),
                   Expanded(
                     child: Column(

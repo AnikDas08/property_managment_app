@@ -6,8 +6,8 @@ import 'package:get/get_state_manager/src/simple/get_view.dart';
 import 'package:imusa04_landlord_app/screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/widget/nav_list_tile.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
-import '../../../../../../widget/AppImage/app_image.dart';
 import '../../../../../../widget/CustomIconBadge/custom_icon_badge.dart';
+import '../../../../../../widget/ProfileAvatar/profile_avatar.dart';
 import '../../../../../../widget/CustomStatusChip/custom_status_chip.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
@@ -41,14 +41,10 @@ class TenantDetailsScreen extends GetView<PropertyDetailController> {
                 children: [
                   Row(
                     children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(26.r),
-                        child: AppImage(
-                          url: data.avatarUrl,
-                          width: 52.r,
-                          height: 52.r,
-                          fit: BoxFit.cover,
-                        ),
+                      ProfileAvatar(
+                        url: data.avatarUrl,
+                        name: data.fullName,
+                        size: 52,
                       ),
                       SizedBox(width: 12.w),
                       Expanded(

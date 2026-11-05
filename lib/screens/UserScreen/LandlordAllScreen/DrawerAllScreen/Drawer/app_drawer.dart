@@ -6,7 +6,7 @@ import 'package:get/get.dart';
 import 'package:imusa04_landlord_app/constant/const_icons.dart';
 import '../../../../../constant/const_color.dart';
 import '../../../../../constant/const_string.dart';
-import '../../../../../widget/AppImage/app_image.dart';
+import '../../../../../widget/ProfileAvatar/profile_avatar.dart';
 import '../../../../../widget/text/custom_text.dart';
 import 'controller/app_drawer_controller.dart';
 
@@ -27,7 +27,11 @@ class AppDrawer extends StatelessWidget {
                 padding: EdgeInsets.all(16.r),
                 child: Row(
                   children: [
-                    ClipRRect(borderRadius: BorderRadius.circular(24.r), child: AppImage(url: controller.profile.value.avatarUrl, width: 48.r, height: 48.r, fit: BoxFit.cover)),
+                    ProfileAvatar(
+                      url: controller.profile.value.avatarUrl,
+                      name: controller.profile.value.name,
+                      size: 48,
+                    ),
                     SizedBox(width: 12.w),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

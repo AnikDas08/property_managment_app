@@ -7,8 +7,8 @@ import 'package:get/get_state_manager/src/simple/get_view.dart';
 import '../../../../../constant/const_color.dart';
 import '../../../../../constant/const_string.dart';
 import '../../../../../utils/phone_dialer.dart';
-import '../../../../../widget/AppImage/app_image.dart';
 import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
+import '../../../../../widget/ProfileAvatar/profile_avatar.dart';
 import '../../../../../widget/app_snack_bar/app_snack_bar.dart';
 import '../../../../../widget/text/custom_text.dart';
 import 'controller/contractors_controller.dart';
@@ -57,14 +57,10 @@ class ContractorDetailScreen extends GetView<ContractorsController> {
                     ),
                     child: Column(
                       children: [
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(32.r),
-                          child: AppImage(
-                            url: c.avatarUrl,
-                            width: 64.r,
-                            height: 64.r,
-                            fit: BoxFit.cover,
-                          ),
+                        ProfileAvatar(
+                          url: c.avatarUrl,
+                          name: c.name,
+                          size: 64,
                         ),
                         SizedBox(height: 10.h),
                         Row(

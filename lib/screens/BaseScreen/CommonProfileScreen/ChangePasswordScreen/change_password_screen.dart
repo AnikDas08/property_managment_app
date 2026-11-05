@@ -91,14 +91,25 @@ class ChangePasswordScreen extends StatelessWidget {
                     ),
                     SizedBox(height: 32.h),
                     CustomElevatedButton(
-                      onPressed: controller.updatePassword,
+                      onPressed: controller.isSubmitting.value
+                          ? null
+                          : controller.updatePassword,
                       color: ConstColor.primaryColor,
-                      child: CustomText(
-                        title: "Update Password",
-                        textColor: Colors.white,
-                        textSize: 16.sp,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      child: controller.isSubmitting.value
+                          ? SizedBox(
+                              width: 20.w,
+                              height: 20.w,
+                              child: const CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : CustomText(
+                              title: 'Update Password',
+                              textColor: Colors.white,
+                              textSize: 16.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
                     ),
                   ],
                 ),

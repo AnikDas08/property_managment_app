@@ -6,6 +6,7 @@ import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../widget/AppImage/app_image.dart';
 import '../../../../../../widget/CustomStatusChip/custom_status_chip.dart';
+import '../../../../../../widget/ProfileAvatar/profile_avatar.dart';
 import '../../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
@@ -319,14 +320,10 @@ class _TenantTab extends GetView<UnitDetailController> {
                 ),
                 child: Row(
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(20.r),
-                      child: AppImage(
-                        url: m.avatarUrl,
-                        width: 40.r,
-                        height: 40.r,
-                        fit: BoxFit.cover,
-                      ),
+                    ProfileAvatar(
+                      url: m.avatarUrl,
+                      name: m.name,
+                      size: 40,
                     ),
                     SizedBox(width: 10.w),
                     Expanded(

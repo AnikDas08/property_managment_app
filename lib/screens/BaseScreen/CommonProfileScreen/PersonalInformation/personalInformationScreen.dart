@@ -32,31 +32,48 @@ class PersonalInformationScreen extends GetView<PersonalInformationController> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Obx(
-                      () => PersonalInfoAvatarPicker(
+                Obx(() {
+                  if (controller.isLoading.value &&
+                      (controller.textControllers['fullName']?.text.isEmpty ??
+                          true)) {
+                    return Padding(
+                      padding: EdgeInsets.only(bottom: 16.h),
+                      child: const Center(
+                        child: CircularProgressIndicator(
+                          color: ConstColor.primaryColor,
+                        ),
+                      ),
+                    );
+                  }
+                  return PersonalInfoAvatarPicker(
                     file: controller.avatarFile.value,
                     url: controller.avatarUrl,
+                    name: controller.textControllers['fullName']?.text,
                     onTap: controller.pickAvatar,
-                  ),
-                ),
+                  );
+                }),
                 SizedBox(height: 20.h),
-                for (int i = 0; i < fields.length; i++) _buildField(fields[i], isLast: i == fields.length - 1),
+                for (int i = 0; i < fields.length; i++)
+                  _buildField(fields[i], isLast: i == fields.length - 1),
                 SizedBox(height: 20.h),
                 Obx(
-                      () => CustomElevatedButton(
+                  () => CustomElevatedButton(
                     onPressed: controller.onSave,
                     child: controller.isSaving.value
                         ? SizedBox(
-                      width: 20.w,
-                      height: 20.w,
-                      child: const CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
+                            width: 20.w,
+                            height: 20.w,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
                         : CustomText(
-                      title: "Save Changes",
-                      textColor: Colors.white,
-                      textSize: 15.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
+                            title: 'Save Changes',
+                            textColor: Colors.white,
+                            textSize: 15.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
                   ),
                 ),
                 SizedBox(height: 20.h),

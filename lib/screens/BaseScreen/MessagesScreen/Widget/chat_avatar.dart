@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../constant/const_color.dart';
-import '../../../../widget/AppImage/app_image.dart';
+import '../../../../widget/ProfileAvatar/profile_avatar.dart';
 
 /// Reused in conversation list, chat header, and new-message picker.
 class ChatAvatar extends StatelessWidget {
   final String? imageUrl;
+  final String? name;
   final bool isOnline;
   final bool isGroup;
   final double size;
@@ -13,6 +14,7 @@ class ChatAvatar extends StatelessWidget {
   const ChatAvatar({
     super.key,
     this.imageUrl,
+    this.name,
     this.isOnline = false,
     this.isGroup = false,
     this.size = 44,
@@ -23,16 +25,25 @@ class ChatAvatar extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        ClipOval(
-          child: isGroup
-              ? Container(
-            width: size.w,
-            height: size.w,
-            color: ConstColor.primaryColor.withAlpha(25),
-            child: Icon(Icons.groups_rounded, color: ConstColor.primaryColor, size: (size * 0.5).sp),
-          )
-              : AppImage(url: imageUrl, width: size.w, height: size.w, fit: BoxFit.cover),
-        ),
+        isGroup
+            ? Container(
+                width: size.w,
+                height: size.w,
+                decoration: BoxDecoration(
+                  color: ConstColor.primaryColor.withAlpha(25),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.groups_rounded,
+                  color: ConstColor.primaryColor,
+                  size: (size * 0.5).sp,
+                ),
+              )
+            : ProfileAvatar(
+                url: imageUrl,
+                name: name,
+                size: size,
+              ),
         if (isOnline)
           Positioned(
             right: 0,

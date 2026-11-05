@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
-import '../../../../../../widget/AppImage/app_image.dart';
+import '../../../../../../widget/ProfileAvatar/profile_avatar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import '../model/contractor_model.dart';
 import '../../../../../../widget/CustomStatusChip/custom_status_chip.dart';
@@ -22,9 +22,10 @@ class ContractorTile extends StatelessWidget {
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14.r)),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(24.r),
-            child: AppImage(url: data.avatarUrl, width: 40.r, height: 40.r, fit: BoxFit.cover),
+          ProfileAvatar(
+            url: data.avatarUrl,
+            name: data.name,
+            size: 40,
           ),
           SizedBox(width: 10.w),
           Expanded(

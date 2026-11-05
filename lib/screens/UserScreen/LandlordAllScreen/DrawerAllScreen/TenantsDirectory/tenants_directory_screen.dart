@@ -5,8 +5,8 @@ import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
 import 'package:get/get_state_manager/src/simple/get_view.dart';
 import '../../../../../constant/const_color.dart';
 import '../../../../../constant/const_string.dart';
-import '../../../../../widget/AppImage/app_image.dart';
 import '../../../../../widget/CustomDropdownField/custom_dropdown_field.dart';
+import '../../../../../widget/ProfileAvatar/profile_avatar.dart';
 import '../../../../../widget/CustomTextFormField/custom_text_form_field.dart';
 import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../widget/text/custom_text.dart';
@@ -156,14 +156,10 @@ class _TenantTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20.r),
-              child: AppImage(
-                url: data.avatarUrl,
-                width: 40.r,
-                height: 40.r,
-                fit: BoxFit.cover,
-              ),
+            ProfileAvatar(
+              url: data.avatarUrl,
+              name: data.name,
+              size: 40,
             ),
             SizedBox(width: 10.w),
             Expanded(

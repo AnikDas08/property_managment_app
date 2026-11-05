@@ -3,21 +3,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../../../constant/const_color.dart';
 import '../../../../../widget/AppImage/app_image.dart';
+import '../../../../../widget/ProfileAvatar/profile_avatar.dart';
 
 /// Rounded-square avatar with the blue camera badge. Tapping opens the shared media picker.
 class PersonalInfoAvatarPicker extends StatelessWidget {
   final File? file;
   final String? url;
+  final String? name;
   final VoidCallback onTap;
 
   const PersonalInfoAvatarPicker({
     super.key,
     this.file,
     this.url,
+    this.name,
     required this.onTap,
   });
-
-  bool get _hasUrl => url != null && url!.isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
@@ -35,13 +36,20 @@ class PersonalInfoAvatarPicker extends StatelessWidget {
                 width: size,
                 height: size,
                 child: file != null
-                    ? AppImage(filePath: file!.path, width: size, height: size, fit: BoxFit.cover)
-                    : _hasUrl
-                    ? AppImage(url: url, width: size, height: size, fit: BoxFit.cover)
-                    : Container(
-                  color: ConstColor.primaryColor.withAlpha(20),
-                  child: Icon(Icons.person_rounded, size: 36.sp, color: ConstColor.primaryColor),
-                ),
+                    ? AppImage(
+                        filePath: file!.path,
+                        name: name,
+                        width: size,
+                        height: size,
+                        fit: BoxFit.cover,
+                      )
+                    : ProfileAvatar(
+                        url: url,
+                        name: name,
+                        size: 72,
+                        isCircle: false,
+                        borderRadius: 18,
+                      ),
               ),
             ),
             Positioned(
@@ -54,7 +62,11 @@ class PersonalInfoAvatarPicker extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                 ),
-                child: Icon(Icons.camera_alt_outlined, size: 14.sp, color: Colors.white),
+                child: Icon(
+                  Icons.camera_alt_outlined,
+                  size: 14.sp,
+                  color: Colors.white,
+                ),
               ),
             ),
           ],

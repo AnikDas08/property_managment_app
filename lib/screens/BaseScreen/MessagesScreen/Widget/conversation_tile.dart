@@ -167,6 +167,7 @@ class ConversationTile extends StatelessWidget {
           children: [
             ChatAvatar(
               imageUrl: conversation.avatarUrl,
+              name: conversation.title,
               isOnline: conversation.isOnline,
               isGroup: conversation.isGroup,
             ),
