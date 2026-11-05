@@ -152,8 +152,17 @@ class ContractorModel {
         contractor?['email']?.toString() ??
         user?['email']?.toString();
     final phone = json['phone']?.toString() ??
+        json['phoneNumber']?.toString() ??
+        json['contactNumber']?.toString() ??
+        json['mobile']?.toString() ??
         contractor?['phone']?.toString() ??
-        user?['phone']?.toString();
+        contractor?['phoneNumber']?.toString() ??
+        contractor?['contactNumber']?.toString() ??
+        contractor?['mobile']?.toString() ??
+        user?['phone']?.toString() ??
+        user?['phoneNumber']?.toString() ??
+        user?['contactNumber']?.toString() ??
+        user?['mobile']?.toString();
     final companyName = json['companyName']?.toString() ??
         contractor?['companyName']?.toString();
 

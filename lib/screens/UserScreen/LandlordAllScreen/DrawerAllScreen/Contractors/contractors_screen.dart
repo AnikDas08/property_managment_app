@@ -5,6 +5,7 @@ import 'package:get/get_state_manager/src/rx_flutter/rx_obx_widget.dart';
 import 'package:get/get_state_manager/src/simple/get_view.dart';
 import '../../../../../constant/const_color.dart';
 import '../../../../../constant/const_string.dart';
+import '../../../../../utils/phone_dialer.dart';
 import '../../../../../widget/AppImage/app_image.dart';
 import '../../../../../widget/CustomTextFormField/custom_text_form_field.dart';
 import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
@@ -230,7 +231,24 @@ class _ContractorTile extends StatelessWidget {
                 textColor: ConstColor.titleColor,
               ),
             ],
-            SizedBox(width: 6.w),
+            SizedBox(width: 8.w),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => openPhoneDialer(data.phone),
+              child: Container(
+                padding: EdgeInsets.all(7.r),
+                decoration: BoxDecoration(
+                  color: ConstColor.primaryColor.withAlpha(22),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.call_outlined,
+                  size: 16.sp,
+                  color: ConstColor.primaryColor,
+                ),
+              ),
+            ),
+            SizedBox(width: 4.w),
             Icon(
               Icons.chevron_right_rounded,
               size: 18.sp,
