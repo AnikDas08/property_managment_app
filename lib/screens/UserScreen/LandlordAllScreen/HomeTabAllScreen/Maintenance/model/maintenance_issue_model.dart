@@ -76,6 +76,7 @@ class MaintenanceIssueModel {
   final String unitLabel;
   final String tenantName;
   final String tenantPhone;
+  final String? tenantImage;
   final IssueTypeModel issueType;
   final IssuePriority priority;
   final IssueStatus status;
@@ -96,6 +97,7 @@ class MaintenanceIssueModel {
     required this.unitLabel,
     required this.tenantName,
     required this.tenantPhone,
+    this.tenantImage,
     required this.issueType,
     required this.priority,
     required this.status,
@@ -108,7 +110,12 @@ class MaintenanceIssueModel {
     this.visitLabel,
   });
 
-  MaintenanceIssueModel copyWith({IssueStatus? status, ContractorModel? assignedContractor, String? visitLabel}) {
+  MaintenanceIssueModel copyWith({
+    IssueStatus? status,
+    ContractorModel? assignedContractor,
+    String? visitLabel,
+    String? tenantImage,
+  }) {
     return MaintenanceIssueModel(
       id: id,
       refCode: refCode,
@@ -118,6 +125,7 @@ class MaintenanceIssueModel {
       unitLabel: unitLabel,
       tenantName: tenantName,
       tenantPhone: tenantPhone,
+      tenantImage: tenantImage ?? this.tenantImage,
       issueType: issueType,
       priority: priority,
       status: status ?? this.status,

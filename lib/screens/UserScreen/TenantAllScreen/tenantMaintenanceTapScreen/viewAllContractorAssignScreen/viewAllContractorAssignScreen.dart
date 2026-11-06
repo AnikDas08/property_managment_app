@@ -138,11 +138,15 @@ class _ContractorTile extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    CustomText(
-                      title: contractor.name,
-                      textSize: 15.sp,
-                      fontWeight: FontWeight.w700,
-                      textColor: ConstColor.titleColor,
+                    Expanded(
+                      child: CustomText(
+                        title: contractor.name,
+                        textSize: 15.sp,
+                        fontWeight: FontWeight.w700,
+                        textColor: ConstColor.titleColor,
+                        maxLine: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                     if (contractor.isSuggested) ...[
                       SizedBox(width: 8.w),
@@ -192,6 +196,7 @@ class _ContractorTile extends StatelessWidget {
               ],
             ),
           ),
+          SizedBox(width: 8.w),
           CustomElevatedButton(
             height: 36,
             width: 72,

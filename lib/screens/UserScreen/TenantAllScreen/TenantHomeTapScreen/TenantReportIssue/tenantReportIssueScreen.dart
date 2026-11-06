@@ -47,24 +47,30 @@ class TenantReportIssueScreen extends GetView<TenantReportIssueController> {
               SizedBox(height: 12.h),
 
               //=========Issue Type Dropdown=========//
-              CustomDropdownField<String>(
-                label: ConstString.issueType,
-                value: controller.selectedIssueType.value,
-                hintText: ConstString.issueType,
-                items: controller.issueTypeOptions.map((type) {
-                  return DropdownMenuItem<String>(
-                    value: type,
-                    child: CustomText(
-                      title: type,
-                      textSize: 14.sp,
-                      fontWeight: FontWeight.w500,
-                      textColor: ConstColor.titleColor,
-                    ),
-                  );
-                }).toList(),
-                onChanged: controller.onIssueTypeChanged,
-              ),
-              SizedBox(height: 16.h),
+              if (controller.issueTypeOptionsList.isNotEmpty) ...[
+                CustomDropdownField<IssueTypeOptionModel>(
+                  label: ConstString.issueType,
+                  value: controller.selectedIssueTypeOption.value,
+                  hintText: ConstString.issueType,
+                  items: controller.issueTypeOptionsList.map((type) {
+                    return DropdownMenuItem<IssueTypeOptionModel>(
+                      value: type,
+                      child: CustomText(
+                        title: type.name,
+                        textSize: 14.sp,
+                        fontWeight: FontWeight.w500,
+                        textColor: ConstColor.titleColor,
+                      ),
+                    );
+                  }).toList(),
+                  onChanged: (val) {
+                    if (val != null) {
+                      controller.selectedIssueTypeOption.value = val;
+                    }
+                  },
+                ),
+                SizedBox(height: 16.h),
+              ],
 
               //=========Priority Segmented Toggle=========//
               CustomText(
@@ -185,18 +191,31 @@ class TenantReportIssueScreen extends GetView<TenantReportIssueController> {
                 height: 48,
                 color: ConstColor.primaryColor,
                 buttonBorderRadius: 12,
-                icon: Icon(
-                  Icons.send_rounded,
-                  color: Colors.white,
-                  size: 18.sp,
-                ),
-                onPressed: controller.onSubmitIssue,
-                child: CustomText(
-                  title: ConstString.submitIssue,
-                  textSize: 14.sp,
-                  fontWeight: FontWeight.w600,
-                  textColor: Colors.white,
-                ),
+                icon: controller.isSubmitting.value
+                    ? null
+                    : Icon(
+                        Icons.send_rounded,
+                        color: Colors.white,
+                        size: 18.sp,
+                      ),
+                onPressed: controller.isSubmitting.value
+                    ? null
+                    : () => controller.onSubmitIssue(),
+                child: controller.isSubmitting.value
+                    ? SizedBox(
+                        width: 20.r,
+                        height: 20.r,
+                        child: const CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : CustomText(
+                        title: ConstString.submitIssue,
+                        textSize: 14.sp,
+                        fontWeight: FontWeight.w600,
+                        textColor: Colors.white,
+                      ),
               ),
             ],
           ),

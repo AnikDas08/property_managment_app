@@ -20,6 +20,7 @@ class AppImage extends StatelessWidget {
     this.filePath,
     this.iconColor,
     this.name,
+    this.fallbackIcon,
   });
 
   final String? path;
@@ -34,6 +35,9 @@ class AppImage extends StatelessWidget {
   /// When set, empty/broken images show name initials (for profile photos).
   final String? name;
 
+  /// Custom icon when image is empty/broken and name is null. Defaults to Icons.image_outlined.
+  final IconData? fallbackIcon;
+
   @override
   Widget build(BuildContext context) {
     return _buildImage();
@@ -43,6 +47,7 @@ class AppImage extends StatelessWidget {
         width: width,
         height: height,
         name: name,
+        fallbackIcon: fallbackIcon,
       );
 
   Widget _buildImage() {
@@ -69,6 +74,7 @@ class AppImage extends StatelessWidget {
         height: height,
         fit: fit,
         name: name,
+        fallbackIcon: fallbackIcon,
       );
     }
 
@@ -96,6 +102,7 @@ class AppImage extends StatelessWidget {
         height: height,
         fit: fit,
         name: name,
+        fallbackIcon: fallbackIcon,
       );
     }
 
@@ -131,6 +138,7 @@ class AppImage extends StatelessWidget {
           height: height,
           fit: fit,
           name: name,
+          fallbackIcon: fallbackIcon,
         );
       }
 
@@ -148,12 +156,13 @@ class AppImage extends StatelessWidget {
   }
 }
 
-class _NetworkImage extends StatelessWidget {
+class _NetworkImage extends StatefulWidget {
   final String imageUrl;
   final double? width;
   final double? height;
   final BoxFit fit;
   final String? name;
+  final IconData? fallbackIcon;
 
   const _NetworkImage({
     required this.imageUrl,
@@ -161,29 +170,120 @@ class _NetworkImage extends StatelessWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.name,
+    this.fallbackIcon,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final String resolvedUrl = AppApiUrl.resolveImageUrl(imageUrl);
+  State<_NetworkImage> createState() => _NetworkImageState();
+}
 
-    return CachedNetworkImage(
-      imageUrl: resolvedUrl,
-      width: width,
-      height: height,
-      fit: fit,
-      fadeInDuration: Duration.zero,
-      fadeOutDuration: Duration.zero,
-      placeholderFadeInDuration: Duration.zero,
-      useOldImageOnUrlChange: true,
-      filterQuality: FilterQuality.low,
-      placeholder: (context, url) =>
-          _LoadingWidget(width: width, height: height),
-      errorWidget: (context, url, error) => _PlaceholderWidget(
-        width: width,
-        height: height,
-        name: name,
-      ),
+class _NetworkImageState extends State<_NetworkImage> {
+  late List<String> _candidates;
+  int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _initCandidates();
+  }
+
+  @override
+  void didUpdateWidget(covariant _NetworkImage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.imageUrl != widget.imageUrl) {
+      _initCandidates();
+    }
+  }
+
+  void _initCandidates() {
+    final primary = AppApiUrl.resolveImageUrl(widget.imageUrl);
+    final Set<String> list = {primary};
+
+    if (primary.contains('/uploads/attachment/')) {
+      list.add(primary.replaceAll('/uploads/attachment/', '/uploads/attachments/'));
+      list.add(primary.replaceAll('/uploads/attachment/', '/uploads/attachmentUrl/'));
+      list.add(primary.replaceAll('/uploads/attachment/', '/uploads/'));
+    } else if (primary.contains('/uploads/attachments/')) {
+      list.add(primary.replaceAll('/uploads/attachments/', '/uploads/attachment/'));
+      list.add(primary.replaceAll('/uploads/attachments/', '/uploads/'));
+    }
+
+    if (primary.contains('/uploads/certificateUrl/')) {
+      list.add(primary.replaceAll('/uploads/certificateUrl/', '/uploads/certificate/'));
+    } else if (primary.contains('/uploads/certificate/')) {
+      list.add(primary.replaceAll('/uploads/certificate/', '/uploads/certificateUrl/'));
+    }
+
+    _candidates = list.toList();
+    _currentIndex = 0;
+  }
+
+  void _tryNextCandidate() {
+    if (_currentIndex + 1 < _candidates.length) {
+      setState(() {
+        _currentIndex++;
+      });
+    } else {
+      setState(() {
+        _currentIndex = _candidates.length;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_currentIndex >= _candidates.length) {
+      return _PlaceholderWidget(
+        width: widget.width,
+        height: widget.height,
+        name: widget.name,
+        fallbackIcon: widget.fallbackIcon,
+      );
+    }
+
+    final currentUrl = _candidates[_currentIndex];
+
+    if (_currentIndex == 0) {
+      return CachedNetworkImage(
+        imageUrl: currentUrl,
+        width: widget.width,
+        height: widget.height,
+        fit: widget.fit,
+        fadeInDuration: Duration.zero,
+        fadeOutDuration: Duration.zero,
+        placeholderFadeInDuration: Duration.zero,
+        useOldImageOnUrlChange: true,
+        filterQuality: FilterQuality.low,
+        placeholder: (context, url) => _LoadingWidget(
+          width: widget.width,
+          height: widget.height,
+        ),
+        errorWidget: (context, url, error) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _tryNextCandidate();
+          });
+          return _LoadingWidget(
+            width: widget.width,
+            height: widget.height,
+          );
+        },
+      );
+    }
+
+    return Image.network(
+      currentUrl,
+      width: widget.width,
+      height: widget.height,
+      fit: widget.fit,
+      errorBuilder: (context, error, stackTrace) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _tryNextCandidate();
+        });
+        return _LoadingWidget(
+          width: widget.width,
+          height: widget.height,
+        );
+      },
     );
   }
 }
@@ -209,8 +309,9 @@ class _PlaceholderWidget extends StatelessWidget {
   final double? width;
   final double? height;
   final String? name;
+  final IconData? fallbackIcon;
 
-  const _PlaceholderWidget({this.width, this.height, this.name});
+  const _PlaceholderWidget({this.width, this.height, this.name, this.fallbackIcon});
 
   @override
   Widget build(BuildContext context) {
@@ -234,13 +335,15 @@ class _PlaceholderWidget extends StatelessWidget {
       );
     }
 
+    final displayIcon = fallbackIcon ?? Icons.image_outlined;
+
     return Container(
       width: width,
       height: height,
       color: ConstColor.primaryColor.withAlpha(20),
       child: Center(
         child: Icon(
-          Icons.person_rounded,
+          displayIcon,
           size: ((width ?? height ?? 40) * 0.5).clamp(16, 40),
           color: ConstColor.primaryColor.withAlpha(160),
         ),

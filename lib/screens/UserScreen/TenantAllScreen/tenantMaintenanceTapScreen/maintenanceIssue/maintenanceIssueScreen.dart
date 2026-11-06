@@ -28,98 +28,127 @@ class MaintenanceIssueScreen extends GetView<MaintenanceIssueContrller> {
         title: ConstString.maintenanceIssue,
         showBack: true,
       ),
-      body: Obx(() {
-        final issue = controller.issue.value;
-        final isAssigned = issue.assignedContractor != null;
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: () async {
+            if (controller.issueId.value.isNotEmpty) {
+              await controller.fetchIssueDetails(controller.issueId.value);
+            }
+          },
+          child: Obx(() {
+            if (controller.isLoading.value) {
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  SizedBox(height: 250.h),
+                  const Center(child: CircularProgressIndicator()),
+                ],
+              );
+            }
 
-        return ListView(
-          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
-          children: [
-            //=========Top Status Badges=========//
-            Row(
+            final issue = controller.issue.value;
+            final isAssigned = issue.assignedContractor != null || issue.status == IssueStatus.assigned;
+
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
               children: [
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                  decoration: BoxDecoration(
-                    color: ConstColor.errorBg,
-                    borderRadius: BorderRadius.circular(12.r),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.error_outline_rounded,
-                        size: 14.sp,
-                        color: ConstColor.errorColor,
+                //=========Top Status Badges=========//
+                Row(
+                  children: [
+                    Container(
+                      padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                      decoration: BoxDecoration(
+                        color: ConstColor.errorBg,
+                        borderRadius: BorderRadius.circular(12.r),
                       ),
-                      SizedBox(width: 4.w),
-                      CustomText(
-                        title: ConstString.highPriority,
-                        textSize: 11.sp,
-                        fontWeight: FontWeight.w600,
-                        textColor: ConstColor.errorColor,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.error_outline_rounded,
+                            size: 14.sp,
+                            color: ConstColor.errorColor,
+                          ),
+                          SizedBox(width: 4.w),
+                          CustomText(
+                            title: ConstString.highPriority,
+                            textSize: 11.sp,
+                            fontWeight: FontWeight.w600,
+                            textColor: ConstColor.errorColor,
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (isAssigned) ...[
+                      SizedBox(width: 8.w),
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFDBEAFE),
+                          borderRadius: BorderRadius.circular(12.r),
+                        ),
+                        child: CustomText(
+                          title: ConstString.assigned,
+                          textSize: 11.sp,
+                          fontWeight: FontWeight.w600,
+                          textColor: ConstColor.primaryColor,
+                        ),
                       ),
                     ],
-                  ),
+                  ],
                 ),
+                SizedBox(height: 12.h),
+
+                //=========Property / Tenant Info Header Card (when assigned)=========//
                 if (isAssigned) ...[
-                  SizedBox(width: 8.w),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFDBEAFE),
-                      borderRadius: BorderRadius.circular(12.r),
-                    ),
-                    child: CustomText(
-                      title: ConstString.assigned,
-                      textSize: 11.sp,
-                      fontWeight: FontWeight.w600,
-                      textColor: ConstColor.primaryColor,
-                    ),
+                  _buildTenantHeaderCard(issue),
+                  SizedBox(height: 12.h),
+                ],
+
+                //=========Main Issue Details Card=========//
+                _buildMainIssueCard(issue),
+                SizedBox(height: 16.h),
+
+                //=========Progress Stepper Card=========//
+                _buildProgressCard(issue),
+                SizedBox(height: 16.h),
+
+                //=========Contractor Section (Assigning vs Assigned)=========//
+                if (!isAssigned) ...[
+                  _buildAssignContractorSection(),
+                ] else ...[
+                  _buildAssignedContractorCard(
+                    issue.assignedContractor ??
+                        const ContractorModel(
+                          id: 'c',
+                          name: 'Assigned Contractor',
+                          roleLabel: 'Contractor',
+                          roleColor: ConstColor.primaryColor,
+                        ),
+                    issue.visitLabel,
                   ),
                 ],
-              ],
-            ),
-            SizedBox(height: 12.h),
 
-            //=========Property / Tenant Info Header Card (when assigned)=========//
-            if (isAssigned) ...[
-              _buildTenantHeaderCard(issue),
-              SizedBox(height: 12.h),
-            ],
+                SizedBox(height: 24.h),
 
-            //=========Main Issue Details Card=========//
-            _buildMainIssueCard(issue),
-            SizedBox(height: 16.h),
-
-            //=========Progress Stepper Card=========//
-            _buildProgressCard(issue),
-            SizedBox(height: 16.h),
-
-            //=========Contractor Section (Assigning vs Assigned)=========//
-            if (!isAssigned) ...[
-              _buildAssignContractorSection(),
-            ] else ...[
-              _buildAssignedContractorCard(issue.assignedContractor!, issue.visitLabel),
-            ],
-
-            SizedBox(height: 24.h),
-
-            //=========Cancel Action Button=========//
-            Center(
-              child: GestureDetector(
-                onTap: controller.showCancelBottomSheet,
-                child: CustomText(
-                  title: ConstString.cancelIssue,
-                  textSize: 14.sp,
-                  fontWeight: FontWeight.w600,
-                  textColor: ConstColor.errorColor,
+                //=========Cancel Action Button=========//
+                Center(
+                  child: GestureDetector(
+                    onTap: controller.showCancelDialog,
+                    child: CustomText(
+                      title: ConstString.cancelIssue,
+                      textSize: 14.sp,
+                      fontWeight: FontWeight.w600,
+                      textColor: ConstColor.errorColor,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-          ],
-        );
-      }),
+              ],
+            );
+          }),
+        ),
+      ),
     );
   }
 
@@ -351,7 +380,7 @@ class MaintenanceIssueScreen extends GetView<MaintenanceIssueContrller> {
   }
 
   Widget _buildProgressCard(MaintenanceIssueModel issue) {
-    final stepIndex = issue.status == IssueStatus.assigned ? 1 : 0;
+    final stepIndex = (issue.assignedContractor != null || issue.status == IssueStatus.assigned) ? 1 : 0;
 
     return Container(
       padding: EdgeInsets.all(16.r),
@@ -417,84 +446,93 @@ class MaintenanceIssueScreen extends GetView<MaintenanceIssueContrller> {
           textColor: ConstColor.bodyColor,
         ),
         SizedBox(height: 10.h),
-        ...controller.suggestedContractors.map(
-          (contractor) => Padding(
-            padding: EdgeInsets.only(bottom: 8.h),
-            child: Container(
-              padding: EdgeInsets.all(12.r),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Row(
-                children: [
-                  ProfileAvatar(
-                    url: contractor.avatarUrl,
-                    name: contractor.name,
-                    size: 40,
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CustomText(
-                          title: contractor.name,
-                          textSize: 14.sp,
-                          fontWeight: FontWeight.w700,
-                          textColor: ConstColor.titleColor,
-                        ),
-                        SizedBox(height: 2.h),
-                        Container(
-                          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
-                          decoration: BoxDecoration(
-                            color: contractor.roleColor == ConstColor.primaryColor
-                                ? const Color(0xFFEFF6FF)
-                                : const Color(0xFFFFE4CC),
-                            borderRadius: BorderRadius.circular(6.r),
+        controller.suggestedContractors.isEmpty
+            ? Padding(
+                padding: EdgeInsets.symmetric(vertical: 12.h),
+                child: CustomText(
+                  title: 'No suggested contractors available',
+                  textSize: 12.sp,
+                  textColor: ConstColor.bodyColor,
+                ),
+              )
+            : Column(
+                children: controller.suggestedContractors.take(3).map(
+                  (contractor) => Padding(
+                    padding: EdgeInsets.only(bottom: 8.h),
+                    child: Container(
+                      padding: EdgeInsets.all(12.r),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: Row(
+                        children: [
+                          ProfileAvatar(
+                            url: contractor.avatarUrl,
+                            name: contractor.name,
+                            size: 40,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.build_outlined,
-                                size: 10.sp,
-                                color: contractor.roleColor,
-                              ),
-                              SizedBox(width: 3.w),
-                              CustomText(
-                                title: contractor.roleLabel,
-                                textSize: 10.sp,
-                                fontWeight: FontWeight.w600,
-                                textColor: contractor.roleColor,
-                              ),
-                            ],
+                          SizedBox(width: 12.w),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                CustomText(
+                                  title: contractor.name,
+                                  textSize: 14.sp,
+                                  fontWeight: FontWeight.w700,
+                                  textColor: ConstColor.titleColor,
+                                ),
+                                SizedBox(height: 2.h),
+                                Container(
+                                  padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 2.h),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFEFF6FF),
+                                    borderRadius: BorderRadius.circular(6.r),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.build_outlined,
+                                        size: 10.sp,
+                                        color: ConstColor.primaryColor,
+                                      ),
+                                      SizedBox(width: 3.w),
+                                      CustomText(
+                                        title: contractor.roleLabel,
+                                        textSize: 10.sp,
+                                        fontWeight: FontWeight.w600,
+                                        textColor: ConstColor.primaryColor,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                          CustomElevatedButton(
+                            height: 36,
+                            width: 72,
+                            color: ConstColor.primaryColor,
+                            buttonBorderRadius: 10,
+                            horizontal: 0,
+                            vertical: 0,
+                            onPressed: () => controller.assignContractor(contractor),
+                            child: CustomText(
+                              title: ConstString.assign,
+                              textSize: 12.sp,
+                              fontWeight: FontWeight.w600,
+                              textColor: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                  CustomElevatedButton(
-                    height: 36,
-                    width: 72,
-                    color: ConstColor.primaryColor,
-                    buttonBorderRadius: 10,
-                    horizontal: 0,
-                    vertical: 0,
-                    onPressed: () => controller.assignContractor(contractor),
-                    child: CustomText(
-                      title: ConstString.assign,
-                      textSize: 12.sp,
-                      fontWeight: FontWeight.w600,
-                      textColor: Colors.white,
-                    ),
-                  ),
-                ],
+                ).toList(),
               ),
-            ),
-          ),
-        ),
       ],
     );
   }

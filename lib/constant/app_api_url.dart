@@ -33,6 +33,13 @@ class AppApiUrl {
   String announcementById(String id) => "$announcements/$id";
   String tenantAnnouncementById(String id) => "/announcements/my-announcements/$id";
 
+  // ==================== Maintenance ====================
+  final String maintenance = "/maintenance";
+
+  String maintenanceById(String id) => "$maintenance/$id";
+  String maintenanceSuggestedContractors(String id) => "$maintenance/$id/suggested-contractors";
+  String maintenanceCancel(String id) => "$maintenance/$id/cancel";
+
   // ==================== Smart Reminders ====================
   final String smartReminders = "/smart-reminders";
 
@@ -147,7 +154,10 @@ class AppApiUrl {
       return "";
     }
 
-    String cleanPath = path;
+    String cleanPath = path.replaceAll('\r', '').replaceAll('\n', '').trim();
+    if (cleanPath.isEmpty || cleanPath.toLowerCase().contains("null")) {
+      return "";
+    }
 
     // Backend database stores "/uploads/certificateUrl/..." but static folder is "/uploads/certificate/..."
     if (cleanPath.contains('/uploads/certificateUrl/')) {
@@ -155,7 +165,7 @@ class AppApiUrl {
     }
 
     if (cleanPath.startsWith('http://') || cleanPath.startsWith('https://')) {
-      return cleanPath;
+      return cleanPath.replaceAll(' ', '%20');
     }
 
     final String base = instance.imgBaseUrl.endsWith('/')
@@ -166,7 +176,7 @@ class AppApiUrl {
       cleanPath = '/$cleanPath';
     }
 
-    return "$base$cleanPath";
+    return "$base$cleanPath".replaceAll(' ', '%20');
   }
 }
 

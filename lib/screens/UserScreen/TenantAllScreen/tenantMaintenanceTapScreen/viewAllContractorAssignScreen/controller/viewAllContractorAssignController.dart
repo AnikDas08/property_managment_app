@@ -12,62 +12,40 @@ class ViewAllContractorAssignController extends GetxController {
   final RxString searchQuery = ''.obs;
   late MaintenanceIssueModel currentIssue;
 
-  final List<ContractorModel> allContractors = const [
-    ContractorModel(
-      id: 'c1',
-      name: 'Electric Fix',
-      roleLabel: 'Electrician',
-      roleColor: ConstColor.contractorIconColor,
-      avatarUrl: null,
-      isSuggested: true,
-    ),
-    ContractorModel(
-      id: 'c2',
-      name: 'Heating Co.',
-      roleLabel: 'Heating engineer',
-      roleColor: ConstColor.contractorIconColor,
-      avatarUrl: null,
-      isSuggested: false,
-    ),
-    ContractorModel(
-      id: 'c3',
-      name: 'Plumber Pro',
-      roleLabel: 'Plumber',
-      roleColor: ConstColor.primaryColor,
-      avatarUrl: null,
-      isSuggested: false,
-    ),
-  ];
+  List<ContractorModel> get allContractors {
+    if (Get.isRegistered<MaintenanceIssueContrller>()) {
+      return Get.find<MaintenanceIssueContrller>().allContractors;
+    }
+    return [];
+  }
 
   @override
   void onInit() {
     super.onInit();
-    if (Get.arguments != null && Get.arguments is MaintenanceIssueModel) {
-      currentIssue = Get.arguments as MaintenanceIssueModel;
-    } else if (Get.isRegistered<MaintenanceIssueContrller>()) {
+    if (Get.isRegistered<MaintenanceIssueContrller>()) {
       currentIssue = Get.find<MaintenanceIssueContrller>().issue.value;
     } else {
       currentIssue = const MaintenanceIssueModel(
         id: '1',
-        refCode: '#REQ-009',
-        title: 'Bathroom basin cracked',
-        description: 'Crack in bathroom basin',
-        propertyName: '12 Park Lane',
-        unitLabel: 'Flat 2A',
-        tenantName: 'Sarah Johnson',
-        tenantPhone: '+44 7700 900456',
+        refCode: '#REQ',
+        title: 'Issue',
+        description: '',
+        propertyName: '',
+        unitLabel: '',
+        tenantName: '',
+        tenantPhone: '',
         issueType: IssueTypeModel(
-          id: 'electrician',
-          label: 'Electrician',
-          color: ConstColor.contractorIconColor,
-          bg: ConstColor.contractorIconBg,
+          id: 'general',
+          label: 'General',
+          color: ConstColor.primaryColor,
+          bg: ConstColor.infoBg,
         ),
-        priority: IssuePriority.urgent,
+        priority: IssuePriority.medium,
         status: IssueStatus.open,
         photoUrls: ['assets/images/home_screen_property.png'],
         videoCount: 0,
-        reportedAgoLabel: '4h ago',
-        tenantPays: true,
+        reportedAgoLabel: '',
+        tenantPays: false,
         isTenantReported: true,
       );
     }
@@ -78,10 +56,11 @@ class ViewAllContractorAssignController extends GetxController {
   }
 
   List<ContractorModel> get filteredContractors {
+    final list = allContractors;
     if (searchQuery.value.isEmpty) {
-      return allContractors;
+      return list;
     }
-    return allContractors.where((contractor) {
+    return list.where((contractor) {
       final nameMatch = contractor.name.toLowerCase().contains(searchQuery.value);
       final roleMatch = contractor.roleLabel.toLowerCase().contains(searchQuery.value);
       return nameMatch || roleMatch;
