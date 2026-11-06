@@ -48,26 +48,42 @@ class AppLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: size.w,
-          height: size.w,
-          child: const _ResidentialPulse(),
-        ),
-        if (message != null) ...[
-          SizedBox(height: 12.h),
-          Text(
-            message!,
-            style: TextStyle(
-              fontSize: 13.sp,
-              color: const Color(0xFF0B3C6D),
-              fontWeight: FontWeight.w500,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        double maxDim = size;
+        if (constraints.hasBoundedWidth && constraints.maxWidth < maxDim) {
+          maxDim = constraints.maxWidth;
+        }
+        if (constraints.hasBoundedHeight && constraints.maxHeight < maxDim) {
+          maxDim = constraints.maxHeight;
+        }
+        if (maxDim <= 0) maxDim = size;
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: maxDim,
+              height: maxDim,
+              child: const _ResidentialPulse(),
             ),
-          ),
-        ],
-      ],
+            if (message != null && (constraints.maxHeight.isInfinite || constraints.maxHeight > maxDim + 24)) ...[
+              SizedBox(height: 8.h),
+              Text(
+                message!,
+                style: TextStyle(
+                  fontSize: 13.sp,
+                  color: const Color(0xFF0B3C6D),
+                  fontWeight: FontWeight.w500,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
@@ -121,23 +137,31 @@ class _GlowCircle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF14B8A6).withAlpha(glowOpacity),
-            blurRadius: 16,
-            spreadRadius: 2,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dim = min(constraints.maxWidth, constraints.maxHeight);
+        final circleSize = dim > 0 ? (dim * 0.6).clamp(16.0, 48.0) : 48.0;
+        final iconSize = (circleSize * 0.45).clamp(12.0, 20.0);
+
+        return Container(
+          width: circleSize,
+          height: circleSize,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF14B8A6).withAlpha(glowOpacity),
+                blurRadius: 16,
+                spreadRadius: 2,
+              ),
+            ],
           ),
-        ],
-      ),
-      child: const Center(
-        child: _HouseIcon(size: 20, color: Color(0xFF0B3C6D)),
-      ),
+          child: Center(
+            child: _HouseIcon(size: iconSize, color: const Color(0xFF0B3C6D)),
+          ),
+        );
+      },
     );
   }
 }
@@ -153,15 +177,17 @@ class _ResidentialPulsePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 8;
+    final radius = size.width / 2 - min(6.0, size.width * 0.1);
+
+    if (radius <= 0) return;
 
     canvas.drawCircle(
       center,
-      size.width / 2 - 6,
+      max(2.0, size.width / 2 - 6),
       Paint()
         ..color = _teal.withAlpha(30)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 12,
+        ..strokeWidth = max(2.0, size.width * 0.12),
     );
 
     canvas.drawArc(
@@ -172,7 +198,7 @@ class _ResidentialPulsePainter extends CustomPainter {
       Paint()
         ..color = _teal
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 4
+        ..strokeWidth = max(1.5, size.width * 0.04)
         ..strokeCap = StrokeCap.round,
     );
 
@@ -184,7 +210,7 @@ class _ResidentialPulsePainter extends CustomPainter {
       Paint()
         ..color = _darkBlue.withAlpha(160)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
+        ..strokeWidth = max(1.0, size.width * 0.03)
         ..strokeCap = StrokeCap.round,
     );
   }
@@ -223,7 +249,7 @@ class _HouseIconPainter extends CustomPainter {
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = w * 0.08
+      ..strokeWidth = max(1.0, w * 0.08)
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
 

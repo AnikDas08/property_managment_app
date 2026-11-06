@@ -3,9 +3,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:imusa04_landlord_app/constant/const_color.dart';
 import 'package:imusa04_landlord_app/constant/const_string.dart';
-import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
 import 'package:imusa04_landlord_app/widget/CustomElevatedButton/custom_elevated_button.dart';
 import 'package:imusa04_landlord_app/widget/GlobalAppBar/global_app_bar.dart';
+import 'package:imusa04_landlord_app/widget/ProfileAvatar/profile_avatar.dart';
 import 'package:imusa04_landlord_app/widget/text/custom_text.dart';
 import '../../TenantDrawerAllScreen/TenantDrawer/tenant_drawer.dart';
 import 'controller/tenantMainHomeController.dart';
@@ -23,47 +23,51 @@ class TenantMainHomeScreen extends GetView<TenantMainHomeController> {
       backgroundColor: ConstColor.screenBackground,
       drawer: const TenantDrawer(),
       body: SafeArea(
-        child: Obx(
-          () => ListView(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
-            children: [
-              //=========Header Row=========//
-              _buildTopHeaderRow(context),
-              SizedBox(height: 16.h),
+        child: RefreshIndicator(
+          onRefresh: () async => await controller.fetchTenantDashboard(),
+          child: Obx(
+            () => ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
+              children: [
+                //=========Header Row=========//
+                _buildTopHeaderRow(context),
+                SizedBox(height: 16.h),
 
-              //=========Active Tenancy Gradient Card=========//
-              _buildActiveTenancyCard(),
-              SizedBox(height: 16.h),
+                //=========Active Tenancy Gradient Card=========//
+                _buildActiveTenancyCard(),
+                SizedBox(height: 16.h),
 
-              //=========Next Rent Due Card=========//
-              _buildNextRentDueCard(),
-              SizedBox(height: 20.h),
+                //=========Next Rent Due Card=========//
+                _buildNextRentDueCard(),
+                SizedBox(height: 20.h),
 
-              //=========Pending Charges Section=========//
-              CustomText(
-                title: ConstString.pendingCharges,
-                textSize: 16.sp,
-                fontWeight: FontWeight.w700,
-                textColor: ConstColor.titleColor,
-              ),
-              SizedBox(height: 10.h),
-              _buildPendingChargeCard(),
-              SizedBox(height: 20.h),
+                //=========Pending Charges Section=========//
+                CustomText(
+                  title: ConstString.pendingCharges,
+                  textSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  textColor: ConstColor.titleColor,
+                ),
+                SizedBox(height: 10.h),
+                _buildPendingChargeCard(),
+                SizedBox(height: 20.h),
 
-              //=========Quick Actions Section=========//
-              CustomText(
-                title: ConstString.quickActions,
-                textSize: 16.sp,
-                fontWeight: FontWeight.w700,
-                textColor: ConstColor.titleColor,
-              ),
-              SizedBox(height: 10.h),
-              _buildQuickActionsCard(),
-              SizedBox(height: 16.h),
+                //=========Quick Actions Section=========//
+                CustomText(
+                  title: ConstString.quickActions,
+                  textSize: 16.sp,
+                  fontWeight: FontWeight.w700,
+                  textColor: ConstColor.titleColor,
+                ),
+                SizedBox(height: 10.h),
+                _buildQuickActionsCard(),
+                SizedBox(height: 16.h),
 
-              //=========Building Announcement Banner=========//
-              _buildBuildingAnnouncementBanner(),
-            ],
+                //=========Building Announcement Banner=========//
+                _buildBuildingAnnouncementBanner(),
+              ],
+            ),
           ),
         ),
       ),
@@ -84,14 +88,10 @@ class TenantMainHomeScreen extends GetView<TenantMainHomeController> {
             onPressed: () => controller.onOpenDrawer(scaffoldContext),
           ),
         ),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(20.r),
-          child: const AppImage(
-            path: 'assets/images/home_screen_property.png',
-            width: 40,
-            height: 40,
-            fit: BoxFit.cover,
-          ),
+        ProfileAvatar(
+          url: controller.tenantProfileImage.value,
+          name: controller.tenantName.value,
+          size: 40,
         ),
         SizedBox(width: 10.w),
         Expanded(
@@ -115,7 +115,7 @@ class TenantMainHomeScreen extends GetView<TenantMainHomeController> {
         ),
         AppBarBell(
           onTap: controller.onNotificationTap,
-          badgeCount: 0,
+          badgeCount: controller.unreadNotificationsCount.value,
         ),
       ],
     );
@@ -529,8 +529,6 @@ class TenantMainHomeScreen extends GetView<TenantMainHomeController> {
       ),
     );
   }
-
-  //=========Tenant Drawer Structure Removed to Separate File=========//
 }
 
 class _QuickActionItem extends StatelessWidget {

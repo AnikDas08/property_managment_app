@@ -24,17 +24,29 @@ class TenantActiveTenancyScreen extends GetView<TenantActiveTenancyController> {
         showBack: true,
       ),
       body: SafeArea(
-        child: Obx(
-          () => ListView(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
-            children: [
-              //=========Property & Home Details Card=========//
-              _buildHomeDetailsCard(),
-              SizedBox(height: 16.h),
+        child: RefreshIndicator(
+          onRefresh: () async => await controller.fetchTenancyDetails(),
+          child: Obx(
+            () => controller.isLoading.value
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(height: 200.h),
+                      const Center(child: CircularProgressIndicator()),
+                    ],
+                  )
+                : ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
+                    children: [
+                      //=========Property & Home Details Card=========//
+                      _buildHomeDetailsCard(),
+                      SizedBox(height: 16.h),
 
-              //=========Navigation ListTiles Card=========//
-              _buildNavigationListCard(),
-            ],
+                      //=========Navigation ListTiles Card=========//
+                      _buildNavigationListCard(),
+                    ],
+                  ),
           ),
         ),
       ),
@@ -94,8 +106,10 @@ class TenantActiveTenancyScreen extends GetView<TenantActiveTenancyController> {
               ),
               ClipRRect(
                 borderRadius: BorderRadius.circular(12.r),
-                child: const AppImage(
-                  path: 'assets/images/home_screen_property.png',
+                child: AppImage(
+                  path: controller.propertyImageUrl.value.isNotEmpty
+                      ? controller.propertyImageUrl.value
+                      : 'assets/images/home_screen_property.png',
                   width: 54,
                   height: 54,
                   fit: BoxFit.cover,

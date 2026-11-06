@@ -1,27 +1,76 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import '../../../../../../../../routes/app_routes/app_routes.dart';
+import 'package:imusa04_landlord_app/constant/app_api_url.dart';
+import 'package:imusa04_landlord_app/routes/app_routes/app_routes.dart';
+import 'package:imusa04_landlord_app/service/api/api_service.dart';
+import 'package:imusa04_landlord_app/utils/log_print.dart';
 
 class InventoryCategory {
+  final String id;
   final String title;
   final String subtitle;
   final IconData icon;
 
   InventoryCategory({
+    required this.id,
     required this.title,
     required this.subtitle,
     required this.icon,
   });
+
+  factory InventoryCategory.fromJson(Map<String, dynamic> json) {
+    final id = json['_id']?.toString() ?? '';
+    final roomName = json['roomName']?.toString() ?? 'Room';
+    final roomSize = json['roomSize']?.toString() ?? '0';
+    final itemsCount = json['itemsCount'] ?? 0;
+
+    return InventoryCategory(
+      id: id,
+      title: roomName,
+      subtitle: '$roomSize sq ft · $itemsCount item${itemsCount == 1 ? '' : 's'}',
+      icon: Icons.meeting_room_outlined,
+    );
+  }
 }
 
 class TenantInventoryListController extends GetxController {
-  final List<InventoryCategory> categories = [
-    InventoryCategory(title: "Kitchen", subtitle: "95 sq ft · 5 items", icon: Icons.restaurant_outlined),
-    InventoryCategory(title: "Living room", subtitle: "180 sq ft · 5 items", icon: Icons.chair_outlined),
-    InventoryCategory(title: "Bedroom", subtitle: "135 sq ft · 5 items", icon: Icons.bed_outlined),
-    InventoryCategory(title: "Bathroom", subtitle: "50 sq ft · 5 items", icon: Icons.bathtub_outlined),
-    InventoryCategory(title: "Hallway", subtitle: "45 sq ft · 5 items", icon: Icons.door_front_door_outlined),
-  ];
+  final isLoading = false.obs;
+  final RxString flatId = ''.obs;
+  final RxList<InventoryCategory> categories = <InventoryCategory>[].obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    if (Get.arguments != null) {
+      flatId.value = Get.arguments.toString();
+    }
+    if (flatId.value.isNotEmpty) {
+      fetchRooms(flatId.value);
+    }
+  }
+
+  Future<void> fetchRooms(String id) async {
+    isLoading.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.flatRooms(id),
+      );
+
+      if (response != null && response['success'] == true) {
+        final dataList = response['data'] as List<dynamic>?;
+        if (dataList != null) {
+          categories.value = dataList
+              .map((e) => InventoryCategory.fromJson(e as Map<String, dynamic>))
+              .toList();
+        }
+      }
+    } catch (e) {
+      errorLog("fetchRooms", e);
+    } finally {
+      isLoading.value = false;
+      update();
+    }
+  }
 
   void onCategoryTap(InventoryCategory category) {
     Get.toNamed(AppRoutes.tenantInventoryDetailsScreen, arguments: category);

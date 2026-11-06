@@ -25,18 +25,28 @@ class TenantAnnouncementsScreen extends GetView<TenantAnnouncementsController> {
       ),
       body: SafeArea(
         child: Obx(
-          () => ListView.separated(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
-            itemCount: controller.announcements.length,
-            separatorBuilder: (context, index) => SizedBox(height: 12.h),
-            itemBuilder: (context, index) {
-              final announcement = controller.announcements[index];
-              return _AnnouncementCardTile(
-                announcement: announcement,
-                onTap: () => controller.onAnnouncementTap(announcement),
-              );
-            },
-          ),
+          () => controller.isLoading.value
+              ? const Center(child: CircularProgressIndicator())
+              : controller.announcements.isEmpty
+                  ? Center(
+                      child: CustomText(
+                        title: "No announcements found",
+                        textSize: 14.sp,
+                        textColor: ConstColor.bodyColor,
+                      ),
+                    )
+                  : ListView.separated(
+                      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
+                      itemCount: controller.announcements.length,
+                      separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                      itemBuilder: (context, index) {
+                        final announcement = controller.announcements[index];
+                        return _AnnouncementCardTile(
+                          announcement: announcement,
+                          onTap: () => controller.onAnnouncementTap(announcement),
+                        );
+                      },
+                    ),
         ),
       ),
     );
@@ -153,11 +163,22 @@ class _AnnouncementCardTile extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.person_outline_rounded,
-                      size: 14.sp,
-                      color: ConstColor.bodyColor,
-                    ),
+                    announcement.authorProfileImage != null &&
+                            announcement.authorProfileImage!.isNotEmpty
+                        ? ClipRRect(
+                            borderRadius: BorderRadius.circular(10.r),
+                            child: AppImage(
+                              path: announcement.authorProfileImage,
+                              width: 20.r,
+                              height: 20.r,
+                              fit: BoxFit.cover,
+                            ),
+                          )
+                        : Icon(
+                            Icons.person_outline_rounded,
+                            size: 14.sp,
+                            color: ConstColor.bodyColor,
+                          ),
                     SizedBox(width: 4.w),
                     CustomText(
                       title: announcement.authorName,

@@ -24,23 +24,49 @@ class TenantServicesMetersScreen extends GetView<TenantServicesMetersController>
         showBack: true,
       ),
       body: SafeArea(
-        child: Obx(
-          () => GridView.builder(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
-            itemCount: controller.categories.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: 12.w,
-              mainAxisSpacing: 12.h,
-              childAspectRatio: 0.85,
-            ),
-            itemBuilder: (context, index) {
-              final category = controller.categories[index];
-              return _ServiceCategoryCardTile(
-                category: category,
-                onTap: () => controller.onCategoryTap(category),
-              );
-            },
+        child: RefreshIndicator(
+          onRefresh: () async => await controller.fetchServicesAndMeters(),
+          child: Obx(
+            () => controller.isLoading.value
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(height: 200.h),
+                      const Center(child: CircularProgressIndicator()),
+                    ],
+                  )
+                : controller.categories.isEmpty
+                    ? ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        children: [
+                          SizedBox(height: 200.h),
+                          Center(
+                            child: CustomText(
+                              title: "No utilities or services found",
+                              textSize: 14.sp,
+                              textColor: ConstColor.bodyColor,
+                            ),
+                          ),
+                        ],
+                      )
+                    : GridView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
+                        itemCount: controller.categories.length,
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: 12.w,
+                          mainAxisSpacing: 12.h,
+                          childAspectRatio: 0.85,
+                        ),
+                        itemBuilder: (context, index) {
+                          final category = controller.categories[index];
+                          return _ServiceCategoryCardTile(
+                            category: category,
+                            onTap: () => controller.onCategoryTap(category),
+                          );
+                        },
+                      ),
           ),
         ),
       ),

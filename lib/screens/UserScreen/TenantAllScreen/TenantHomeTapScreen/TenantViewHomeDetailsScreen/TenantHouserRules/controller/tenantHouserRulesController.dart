@@ -1,22 +1,48 @@
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/app_api_url.dart';
+import 'package:imusa04_landlord_app/service/api/api_service.dart';
+import 'package:imusa04_landlord_app/utils/log_print.dart';
 
 class TenantHouserRulesController extends GetxController {
-  final RxList<String> houseRulesList = <String>[].obs;
+  final isLoading = false.obs;
+  final RxString propertyId = ''.obs;
+  final RxString houseRulesRaw = ''.obs;
 
   @override
   void onInit() {
     super.onInit();
-    _loadSampleHouseRules();
+    if (Get.arguments != null) {
+      propertyId.value = Get.arguments.toString();
+    }
+    if (propertyId.value.isNotEmpty) {
+      fetchHouseRules(propertyId.value);
+    } else {
+      houseRulesRaw.value = 'Rules of here: * there is nothing in this section * you need to do this * explain this well * there is not problem';
+    }
   }
 
-  void _loadSampleHouseRules() {
-    houseRulesList.assignAll([
-      'Quiet hours after 10 PM — keep noise down for neighbours.',
-      'Report maintenance issues through the app so your landlord can respond quickly.',
-      'No smoking inside the building or communal areas.',
-      'Guests may not stay more than 14 consecutive nights without written approval.',
-      'Recycling bins are in the rear garden shed — please sort waste correctly.',
-      'Bicycle storage is in the basement — do not leave bikes in the hallway.',
-    ]);
+  Future<void> fetchHouseRules(String id) async {
+    isLoading.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.propertyHouseRules(id),
+      );
+
+      if (response != null && response['success'] == true) {
+        final data = response['data'];
+        String rulesText = '';
+        if (data is Map) {
+          rulesText = data['houseRules']?.toString() ?? data['rules']?.toString() ?? '';
+        } else if (data is String) {
+          rulesText = data;
+        }
+
+        houseRulesRaw.value = rulesText;
+      }
+    } catch (e) {
+      errorLog("fetchHouseRules", e);
+    } finally {
+      isLoading.value = false;
+    }
   }
 }

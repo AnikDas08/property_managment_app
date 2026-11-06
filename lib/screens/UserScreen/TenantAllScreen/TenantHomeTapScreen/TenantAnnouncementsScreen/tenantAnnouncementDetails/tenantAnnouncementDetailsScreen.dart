@@ -26,6 +26,10 @@ class TenantAnnouncementDetailsScreen
       ),
       body: SafeArea(
         child: Obx(() {
+          if (controller.isLoading.value) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
           final announcement = controller.announcement.value;
           final hasImage =
               announcement.imageUrl != null && announcement.imageUrl!.isNotEmpty;
@@ -53,19 +57,30 @@ class TenantAnnouncementDetailsScreen
                     //=========Author Header=========//
                     Row(
                       children: [
-                        Container(
-                          width: 38.r,
-                          height: 38.r,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFEFF6FF),
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.campaign_rounded,
-                            size: 20.sp,
-                            color: ConstColor.primaryColor,
-                          ),
-                        ),
+                        announcement.authorProfileImage != null &&
+                                announcement.authorProfileImage!.isNotEmpty
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(19.r),
+                                child: AppImage(
+                                  path: announcement.authorProfileImage,
+                                  width: 38.r,
+                                  height: 38.r,
+                                  fit: BoxFit.cover,
+                                ),
+                              )
+                            : Container(
+                                width: 38.r,
+                                height: 38.r,
+                                decoration: const BoxDecoration(
+                                  color: Color(0xFFEFF6FF),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Icon(
+                                  Icons.campaign_rounded,
+                                  size: 20.sp,
+                                  color: ConstColor.primaryColor,
+                                ),
+                              ),
                         SizedBox(width: 12.w),
                         Expanded(
                           child: Column(

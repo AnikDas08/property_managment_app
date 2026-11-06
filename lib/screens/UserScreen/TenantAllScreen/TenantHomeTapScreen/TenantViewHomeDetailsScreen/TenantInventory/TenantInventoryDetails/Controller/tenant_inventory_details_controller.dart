@@ -1,32 +1,94 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/app_api_url.dart';
+import 'package:imusa04_landlord_app/service/api/api_service.dart';
+import 'package:imusa04_landlord_app/utils/log_print.dart';
 import '../../TenantInventoryList/Controller/tenant_inventory_list_controller.dart';
-import '../../../../../../../../widget/AppImage/app_image.dart';
+import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
 
 class InventoryItemDetail {
+  final String id;
   final String name;
   final String imagePath;
+  final int quantity;
+  final String condition;
 
-  InventoryItemDetail({required this.name, required this.imagePath});
+  InventoryItemDetail({
+    required this.id,
+    required this.name,
+    required this.imagePath,
+    required this.quantity,
+    required this.condition,
+  });
+
+  factory InventoryItemDetail.fromJson(Map<String, dynamic> json) {
+    final id = json['_id']?.toString() ?? '';
+    final name = json['itemName']?.toString() ?? 'Item';
+
+    String imagePath = '';
+    final photos = json['itemPhotos'] as List<dynamic>?;
+    if (photos != null && photos.isNotEmpty) {
+      imagePath = AppApiUrl.resolveImageUrl(photos.first.toString());
+    }
+
+    final quantity = (json['quantity'] as num?)?.toInt() ?? 1;
+    final condition = json['condition']?.toString() ?? 'pass';
+
+    return InventoryItemDetail(
+      id: id,
+      name: name,
+      imagePath: imagePath.isNotEmpty ? imagePath : 'assets/images/home_screen_property.png',
+      quantity: quantity,
+      condition: condition,
+    );
+  }
 }
 
 class TenantInventoryDetailsController extends GetxController {
+  final isLoading = false.obs;
   late InventoryCategory category;
-
-  final List<InventoryItemDetail> items = [
-    InventoryItemDetail(name: "Oven / hob", imagePath: 'assets/images/home_screen_property.png'),
-    InventoryItemDetail(name: "Fridge freezer", imagePath: 'assets/images/home_screen_property.png'),
-    InventoryItemDetail(name: "Microwave", imagePath: 'assets/images/home_screen_property.png'),
-    InventoryItemDetail(name: "Extractor fan", imagePath: 'assets/images/home_screen_property.png'),
-    InventoryItemDetail(name: "Worktops", imagePath: 'assets/images/home_screen_property.png'),
-  ];
+  final RxList<InventoryItemDetail> items = <InventoryItemDetail>[].obs;
 
   @override
   void onInit() {
     super.onInit();
     category = Get.arguments as InventoryCategory? ??
-        InventoryCategory(title: "Kitchen", subtitle: "95 sq ft · 5 items", icon: Icons.restaurant_outlined);
+        InventoryCategory(id: '', title: "Room", subtitle: "0 items", icon: Icons.meeting_room_outlined);
+
+    if (category.id.isNotEmpty) {
+      fetchRoomItems(category.id);
+    }
+  }
+
+  Future<void> fetchRoomItems(String roomId) async {
+    isLoading.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.inventoryRoomItems(roomId),
+      );
+
+      if (response != null && response['success'] == true) {
+        final data = response['data'];
+        List<dynamic>? itemList;
+        if (data is Map) {
+          itemList = data['items'] as List<dynamic>?;
+        } else if (data is List) {
+          itemList = data;
+        }
+
+        if (itemList != null) {
+          items.value = itemList
+              .map((e) => InventoryItemDetail.fromJson(e as Map<String, dynamic>))
+              .toList();
+        }
+      }
+    } catch (e) {
+      errorLog("fetchRoomItems", e);
+    } finally {
+      isLoading.value = false;
+      update();
+    }
   }
 
   void showImagePopup(InventoryItemDetail item) {

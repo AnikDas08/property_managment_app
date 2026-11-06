@@ -25,35 +25,44 @@ class TenantPaymentsScreen extends GetView<TenantPaymentsController> {
         showBack: true,
       ),
       body: SafeArea(
-        child: Obx(
-          () => ListView(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
-            children: [
-              //=========Rent Balance Outstanding Card=========//
-              _buildBalanceCard(),
-              SizedBox(height: 16.h),
+        child: RefreshIndicator(
+          onRefresh: () async => await controller.fetchTransactions(),
+          child: Obx(
+            () => ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
+              children: [
+                //=========Rent Balance Outstanding Card=========//
+                _buildBalanceCard(),
+                SizedBox(height: 16.h),
 
-              //=========Category Tabs=========//
-              CustomSegmentedToggle(
-                selectedIndex: controller.selectedTab.value,
-                onChanged: controller.onTabChanged,
-                selectedBgColor: const Color(0xFFEFF6FF),
-                selectedTextColor: ConstColor.primaryColor,
-                selectedBorderColor: const Color(0xFFBFDBFE),
-                unselectedBgColor: Colors.white,
-                unselectedTextColor: ConstColor.titleColor,
-                unselectedBorderColor: const Color(0xFFE2E8F0),
-                options: const [
-                  SegmentedOption(label: ConstString.rentLabel),
-                  SegmentedOption(label: ConstString.extraCharges),
-                  SegmentedOption(label: ConstString.maintenance),
-                ],
-              ),
-              SizedBox(height: 16.h),
+                //=========Category Tabs=========//
+                CustomSegmentedToggle(
+                  selectedIndex: controller.selectedTab.value,
+                  onChanged: controller.onTabChanged,
+                  selectedBgColor: const Color(0xFFEFF6FF),
+                  selectedTextColor: ConstColor.primaryColor,
+                  selectedBorderColor: const Color(0xFFBFDBFE),
+                  unselectedBgColor: Colors.white,
+                  unselectedTextColor: ConstColor.titleColor,
+                  unselectedBorderColor: const Color(0xFFE2E8F0),
+                  options: const [
+                    SegmentedOption(label: ConstString.rentLabel),
+                    SegmentedOption(label: ConstString.extraCharges),
+                    SegmentedOption(label: ConstString.maintenance),
+                  ],
+                ),
+                SizedBox(height: 16.h),
 
-              //=========Transaction History List Card=========//
-              _buildTransactionListCard(),
-            ],
+                //=========Transaction History List Card=========//
+                controller.isLoading.value
+                    ? Padding(
+                        padding: EdgeInsets.symmetric(vertical: 40.h),
+                        child: const Center(child: CircularProgressIndicator()),
+                      )
+                    : _buildTransactionListCard(),
+              ],
+            ),
           ),
         ),
       ),
@@ -91,14 +100,18 @@ class TenantPaymentsScreen extends GetView<TenantPaymentsController> {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEF3C7),
+                  color: controller.hasOutstanding.value
+                      ? const Color(0xFFFEF3C7)
+                      : const Color(0xFFDCFCE7),
                   borderRadius: BorderRadius.circular(12.r),
                 ),
                 child: CustomText(
                   title: controller.billOutstandingLabel.value,
                   textSize: 11.sp,
                   fontWeight: FontWeight.w600,
-                  textColor: const Color(0xFFD97706),
+                  textColor: controller.hasOutstanding.value
+                      ? const Color(0xFFD97706)
+                      : const Color(0xFF16A34A),
                 ),
               ),
             ],
@@ -120,39 +133,42 @@ class TenantPaymentsScreen extends GetView<TenantPaymentsController> {
               ),
               SizedBox(width: 4.w),
               CustomText(
-                title:
-                    '${ConstString.nextPaymentDuePrefix} ${controller.nextPaymentDueDate.value}',
+                title: controller.hasOutstanding.value
+                    ? '${ConstString.nextPaymentDuePrefix} ${controller.nextPaymentDueDate.value}'
+                    : controller.nextPaymentDueDate.value,
                 textSize: 12.sp,
                 fontWeight: FontWeight.w400,
                 textColor: ConstColor.bodyColor,
               ),
             ],
           ),
-          SizedBox(height: 16.h),
-          CustomElevatedButton(
-            height: 46,
-            color: ConstColor.primaryColor,
-            buttonBorderRadius: 12,
-            icon: Icon(
-              Icons.credit_card_rounded,
-              color: Colors.white,
-              size: 18.sp,
+          if (controller.hasOutstanding.value) ...[
+            SizedBox(height: 16.h),
+            CustomElevatedButton(
+              height: 46,
+              color: ConstColor.primaryColor,
+              buttonBorderRadius: 12,
+              icon: Icon(
+                Icons.credit_card_rounded,
+                color: Colors.white,
+                size: 18.sp,
+              ),
+              onPressed: controller.onPayNow,
+              child: CustomText(
+                title: 'Pay ${controller.rentBalance.value} now',
+                textSize: 14.sp,
+                fontWeight: FontWeight.w600,
+                textColor: Colors.white,
+              ),
             ),
-            onPressed: controller.onPayNow,
-            child: CustomText(
-              title: 'Pay ${controller.rentBalance.value} now',
-              textSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              textColor: Colors.white,
-            ),
-          ),
+          ],
         ],
       ),
     );
   }
 
   Widget _buildTransactionListCard() {
-    final records = controller.currentTabRecords;
+    final records = controller.records;
 
     if (records.isEmpty) {
       return Container(
@@ -196,18 +212,18 @@ class TenantPaymentsScreen extends GetView<TenantPaymentsController> {
             leading: Container(
               width: 36.r,
               height: 36.r,
-              decoration: const BoxDecoration(
-                color: Color(0xFFDCFCE7),
+              decoration: BoxDecoration(
+                color: record.isPaid ? const Color(0xFFDCFCE7) : const Color(0xFFFEF3C7),
                 shape: BoxShape.circle,
               ),
               child: Icon(
-                Icons.check_rounded,
-                color: const Color(0xFF16A34A),
+                record.isPaid ? Icons.check_rounded : Icons.access_time_rounded,
+                color: record.isPaid ? const Color(0xFF16A34A) : const Color(0xFFD97706),
                 size: 20.sp,
               ),
             ),
             title: CustomText(
-              title: record.name,
+              title: record.title,
               textSize: 14.sp,
               fontWeight: FontWeight.w700,
               textColor: ConstColor.titleColor,
@@ -245,10 +261,10 @@ class TenantPaymentsScreen extends GetView<TenantPaymentsController> {
                 ),
                 SizedBox(height: 2.h),
                 CustomText(
-                  title: record.status,
+                  title: record.statusLabel,
                   textSize: 11.sp,
                   fontWeight: FontWeight.w600,
-                  textColor: const Color(0xFF16A34A),
+                  textColor: record.isPaid ? const Color(0xFF16A34A) : const Color(0xFFD97706),
                 ),
               ],
             ),

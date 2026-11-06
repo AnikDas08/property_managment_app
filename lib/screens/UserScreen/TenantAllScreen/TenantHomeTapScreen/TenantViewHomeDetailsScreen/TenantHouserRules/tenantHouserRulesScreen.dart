@@ -23,59 +23,62 @@ class TenantHouserRulesScreen extends GetView<TenantHouserRulesController> {
         showBack: true,
       ),
       body: SafeArea(
-        child: Obx(
-          () => ListView(
-            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
-            children: [
-              Container(
-                padding: EdgeInsets.all(18.r),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.r),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withAlpha(6),
-                      blurRadius: 8.r,
-                      offset: Offset(0, 2.h),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: List.generate(
-                    controller.houseRulesList.length,
-                    (index) {
-                      final isLast = index == controller.houseRulesList.length - 1;
-                      return Padding(
-                        padding: EdgeInsets.only(bottom: isLast ? 0 : 16.h),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            CustomText(
-                              title: '${index + 1}. ',
-                              textSize: 13.sp,
-                              fontWeight: FontWeight.w500,
-                              textColor: ConstColor.bodyColor,
-                            ),
-                            Expanded(
-                              child: CustomText(
-                                title: controller.houseRulesList[index],
-                                textSize: 13.sp,
-                                fontWeight: FontWeight.w400,
-                                textColor: ConstColor.titleColor,
-                                textHeight: 1.4,
-                                maxLine: 10,
-                              ),
+        child: RefreshIndicator(
+          onRefresh: () async {
+            if (controller.propertyId.value.isNotEmpty) {
+              await controller.fetchHouseRules(controller.propertyId.value);
+            }
+          },
+          child: Obx(
+            () => controller.isLoading.value
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(height: 200.h),
+                      const Center(child: CircularProgressIndicator()),
+                    ],
+                  )
+                : ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
+                    children: [
+                      Container(
+                        padding: EdgeInsets.all(18.r),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16.r),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withAlpha(6),
+                              blurRadius: 8.r,
+                              offset: Offset(0, 2.h),
                             ),
                           ],
                         ),
-                      );
-                    },
+                        child: controller.houseRulesRaw.value.isEmpty
+                            ? Center(
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 24.h),
+                                  child: CustomText(
+                                    title: "No house rules available",
+                                    textSize: 14.sp,
+                                    textColor: ConstColor.bodyColor,
+                                  ),
+                                ),
+                              )
+                            : CustomText(
+                                title: controller.houseRulesRaw.value
+                                    .replaceAll('*', '\n• '),
+                                textSize: 13.sp,
+                                fontWeight: FontWeight.w400,
+                                textColor: ConstColor.titleColor,
+                                textHeight: 1.5,
+                                maxLine: 100,
+                              ),
+                      ),
+                    ],
                   ),
-                ),
-              ),
-            ],
           ),
         ),
       ),

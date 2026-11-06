@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/app_api_url.dart';
 import 'package:imusa04_landlord_app/constant/const_string.dart';
 import 'package:imusa04_landlord_app/routes/app_routes/app_routes.dart';
+import 'package:imusa04_landlord_app/service/api/api_service.dart';
+import 'package:imusa04_landlord_app/utils/log_print.dart';
 
 class ServiceMeterDetailRowModel {
   final String label;
@@ -34,102 +37,233 @@ class ServiceMeterCategoryModel {
 }
 
 class TenantServicesMetersController extends GetxController {
-  final RxList<ServiceMeterCategoryModel> categories = <ServiceMeterCategoryModel>[
-    const ServiceMeterCategoryModel(
-      id: 'gas',
-      title: ConstString.gasLabel,
-      subtitle: 'British Gas (Smart Meter: 489201) · MPRN 84920173',
-      icon: Icons.local_fire_department_rounded,
-      cardImageUrl: 'assets/images/home_screen_property.png',
-      detailImageUrl: 'assets/images/home_screen_property.png',
-      details: [
-        ServiceMeterDetailRowModel(label: ConstString.supplierLabel, value: 'British Gas'),
-        ServiceMeterDetailRowModel(label: ConstString.mprnLabel, value: '489201'),
-        ServiceMeterDetailRowModel(label: ConstString.locationLabel, value: 'Cupboard under the stairs'),
-        ServiceMeterDetailRowModel(label: ConstString.shutOffLabel, value: 'Lever beside meter'),
-        ServiceMeterDetailRowModel(label: ConstString.helplineLabel, value: '0800 111 999'),
-        ServiceMeterDetailRowModel(label: ConstString.tariffNotesLabel, value: 'Fixed rate until 2026'),
-      ],
-    ),
-    const ServiceMeterCategoryModel(
-      id: 'electricity',
-      title: ConstString.electricityLabel,
-      subtitle: 'Octopus Energy (MPAN: 120002948192)',
-      icon: Icons.bolt_rounded,
-      cardImageUrl: 'assets/images/home_screen_property.png',
-      detailImageUrl: 'assets/images/home_screen_property.png',
-      details: [
-        ServiceMeterDetailRowModel(label: ConstString.supplierLabel, value: 'Octopus Energy'),
-        ServiceMeterDetailRowModel(label: ConstString.mpanLabel, value: '120002948192'),
-        ServiceMeterDetailRowModel(label: ConstString.locationLabel, value: 'Basement intake cupboard'),
-        ServiceMeterDetailRowModel(label: 'Consumer unit', value: 'Hallway cupboard · main RCD'),
-        ServiceMeterDetailRowModel(label: ConstString.helplineLabel, value: '0808 164 1088'),
-        ServiceMeterDetailRowModel(label: ConstString.tariffNotesLabel, value: 'Agile eco tariff'),
-      ],
-    ),
-    const ServiceMeterCategoryModel(
-      id: 'water',
-      title: ConstString.waterLabel,
-      subtitle: 'Thames Water (Account: 902184) · Meter WTR-99402',
-      icon: Icons.water_drop_rounded,
-      cardImageUrl: 'assets/images/home_screen_property.png',
-      detailImageUrl: 'assets/images/home_screen_property.png',
-      details: [
-        ServiceMeterDetailRowModel(label: ConstString.supplierLabel, value: 'Thames Water'),
-        ServiceMeterDetailRowModel(label: ConstString.accountMeterLabel, value: '902184'),
-        ServiceMeterDetailRowModel(label: ConstString.stopcockLabel, value: 'Under kitchen sink'),
-        ServiceMeterDetailRowModel(label: ConstString.streetValveLabel, value: 'Pavement outside front boundary'),
-        ServiceMeterDetailRowModel(label: ConstString.helplineLabel, value: '0800 316 9800'),
-        ServiceMeterDetailRowModel(label: ConstString.tariffNotesLabel, value: 'Unmetered flat rate'),
-      ],
-    ),
-    const ServiceMeterCategoryModel(
-      id: 'wifi',
-      title: ConstString.wifiLabel,
-      subtitle: 'BT Full Fibre 500 · 900 Mbps',
-      icon: Icons.wifi_rounded,
-      cardImageUrl: 'assets/images/home_screen_property.png',
-      detailImageUrl: 'assets/images/home_screen_property.png',
-      details: [
-        ServiceMeterDetailRowModel(label: ConstString.providerLabel, value: 'BT Full Fibre 500'),
-        ServiceMeterDetailRowModel(label: ConstString.networkLabel, value: 'BT-HQ-Building-5G'),
-        ServiceMeterDetailRowModel(label: ConstString.passwordLabel, value: 'FastSecure2025!'),
-        ServiceMeterDetailRowModel(label: ConstString.routerLabel, value: 'Hallway cupboard, ground floor'),
-        ServiceMeterDetailRowModel(label: ConstString.supportLabel, value: '0800 800 150'),
-        ServiceMeterDetailRowModel(label: ConstString.speedNotesLabel, value: 'Full fibre · 900 Mbps'),
-      ],
-    ),
-    const ServiceMeterCategoryModel(
-      id: 'council',
-      title: ConstString.councilLabel,
-      subtitle: 'Band Band D · Westminster City Council',
-      icon: Icons.account_balance_rounded,
-      cardImageUrl: 'assets/images/home_screen_property.png',
-      detailImageUrl: 'assets/images/home_screen_property.png',
-      details: [
-        ServiceMeterDetailRowModel(label: ConstString.authorityLabel, value: 'Westminster City Council'),
-        ServiceMeterDetailRowModel(label: ConstString.taxBandLabel, value: 'Band D'),
-        ServiceMeterDetailRowModel(label: ConstString.reference, value: 'WCC-8941029'),
-        ServiceMeterDetailRowModel(label: ConstString.binsLabel, value: 'Waste Tue · Recycling Fri'),
-        ServiceMeterDetailRowModel(label: ConstString.contactLabel, value: '020 7641 6000'),
-      ],
-    ),
-    const ServiceMeterCategoryModel(
-      id: 'parking',
-      title: ConstString.parkingLabel,
-      subtitle: 'Secure underground · 4 Allocated Bay(s)',
-      icon: Icons.directions_car_rounded,
-      cardImageUrl: 'assets/images/home_screen_property.png',
-      detailImageUrl: 'assets/images/home_screen_property.png',
-      details: [
-        ServiceMeterDetailRowModel(label: ConstString.type, value: 'Secure underground'),
-        ServiceMeterDetailRowModel(label: ConstString.spacesBaysLabel, value: 'Bays 1 to 4'),
-        ServiceMeterDetailRowModel(label: ConstString.permitLabel, value: 'PL-BAY-01 to 04'),
-        ServiceMeterDetailRowModel(label: ConstString.allocatedCountLabel, value: '4 space(s)'),
-        ServiceMeterDetailRowModel(label: ConstString.accessNotesLabel, value: 'Automated fob gate, EV charge points'),
-      ],
-    ),
-  ].obs;
+  final isLoading = false.obs;
+  final RxString flatId = ''.obs;
+  final RxString propertyId = ''.obs;
+
+  final RxList<ServiceMeterCategoryModel> categories = <ServiceMeterCategoryModel>[].obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    if (Get.arguments is Map) {
+      final args = Get.arguments as Map;
+      propertyId.value = args['propertyId']?.toString() ?? '';
+      flatId.value = args['flatId']?.toString() ?? '';
+    } else if (Get.arguments is String) {
+      flatId.value = Get.arguments.toString();
+    }
+
+    loadData();
+  }
+
+  Future<void> loadData() async {
+    isLoading.value = true;
+    try {
+      // Fail-safe: if flatId or propertyId is empty, fetch tenancy info first
+      if (flatId.value.isEmpty || propertyId.value.isEmpty) {
+        final tenancyResp = await ApiServices.instance.getServices(
+          AppApiUrl.instance.tenantMyTenancy,
+        );
+        if (tenancyResp != null && tenancyResp['success'] == true) {
+          final data = tenancyResp['data'] as Map<String, dynamic>?;
+          if (data != null) {
+            if (propertyId.value.isEmpty) {
+              final prop = data['property'];
+              if (prop is Map) {
+                propertyId.value = prop['_id']?.toString() ?? '';
+              } else if (prop != null) {
+                propertyId.value = prop.toString();
+              }
+            }
+            if (flatId.value.isEmpty) {
+              final flt = data['flat'];
+              if (flt is Map) {
+                flatId.value = flt['_id']?.toString() ?? '';
+              } else if (flt != null) {
+                flatId.value = flt.toString();
+              }
+            }
+          }
+        }
+      }
+
+      await fetchServicesAndMeters();
+    } catch (e) {
+      errorLog("loadData", e);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> fetchServicesAndMeters() async {
+    try {
+      final List<Future> futures = [];
+      if (flatId.value.isNotEmpty) {
+        futures.add(ApiServices.instance.getServices(AppApiUrl.instance.flatUtilities(flatId.value)));
+      } else {
+        futures.add(Future.value(null));
+      }
+
+      if (propertyId.value.isNotEmpty) {
+        futures.add(ApiServices.instance.getServices(AppApiUrl.instance.propertyCouncilAndParking(propertyId.value)));
+      } else {
+        futures.add(Future.value(null));
+      }
+
+      final results = await Future.wait(futures);
+      final utilitiesResp = results[0];
+      final councilParkingResp = results[1];
+
+      final List<ServiceMeterCategoryModel> list = [];
+
+      // 1. Parse utilities (Gas, Electricity, Water, Wifi)
+      if (utilitiesResp != null && utilitiesResp['success'] == true) {
+        final data = utilitiesResp['data'] as Map<String, dynamic>?;
+        if (data != null) {
+          // Gas
+          final gas = data['gas'] as Map<String, dynamic>?;
+          if (gas != null) {
+            final photo = AppApiUrl.resolveImageUrl(gas['meterPhoto']?.toString());
+            list.add(ServiceMeterCategoryModel(
+              id: 'gas',
+              title: ConstString.gasLabel,
+              subtitle: '${gas['supplier'] ?? 'British Gas'} (Location: ${gas['location'] ?? ''})',
+              icon: Icons.local_fire_department_rounded,
+              cardImageUrl: photo.isNotEmpty ? photo : 'assets/images/home_screen_property.png',
+              detailImageUrl: photo.isNotEmpty ? photo : 'assets/images/home_screen_property.png',
+              details: [
+                ServiceMeterDetailRowModel(label: ConstString.supplierLabel, value: gas['supplier']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.mprnLabel, value: gas['mprn']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.locationLabel, value: gas['location']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.shutOffLabel, value: gas['shutOff']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.helplineLabel, value: gas['helpline']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.tariffNotesLabel, value: gas['notes']?.toString() ?? '-'),
+              ],
+            ));
+          }
+
+          // Electricity
+          final elec = data['electricity'] as Map<String, dynamic>?;
+          if (elec != null) {
+            final photo = AppApiUrl.resolveImageUrl(elec['meterPhoto']?.toString());
+            list.add(ServiceMeterCategoryModel(
+              id: 'electricity',
+              title: ConstString.electricityLabel,
+              subtitle: '${elec['supplier'] ?? 'Electricity'} (MPRN: ${elec['mprn'] ?? ''})',
+              icon: Icons.bolt_rounded,
+              cardImageUrl: photo.isNotEmpty ? photo : 'assets/images/home_screen_property.png',
+              detailImageUrl: photo.isNotEmpty ? photo : 'assets/images/home_screen_property.png',
+              details: [
+                ServiceMeterDetailRowModel(label: ConstString.supplierLabel, value: elec['supplier']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.mprnLabel, value: elec['mprn']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.locationLabel, value: elec['location']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: 'Consumer unit', value: elec['consumerUnit']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.helplineLabel, value: elec['helpline']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.tariffNotesLabel, value: elec['notes']?.toString() ?? '-'),
+              ],
+            ));
+          }
+
+          // Water
+          final water = data['water'] as Map<String, dynamic>?;
+          if (water != null) {
+            final photo = AppApiUrl.resolveImageUrl(water['meterPhoto']?.toString());
+            list.add(ServiceMeterCategoryModel(
+              id: 'water',
+              title: ConstString.waterLabel,
+              subtitle: '${water['supplier'] ?? 'Water'} (Meter: ${water['meterNumber'] ?? ''})',
+              icon: Icons.water_drop_rounded,
+              cardImageUrl: photo.isNotEmpty ? photo : 'assets/images/home_screen_property.png',
+              detailImageUrl: photo.isNotEmpty ? photo : 'assets/images/home_screen_property.png',
+              details: [
+                ServiceMeterDetailRowModel(label: ConstString.supplierLabel, value: water['supplier']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.accountMeterLabel, value: water['meterNumber']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.stopcockLabel, value: water['stopcock']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.streetValveLabel, value: water['streetValve']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.helplineLabel, value: water['helpline']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.tariffNotesLabel, value: water['notes']?.toString() ?? '-'),
+              ],
+            ));
+          }
+
+          // Wi-Fi
+          final wifi = data['wifi'] as Map<String, dynamic>?;
+          if (wifi != null) {
+            final photo = AppApiUrl.resolveImageUrl(wifi['routerPhoto']?.toString());
+            list.add(ServiceMeterCategoryModel(
+              id: 'wifi',
+              title: ConstString.wifiLabel,
+              subtitle: '${wifi['provider'] ?? 'Wi-Fi'} (${wifi['network'] ?? ''})',
+              icon: Icons.wifi_rounded,
+              cardImageUrl: photo.isNotEmpty ? photo : 'assets/images/home_screen_property.png',
+              detailImageUrl: photo.isNotEmpty ? photo : 'assets/images/home_screen_property.png',
+              details: [
+                ServiceMeterDetailRowModel(label: ConstString.providerLabel, value: wifi['provider']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.networkLabel, value: wifi['network']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.passwordLabel, value: wifi['password']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.routerLabel, value: wifi['router']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.supportLabel, value: wifi['supportNumber']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.speedNotesLabel, value: wifi['notes']?.toString() ?? '-'),
+              ],
+            ));
+          }
+        }
+      }
+
+      // 2. Parse council & parking
+      if (councilParkingResp != null && councilParkingResp['success'] == true) {
+        final data = councilParkingResp['data'] as Map<String, dynamic>?;
+        if (data != null) {
+          // Council
+          final council = data['council'] as Map<String, dynamic>?;
+          if (council != null) {
+            final photo = AppApiUrl.resolveImageUrl(council['councilPhoto']?.toString());
+            list.add(ServiceMeterCategoryModel(
+              id: 'council',
+              title: ConstString.councilLabel,
+              subtitle: 'Tax Band ${council['taxBand'] ?? ''} · ${council['authority'] ?? ''}',
+              icon: Icons.account_balance_rounded,
+              cardImageUrl: photo.isNotEmpty ? photo : 'assets/images/home_screen_property.png',
+              detailImageUrl: photo.isNotEmpty ? photo : 'assets/images/home_screen_property.png',
+              details: [
+                ServiceMeterDetailRowModel(label: ConstString.authorityLabel, value: council['authority']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.taxBandLabel, value: council['taxBand']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.reference, value: council['reference']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.binsLabel, value: council['bins']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.contactLabel, value: council['contact']?.toString() ?? '-'),
+              ],
+            ));
+          }
+
+          // Parking
+          final parking = data['parking'] as Map<String, dynamic>?;
+          if (parking != null) {
+            final photo = AppApiUrl.resolveImageUrl(parking['parkingPhoto']?.toString());
+            list.add(ServiceMeterCategoryModel(
+              id: 'parking',
+              title: ConstString.parkingLabel,
+              subtitle: '${parking['parkingType'] ?? 'Parking'} · ${parking['allocatedCount'] ?? 0} Bay(s)',
+              icon: Icons.directions_car_rounded,
+              cardImageUrl: photo.isNotEmpty ? photo : 'assets/images/home_screen_property.png',
+              detailImageUrl: photo.isNotEmpty ? photo : 'assets/images/home_screen_property.png',
+              details: [
+                ServiceMeterDetailRowModel(label: ConstString.type, value: parking['parkingType']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.spacesBaysLabel, value: parking['space']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.permitLabel, value: parking['permit']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.allocatedCountLabel, value: '${parking['allocatedCount'] ?? 0} space(s)'),
+                ServiceMeterDetailRowModel(label: ConstString.accessNotesLabel, value: parking['notes']?.toString() ?? '-'),
+              ],
+            ));
+          }
+        }
+      }
+
+      categories.value = list;
+    } catch (e) {
+      errorLog("fetchServicesAndMeters", e);
+    }
+  }
 
   void onCategoryTap(ServiceMeterCategoryModel category) {
     Get.toNamed(

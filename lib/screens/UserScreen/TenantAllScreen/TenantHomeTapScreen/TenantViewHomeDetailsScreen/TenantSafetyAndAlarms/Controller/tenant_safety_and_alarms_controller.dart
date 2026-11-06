@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import '../../../../../../../widget/AppImage/app_image.dart';
+import 'package:imusa04_landlord_app/constant/app_api_url.dart';
+import 'package:imusa04_landlord_app/service/api/api_service.dart';
+import 'package:imusa04_landlord_app/utils/log_print.dart';
+import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
 
 class SafetyAlarmItem {
+  final String id;
   final String title;
   final String location;
   final String expiry;
@@ -11,38 +15,81 @@ class SafetyAlarmItem {
   final String status;
 
   SafetyAlarmItem({
+    required this.id,
     required this.title,
     required this.location,
     required this.expiry,
     required this.imagePath,
     required this.status,
   });
+
+  factory SafetyAlarmItem.fromJson(Map<String, dynamic> json) {
+    final photo = json['alarmPhoto']?.toString();
+    final imagePath = AppApiUrl.resolveImageUrl(photo);
+    final expiryRaw = json['expiry']?.toString();
+    final expiryFormatted = _formatDate(expiryRaw);
+
+    return SafetyAlarmItem(
+      id: json['_id']?.toString() ?? '',
+      title: json['alarmName']?.toString() ?? 'Safety Alarm',
+      location: json['locationInProperty']?.toString() ?? '',
+      expiry: expiryFormatted.isNotEmpty ? 'Exp: $expiryFormatted' : '',
+      imagePath: imagePath.isNotEmpty ? imagePath : 'assets/images/home_screen_property.png',
+      status: 'Active',
+    );
+  }
+
+  static String _formatDate(String? raw) {
+    if (raw == null || raw.isEmpty) return '';
+    final dt = DateTime.tryParse(raw);
+    if (dt == null) return raw;
+    final local = dt.toLocal();
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+    return '${months[local.month - 1]} ${local.day}, ${local.year}';
+  }
 }
 
 class TenantSafetyAndAlarmsController extends GetxController {
-  final List<SafetyAlarmItem> alarms = [
-    SafetyAlarmItem(
-      title: "Smoke Alarm",
-      location: "Hallway / Landing",
-      expiry: "Exp: 15 Jan 2026",
-      imagePath: 'assets/images/home_screen_property.png',
-      status: "Active",
-    ),
-    SafetyAlarmItem(
-      title: "Heat Alarm",
-      location: "Kitchen Ceiling",
-      expiry: "Exp: 15 Jan 2026",
-      imagePath: 'assets/images/home_screen_property.png',
-      status: "Active",
-    ),
-    SafetyAlarmItem(
-      title: "CO Alarm",
-      location: "Boiler Room / Bedroom",
-      expiry: "Exp: 15 Jan 2026",
-      imagePath: 'assets/images/home_screen_property.png',
-      status: "Active",
-    ),
-  ];
+  final isLoading = false.obs;
+  final RxString flatId = ''.obs;
+  final RxList<SafetyAlarmItem> alarms = <SafetyAlarmItem>[].obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    if (Get.arguments != null) {
+      flatId.value = Get.arguments.toString();
+    }
+    if (flatId.value.isNotEmpty) {
+      fetchSafetyAlarms(flatId.value);
+    }
+  }
+
+  Future<void> fetchSafetyAlarms(String id) async {
+    isLoading.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.flatSafetyAlarms(id),
+      );
+
+      if (response != null && response['success'] == true) {
+        final dataList = response['data'] as List<dynamic>?;
+        if (dataList != null) {
+          alarms.value = dataList
+              .map((e) => SafetyAlarmItem.fromJson(e as Map<String, dynamic>))
+              .toList();
+        }
+      }
+    } catch (e) {
+      errorLog("fetchSafetyAlarms", e);
+    } finally {
+      isLoading.value = false;
+      update();
+    }
+  }
 
   void showAlarmPopup(SafetyAlarmItem item) {
     Get.dialog(
@@ -60,7 +107,7 @@ class TenantSafetyAndAlarmsController extends GetxController {
                   Container(
                     padding: EdgeInsets.all(8.r),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEFF6FF), // Light blue
+                      color: const Color(0xFFEFF6FF),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(Icons.notifications_none_rounded, color: const Color(0xFF2563EB), size: 20.sp),

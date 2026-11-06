@@ -1,27 +1,61 @@
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/app_api_url.dart';
 import 'package:imusa04_landlord_app/constant/const_string.dart';
+import 'package:imusa04_landlord_app/service/api/api_service.dart';
+import 'package:imusa04_landlord_app/utils/log_print.dart';
 import '../../tenantAnnouncements/controller/tenantAnnouncementsController.dart';
 
 class TenantAnnouncementDetailsController extends GetxController {
+  final isLoading = false.obs;
   late Rx<TenantAnnouncementModel> announcement;
 
   @override
   void onInit() {
     super.onInit();
-    if (Get.arguments != null && Get.arguments is TenantAnnouncementModel) {
-      announcement = (Get.arguments as TenantAnnouncementModel).obs;
-    } else {
-      announcement = const TenantAnnouncementModel(
-        id: '1',
-        title: 'Annual Boiler Service Next Week',
-        categoryLabel: ConstString.maintenance,
-        dateLabel: 'Jul 22, 2026',
-        imageUrl: 'assets/images/home_screen_property.png',
-        description:
-            'Heating Co. will access units on Mon 28 Jul, 9–11am. Please ensure someone is home or leave a key with reception.',
-        authorName: 'John Smith',
-        authorSubtitle: 'Property Management · 12 Park Lane',
-      ).obs;
+    
+    // Default fallback model
+    announcement = const TenantAnnouncementModel(
+      id: '',
+      title: '',
+      categoryLabel: ConstString.maintenance,
+      dateLabel: '',
+      imageUrl: null,
+      description: '',
+      authorName: '',
+      authorSubtitle: '',
+    ).obs;
+
+    String announcementId = '';
+    if (Get.arguments != null) {
+      if (Get.arguments is String) {
+        announcementId = Get.arguments as String;
+      } else if (Get.arguments is TenantAnnouncementModel) {
+        announcementId = (Get.arguments as TenantAnnouncementModel).id;
+      }
+    }
+
+    if (announcementId.isNotEmpty) {
+      fetchAnnouncementDetails(announcementId);
+    }
+  }
+
+  Future<void> fetchAnnouncementDetails(String id) async {
+    isLoading.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.tenantAnnouncementById(id),
+      );
+
+      if (response != null && response['success'] == true) {
+        final data = response['data'] as Map<String, dynamic>?;
+        if (data != null) {
+          announcement.value = TenantAnnouncementModel.fromJson(data);
+        }
+      }
+    } catch (e) {
+      errorLog("fetchAnnouncementDetails", e);
+    } finally {
+      isLoading.value = false;
     }
   }
 }

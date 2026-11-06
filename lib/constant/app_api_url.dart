@@ -28,8 +28,10 @@ class AppApiUrl {
 
   // ==================== Announcements ====================
   final String announcements = "/announcements";
+  final String tenantMyAnnouncements = "/announcements/my-announcements";
 
   String announcementById(String id) => "$announcements/$id";
+  String tenantAnnouncementById(String id) => "/announcements/my-announcements/$id";
 
   // ==================== Smart Reminders ====================
   final String smartReminders = "/smart-reminders";
@@ -51,6 +53,8 @@ class AppApiUrl {
   final String flats = "/flats";
   final String inviteTenant = "/tenants/invite";
   final String tenants = "/tenants";
+  final String tenantDashboard = "/tenants/dashboard";
+  final String tenantMyTenancy = "/tenants/my-tenancy";
 
   String tenantNotes(String tenantId) => "$tenants/$tenantId/notes";
 
@@ -69,6 +73,11 @@ class AppApiUrl {
 
   String flatAppliance(String flatId, String applianceId) =>
       "$flats/$flatId/appliances/$applianceId";
+
+  String flatUtilities(String flatId) => "$flats/$flatId/utilities";
+
+  String propertyCouncilAndParking(String propertyId) =>
+      "$properties/$propertyId/council-and-parking";
 
   String flatById(String flatId) => "$flats/$flatId";
 
@@ -114,6 +123,7 @@ class AppApiUrl {
   final String packages = "/packages";
   final String mySubscription = "/subscriptions/my-subscription";
   final String subscriptionCheckout = "/subscriptions/checkout-session";
+  final String tenantTransactions = "/finance/tenant/transactions";
 
   // ==================== Profile ====================
   final String userProfile = "/users";
