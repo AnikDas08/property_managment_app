@@ -7,6 +7,8 @@ import '../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
 import '../../../../../widget/CustomStatusChip/custom_status_chip.dart';
 import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../widget/text/custom_text.dart';
+import '../../../../../widget/AppImage/app_image.dart';
+import '../../../../../widget/AppLoader/app_loader.dart';
 import 'Controller/tenant_contractor_details_controller.dart';
 
 class TenantContractorDetailsScreen extends StatelessWidget {
@@ -24,14 +26,16 @@ class TenantContractorDetailsScreen extends StatelessWidget {
             showBack: true,
           ),
           body: SafeArea(
-            child: ListView(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
-              children: [
-                _buildProfileCard(controller),
-                SizedBox(height: 16.h),
-                _buildContactDetailsCard(),
-              ],
-            ),
+            child: controller.isLoading 
+                ? const Center(child: AppLoader())
+                : ListView(
+                    padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
+                    children: [
+                      _buildProfileCard(controller),
+                      SizedBox(height: 16.h),
+                      _buildContactDetailsCard(controller),
+                    ],
+                  ),
           ),
         );
       },
@@ -52,15 +56,15 @@ class TenantContractorDetailsScreen extends StatelessWidget {
             children: [
               Stack(
                 children: [
-                  Container(
-                    width: 56.r,
-                    height: 56.r,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12.r),
-                      image: const DecorationImage(
-                        image: AssetImage('assets/images/home_screen_property.png'),
-                        fit: BoxFit.cover,
-                      ),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12.r),
+                    child: AppImage(
+                      path: controller.contractor.profileImage,
+                      width: 56.r,
+                      height: 56.r,
+                      fit: BoxFit.cover,
+                      name: controller.contractor.name,
+                      fallbackIcon: Icons.person_outline,
                     ),
                   ),
                   Positioned(
@@ -85,11 +89,13 @@ class TenantContractorDetailsScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        CustomText(
-                          title: controller.contractor.name,
-                          textSize: 16.sp,
-                          fontWeight: FontWeight.w700,
-                          textColor: ConstColor.titleColor,
+                        Flexible(
+                          child: CustomText(
+                            title: controller.contractor.name,
+                            textSize: 16.sp,
+                            fontWeight: FontWeight.w700,
+                            textColor: ConstColor.titleColor,
+                          ),
                         ),
                         SizedBox(width: 4.w),
                         Icon(Icons.verified, color: ConstColor.primaryColor, size: 16.sp),
@@ -98,12 +104,14 @@ class TenantContractorDetailsScreen extends StatelessWidget {
                     SizedBox(height: 6.h),
                     Row(
                       children: [
-                        CustomStatusChip(
-                          label: controller.contractor.role,
-                          color: ConstColor.contractorIconColor,
-                          backgroundColor: ConstColor.contractorIconBg,
-                        ),
-                        SizedBox(width: 8.w),
+                        if (controller.contractor.role.isNotEmpty) ...[
+                          CustomStatusChip(
+                            label: controller.contractor.role,
+                            color: ConstColor.contractorIconColor,
+                            backgroundColor: ConstColor.contractorIconBg,
+                          ),
+                          SizedBox(width: 8.w),
+                        ],
                         Container(
                           padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
                           decoration: BoxDecoration(
@@ -115,7 +123,7 @@ class TenantContractorDetailsScreen extends StatelessWidget {
                               Icon(Icons.star, color: const Color(0xFFD97706), size: 12.sp),
                               SizedBox(width: 4.w),
                               CustomText(
-                                title: controller.contractor.rating,
+                                title: controller.contractor.rating.toStringAsFixed(1),
                                 textSize: 11.sp,
                                 fontWeight: FontWeight.w600,
                                 textColor: const Color(0xFFD97706),
@@ -135,7 +143,7 @@ class TenantContractorDetailsScreen extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () {}, // TODO: wire native call intent
+                  onPressed: controller.onCallTap,
                   icon: Icon(Icons.call_outlined, size: 16.sp, color: ConstColor.titleColor),
                   label: CustomText(title: ConstString.call, textSize: 13.sp, fontWeight: FontWeight.w600, textColor: ConstColor.titleColor),
                   style: OutlinedButton.styleFrom(side: BorderSide(color: ConstColor.dividerColor), padding: EdgeInsets.symmetric(vertical: 12.h), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r))),
@@ -169,7 +177,7 @@ class TenantContractorDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildContactDetailsCard() {
+  Widget _buildContactDetailsCard(TenantContractorDetailsController controller) {
     return Container(
       padding: EdgeInsets.all(16.r),
       decoration: BoxDecoration(
@@ -188,52 +196,58 @@ class TenantContractorDetailsScreen extends StatelessWidget {
             letterSpacing: 0.5,
           ),
           SizedBox(height: 16.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.phone_outlined, color: ConstColor.primaryColor, size: 16.sp),
-                  SizedBox(width: 8.w),
-                  CustomText(
-                    title: "Phone",
-                    textSize: 13.sp,
-                    fontWeight: FontWeight.w500,
-                    textColor: ConstColor.bodyColor,
-                  ),
-                ],
-              ),
-              CustomText(
-                title: "+44 7700 900203",
-                textSize: 13.sp,
-                fontWeight: FontWeight.w600,
-                textColor: ConstColor.titleColor,
-              ),
-            ],
+          GestureDetector(
+            onTap: controller.onCallTap,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.phone_outlined, color: ConstColor.primaryColor, size: 16.sp),
+                    SizedBox(width: 8.w),
+                    CustomText(
+                      title: "Phone",
+                      textSize: 13.sp,
+                      fontWeight: FontWeight.w500,
+                      textColor: ConstColor.bodyColor,
+                    ),
+                  ],
+                ),
+                CustomText(
+                  title: controller.contractor.phone.isNotEmpty ? controller.contractor.phone : "N/A",
+                  textSize: 13.sp,
+                  fontWeight: FontWeight.w600,
+                  textColor: ConstColor.titleColor,
+                ),
+              ],
+            ),
           ),
           SizedBox(height: 16.h),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.email_outlined, color: ConstColor.primaryColor, size: 16.sp),
-                  SizedBox(width: 8.w),
-                  CustomText(
-                    title: "Email",
-                    textSize: 13.sp,
-                    fontWeight: FontWeight.w500,
-                    textColor: ConstColor.bodyColor,
-                  ),
-                ],
-              ),
-              CustomText(
-                title: "bookings@electricfx.co.uk",
-                textSize: 13.sp,
-                fontWeight: FontWeight.w600,
-                textColor: ConstColor.titleColor,
-              ),
-            ],
+          GestureDetector(
+            onTap: controller.onEmailTap,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.email_outlined, color: ConstColor.primaryColor, size: 16.sp),
+                    SizedBox(width: 8.w),
+                    CustomText(
+                      title: "Email",
+                      textSize: 13.sp,
+                      fontWeight: FontWeight.w500,
+                      textColor: ConstColor.bodyColor,
+                    ),
+                  ],
+                ),
+                CustomText(
+                  title: controller.contractor.email.isNotEmpty ? controller.contractor.email : "N/A",
+                  textSize: 13.sp,
+                  fontWeight: FontWeight.w600,
+                  textColor: ConstColor.titleColor,
+                ),
+              ],
+            ),
           ),
           SizedBox(height: 24.h),
           CustomText(
