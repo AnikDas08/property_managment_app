@@ -114,49 +114,6 @@ class RentDueDetailScreen extends GetView<FinanceController> {
             ),
             SizedBox(height: 20.h),
             CustomElevatedButton(
-              onPressed: () => controller.startSingleRecordPayment(data),
-              child: CustomText(
-                title: ConstString.recordPayment,
-                textColor: Colors.white,
-                textSize: 14.sp,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            SizedBox(height: 10.h),
-            Row(
-              children: [
-                Expanded(
-                  child: CustomElevatedButton(
-                    onPressed: () => controller.downloadRentDuePdf(data),
-                    isOutLined: true,
-                    outLineColour: ConstColor.dividerColor,
-                    elevation: 0,
-                    child: CustomText(
-                      title: ConstString.downloadPdf,
-                      textColor: ConstColor.titleColor,
-                      textSize: 13.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                SizedBox(width: 10.w),
-                Expanded(
-                  child: CustomElevatedButton(
-                    onPressed: () {},
-                    isOutLined: true,
-                    elevation: 0,
-                    outLineColour: ConstColor.dividerColor,
-                    child: CustomText(
-                      title: ConstString.viewRentPayments,
-                      textColor: ConstColor.titleColor,
-                      textSize: 13.sp,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            CustomElevatedButton(
               onPressed: () => controller.cancelBill(data.id),
               color: ConstColor.errorColor.withAlpha(5),
               borderColor: ConstColor.errorColor,

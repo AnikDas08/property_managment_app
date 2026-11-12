@@ -9,6 +9,7 @@ import '../../../UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobTapSc
 import '../../../UserScreen/LandlordAllScreen/PropertiesAllScreen/Properties/properties_list_screen.dart';
 import '../../../UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantMainHomeScreen/tenantMainHomeScreen.dart';
 import '../../../UserScreen/TenantAllScreen/tenantMaintenanceTapScreen/maintenanceTapScreen/maintenanceTapScreen.dart';
+import '../../MessagesScreen/MessagesListScreen/Controller/messages_list_screen_controller.dart';
 import '../../MessagesScreen/MessagesListScreen/messages_screen.dart';
 import '../../ProfileAllScreen/profile_screen.dart';
 
@@ -23,6 +24,12 @@ class NavbarController extends GetxController {
     try {
       selectedIndex.value = index;
       update();
+      // Refresh chat list when Messages tab is opened.
+      if (index < labels.length && labels[index] == 'Messages') {
+        if (Get.isRegistered<MessagesListScreenController>()) {
+          Get.find<MessagesListScreenController>().fetchChats();
+        }
+      }
     } catch (e) {
       errorLog("onTapValueChange", e);
     }

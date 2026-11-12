@@ -110,6 +110,18 @@ class AppApiUrl {
 
   String messagesByChatId(String chatId) => "$messages/$chatId";
 
+  String sendMessage(String chatId) => "$messages/send-message/$chatId";
+
+  // ==================== Finance ====================
+  final String financeOverview = "/finance/overview";
+  /// Transaction history (Outstanding / Paid)
+  final String financeTransactions = "/finance/transactions";
+  final String financeRecordPayment = "/finance/record-payment";
+  final String financeCharges = "/finance/charges";
+  final String financeRemindersSend = "/finance/reminders/send";
+  String financeBillCancel(String id) => "/finance/bills/$id/cancel";
+  String financeBillUndoPayment(String id) => "/finance/bills/$id/undo-payment";
+
   // ==================== Subscription ====================
   final String packages = "/packages";
   final String mySubscription = "/subscriptions/my-subscription";
@@ -162,10 +174,10 @@ class AppApiUrl {
 
 String _getDomain() {
   const String liveServer = "http://2.25.113.130:8000"; // 🔴live URL
-  // const String localServer = "http://10.10.7.93:5001"; // 🟡 local Server
+  const String localServer = "http://10.10.7.10:8000"; // 🟡 local Server
 
   try {
-    if (kDebugMode) return liveServer;
+    if (kDebugMode) return localServer;
     return liveServer;
   } catch (e) {
     errorLog("_getDomain", e);

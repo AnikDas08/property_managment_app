@@ -60,11 +60,19 @@ class MessagesListScreenController extends GetxController {
           list = data;
         }
 
-        allConversations.value = list
-            .whereType<Map<String, dynamic>>()
-            .map(ConversationModel.fromJson)
+        final parsed = list
+            .whereType<Map>()
+            .map((e) => ConversationModel.fromJson(Map<String, dynamic>.from(e)))
             .where((c) => c.id.isNotEmpty)
             .toList();
+
+        parsed.sort((a, b) {
+          final aTime = a.lastMessageAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          final bTime = b.lastMessageAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+          return bTime.compareTo(aTime);
+        });
+
+        allConversations.assignAll(parsed);
       }
     } catch (e) {
       errorLog('fetchChats', e);
@@ -75,8 +83,36 @@ class MessagesListScreenController extends GetxController {
 
   void onSearchChanged(String value) => searchQuery.value = value;
 
-  void onOpenConversation(ConversationModel conversation) {
-    Get.toNamed(AppRoutes.chatDetailScreen, arguments: conversation);
+  /// Updates preview/timestamp for a chat after a message is sent.
+  void updateConversationPreview({
+    required String chatId,
+    required String preview,
+    DateTime? sentAt,
+  }) {
+    final index = allConversations.indexWhere((c) => c.id == chatId);
+    final now = sentAt ?? DateTime.now();
+
+    if (index < 0) {
+      // Chat missing from list — pull fresh data from API.
+      fetchChats();
+      return;
+    }
+
+    final current = allConversations[index];
+    final updated = current.copyWith(
+      subtitleLines: [preview],
+      timestamp: ConversationModel.formatTimestamp(now),
+      lastMessageAt: now,
+    );
+
+    // Move this chat to the top so latest message appears first.
+    allConversations.removeAt(index);
+    allConversations.insert(0, updated);
+  }
+
+  Future<void> onOpenConversation(ConversationModel conversation) async {
+    await Get.toNamed(AppRoutes.chatDetailScreen, arguments: conversation);
+    await fetchChats();
   }
 
   @override

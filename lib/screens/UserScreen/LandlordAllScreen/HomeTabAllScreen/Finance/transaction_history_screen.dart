@@ -20,27 +20,89 @@ class TransactionHistoryScreen extends GetView<FinanceController> {
     return Scaffold(
       backgroundColor: ConstColor.screenBackground,
       appBar: GlobalAppBar(title: ConstString.transactionHistory),
-      body: Padding(
-        padding: EdgeInsets.all(16.r),
-        child: Column(
-          children: [
-            Obx(() => CustomSegmentedToggle(
-              options: [SegmentedOption(label: ConstString.outstanding), SegmentedOption(label: ConstString.paid)],
-              selectedIndex: controller.showPaidTab.value ? 1 : 0,
-              onChanged: (i) => controller.selectHistoryTab(i == 1),
-            )),
-            SizedBox(height: 14.h),
-            Expanded(
-              child: Obx(() {
-                final list = controller.historyFilteredTransactions;
-                return ListView.separated(
-                  itemCount: list.length,
-                  separatorBuilder: (_, __) => SizedBox(height: 10.h),
-                  itemBuilder: (context, index) => _TransactionTile(data: list[index], onTap: () => controller.openTransactionDetail(list[index])),
-                );
-              }),
-            ),
-          ],
+      body: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.all(16.r),
+          child: Column(
+            children: [
+              Obx(
+                () => CustomSegmentedToggle(
+                  options: [
+                    SegmentedOption(label: ConstString.outstanding),
+                    SegmentedOption(label: ConstString.paid),
+                  ],
+                  selectedIndex: controller.showPaidTab.value ? 1 : 0,
+                  onChanged: (i) => controller.selectHistoryTab(i == 1),
+                ),
+              ),
+              SizedBox(height: 14.h),
+              Expanded(
+                child: Obx(() {
+                  final isLoading = controller.isLoadingHistory.value;
+                  final list = controller.historyFilteredTransactions;
+                  final loadingMore = controller.isLoadingMoreHistory.value;
+
+                  if (isLoading && list.isEmpty) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: ConstColor.primaryColor,
+                      ),
+                    );
+                  }
+
+                  if (list.isEmpty) {
+                    return Center(
+                      child: CustomText(
+                        title: 'No transactions found',
+                        textSize: 14.sp,
+                        textColor: ConstColor.bodyColor,
+                      ),
+                    );
+                  }
+
+                  return RefreshIndicator(
+                    color: ConstColor.primaryColor,
+                    onRefresh: () =>
+                        controller.fetchHistoryTransactions(reset: true),
+                    child: ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      itemCount: list.length +
+                          (controller.historyHasMore.value ? 1 : 0),
+                      separatorBuilder: (_, _) => SizedBox(height: 10.h),
+                      itemBuilder: (context, index) {
+                        if (index >= list.length) {
+                          return Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8.h),
+                            child: loadingMore
+                                ? const Center(
+                                    child: CircularProgressIndicator(
+                                      color: ConstColor.primaryColor,
+                                    ),
+                                  )
+                                : TextButton(
+                                    onPressed: controller
+                                        .loadMoreHistoryTransactions,
+                                    child: CustomText(
+                                      title: 'Load more',
+                                      textSize: 14.sp,
+                                      fontWeight: FontWeight.w600,
+                                      textColor: ConstColor.primaryColor,
+                                    ),
+                                  ),
+                          );
+                        }
+                        return _TransactionTile(
+                          data: list[index],
+                          onTap: () =>
+                              controller.openTransactionDetail(list[index]),
+                        );
+                      },
+                    ),
+                  );
+                }),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -73,7 +135,9 @@ class _TransactionTile extends StatelessWidget {
         child: Row(
           children: [
             CustomIconBadge(
-              icon: data.status == TransactionStatus.paid ? Icons.check_circle_outline_rounded : Icons.schedule_rounded,
+              icon: data.status == TransactionStatus.paid
+                  ? Icons.check_circle_outline_rounded
+                  : Icons.schedule_rounded,
               iconColor: data.status.color,
               backgroundColor: data.status.bg,
               size: 36,
@@ -83,19 +147,38 @@ class _TransactionTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CustomText(title: data.tenantName, textSize: 13.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor, maxLine: 1),
+                  CustomText(
+                    title: data.tenantName,
+                    textSize: 13.sp,
+                    fontWeight: FontWeight.w700,
+                    textColor: ConstColor.titleColor,
+                    maxLine: 1,
+                  ),
                   SizedBox(height: 2.h),
-                  CustomText(title: '${data.unitLabel} · ${data.propertyName} · ${data.dueDateLabel}', textSize: 11.sp, textColor: ConstColor.bodyColor, maxLine: 1),
+                  CustomText(
+                    title:
+                        '${data.unitLabel} · ${data.propertyName} · ${data.dueDateLabel}',
+                    textSize: 11.sp,
+                    textColor: ConstColor.bodyColor,
+                    maxLine: 1,
+                  ),
                 ],
               ),
             ),
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                CustomText(title: '£${data.amount.toStringAsFixed(0)}', textSize: 14.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor),
+                CustomText(
+                  title: '£${data.amount.toStringAsFixed(0)}',
+                  textSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                  textColor: ConstColor.titleColor,
+                ),
                 SizedBox(height: 2.h),
                 CustomText(
-                  title: data.status == TransactionStatus.paid ? ConstString.paid : (data.extraNoteLabel ?? data.status.label),
+                  title: data.status == TransactionStatus.paid
+                      ? ConstString.paid
+                      : (data.extraNoteLabel ?? data.status.label),
                   textSize: 11.sp,
                   fontWeight: FontWeight.w600,
                   textColor: data.status.color,

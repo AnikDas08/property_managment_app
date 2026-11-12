@@ -124,29 +124,6 @@ class PaymentRecordDetailScreen extends GetView<FinanceController> {
             ),
             SizedBox(height: 20.h),
             CustomElevatedButton(
-              onPressed: () => controller.downloadPaymentReceipt(data),
-              child: CustomText(
-                title: ConstString.downloadReceipt,
-                textColor: Colors.white,
-                textSize: 14.sp,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            SizedBox(height: 10.h),
-            CustomElevatedButton(
-              onPressed: () => controller.downloadPaymentReceipt(data),
-              isOutLined: true,
-              elevation: 0,
-              outLineColour: ConstColor.dividerColor,
-              child: CustomText(
-                title: ConstString.downloadPdf,
-                textColor: ConstColor.titleColor,
-                textSize: 14.sp,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            SizedBox(height: 10.h),
-            CustomElevatedButton(
               onPressed: () => controller.undoPayment(data.id),
               color: ConstColor.errorColor.withAlpha(5),
               borderColor: ConstColor.errorColor,

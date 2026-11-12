@@ -27,25 +27,16 @@ class PaymentSuccessScreen extends StatelessWidget {
               SizedBox(height: 6.h),
               CustomText(title: ConstString.allCaughtUpSubtitle, textSize: 13.sp, textColor: ConstColor.bodyColor, textAlign: TextAlign.center),
               SizedBox(height: 24.h),
-              Row(
-                children: [
-                  Expanded(
-                    child: CustomElevatedButton(
-                      onPressed: () => Get.until((route) => route.settings.name == AppRoutes.navBar),
-                      isOutLined: true,
-                      elevation: 0,
-                      outLineColour: ConstColor.dividerColor,
-                      child: CustomText(title: ConstString.backToHome, textColor: ConstColor.titleColor, textSize: 13.sp, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  SizedBox(width: 12.w),
-                  Expanded(
-                    child: CustomElevatedButton(
-                      onPressed: () {}, // TODO: navigate to the newly-created receipt once backend returns its id
-                      child: CustomText(title: ConstString.viewReceipt, textColor: Colors.white, textSize: 13.sp, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ],
+              CustomElevatedButton(
+                onPressed: () => Get.until(
+                  (route) => route.settings.name == AppRoutes.navBar,
+                ),
+                child: CustomText(
+                  title: ConstString.backToHome,
+                  textColor: Colors.white,
+                  textSize: 13.sp,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ],
           ),
