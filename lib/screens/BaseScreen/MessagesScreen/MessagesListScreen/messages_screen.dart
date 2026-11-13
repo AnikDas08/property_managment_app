@@ -13,6 +13,7 @@ class MessagesListScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<MessagesListScreenController>(
       init: MessagesListScreenController(),
+      global: true,
       builder: (controller) {
         return Scaffold(
           backgroundColor: Colors.white,
@@ -38,6 +39,8 @@ class MessagesListScreen extends StatelessWidget {
                   SizedBox(height: 4.h),
                   Expanded(
                     child: Obx(() {
+                      // Touch RxList so preview/sort updates rebuild the list.
+                      final _ = controller.allConversations.length;
                       if (controller.isLoading.value &&
                           controller.allConversations.isEmpty) {
                         return const Center(

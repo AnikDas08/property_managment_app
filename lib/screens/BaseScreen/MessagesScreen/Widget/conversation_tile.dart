@@ -39,6 +39,42 @@ class ConversationModel {
     this.rawData,
   });
 
+  ConversationModel copyWith({
+    String? id,
+    String? avatarUrl,
+    bool? isOnline,
+    bool? isGroup,
+    String? title,
+    String? tag,
+    List<String>? subtitleLines,
+    String? timestamp,
+    int? unreadCount,
+    String? communicationType,
+    String? referenceId,
+    String? peerId,
+    String? peerRole,
+    DateTime? lastMessageAt,
+    Map<String, dynamic>? rawData,
+  }) {
+    return ConversationModel(
+      id: id ?? this.id,
+      avatarUrl: avatarUrl ?? this.avatarUrl,
+      isOnline: isOnline ?? this.isOnline,
+      isGroup: isGroup ?? this.isGroup,
+      title: title ?? this.title,
+      tag: tag ?? this.tag,
+      subtitleLines: subtitleLines ?? this.subtitleLines,
+      timestamp: timestamp ?? this.timestamp,
+      unreadCount: unreadCount ?? this.unreadCount,
+      communicationType: communicationType ?? this.communicationType,
+      referenceId: referenceId ?? this.referenceId,
+      peerId: peerId ?? this.peerId,
+      peerRole: peerRole ?? this.peerRole,
+      lastMessageAt: lastMessageAt ?? this.lastMessageAt,
+      rawData: rawData ?? this.rawData,
+    );
+  }
+
   factory ConversationModel.fromJson(Map<String, dynamic> json) {
     final participants = (json['participants'] as List?)
             ?.whereType<Map>()
@@ -57,27 +93,48 @@ class ConversationModel {
       avatar = null;
     }
 
-    final lastMessage = json['lastMessage'] is Map
-        ? Map<String, dynamic>.from(json['lastMessage'] as Map)
-        : null;
+    Map<String, dynamic>? lastMessage;
+    final rawLast = json['lastMessage'] ??
+        json['latestMessage'] ??
+        json['last_message'];
+    if (rawLast is Map) {
+      lastMessage = Map<String, dynamic>.from(rawLast);
+    } else if (json['messages'] is List) {
+      final messages = (json['messages'] as List)
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
+      if (messages.isNotEmpty) {
+        lastMessage = messages.last;
+      }
+    }
 
-    final text = lastMessage?['text']?.toString().trim() ?? '';
-    final image = lastMessage?['image']?.toString() ?? '';
+    final text = lastMessage?['text']?.toString().trim() ??
+        lastMessage?['message']?.toString().trim() ??
+        lastMessage?['content']?.toString().trim() ??
+        '';
+    final rawImage = lastMessage?['image']?.toString() ?? '';
+    final image = rawImage.isEmpty || rawImage.toLowerCase() == 'null'
+        ? ''
+        : rawImage;
     final type = lastMessage?['type']?.toString() ?? 'text';
 
-    String preview;
+    final String preview;
     if (text.isNotEmpty) {
       preview = text;
     } else if (image.isNotEmpty || type == 'image') {
       preview = 'Photo';
+    } else if (lastMessage == null) {
+      preview = 'No messages yet';
     } else {
       preview = 'No messages yet';
     }
 
     final createdAtRaw = lastMessage?['createdAt']?.toString() ??
+        lastMessage?['updatedAt']?.toString() ??
         json['updatedAt']?.toString() ??
         json['createdAt']?.toString();
-    final lastMessageAt = createdAtRaw != null
+    final lastMessageAt = createdAtRaw != null && createdAtRaw.isNotEmpty
         ? DateTime.tryParse(createdAtRaw)?.toLocal()
         : null;
 
@@ -120,6 +177,8 @@ class ConversationModel {
             : '${label[0].toUpperCase()}${label.substring(1)}';
     }
   }
+
+  static String formatTimestamp(DateTime? dt) => _formatTimestamp(dt);
 
   static String _formatTimestamp(DateTime? dt) {
     if (dt == null) return '';

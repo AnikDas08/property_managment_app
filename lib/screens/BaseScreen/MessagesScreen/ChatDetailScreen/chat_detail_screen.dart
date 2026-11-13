@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/svg.dart';
@@ -17,6 +19,7 @@ class ChatDetailScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<ChatDetailScreenController>(
       init: ChatDetailScreenController(),
+      global: false,
       builder: (controller) {
         final conversation = controller.conversation;
         final String? addressLine =
@@ -202,10 +205,17 @@ class ChatDetailScreen extends StatelessWidget {
                   );
                 }),
               ),
-              _MessageInputBar(
-                controller: controller.messageController,
-                onSend: controller.onSend,
-              ),
+              Obx(() {
+                final pendingPath = controller.pendingImagePath.value;
+                return _MessageInputBar(
+                  controller: controller.messageController,
+                  onSend: controller.onSend,
+                  onAttach: controller.pickImage,
+                  pendingImagePath: pendingPath,
+                  onClearImage: controller.clearPendingImage,
+                  isSending: controller.isSending.value,
+                );
+              }),
             ],
           ),
         );
@@ -217,49 +227,136 @@ class ChatDetailScreen extends StatelessWidget {
 class _MessageInputBar extends StatelessWidget {
   final TextEditingController controller;
   final VoidCallback onSend;
+  final VoidCallback onAttach;
+  final VoidCallback onClearImage;
+  final String? pendingImagePath;
+  final bool isSending;
 
-  const _MessageInputBar({required this.controller, required this.onSend});
+  const _MessageInputBar({
+    required this.controller,
+    required this.onSend,
+    required this.onAttach,
+    required this.onClearImage,
+    this.pendingImagePath,
+    this.isSending = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final hasPendingImage =
+        pendingImagePath != null && pendingImagePath!.isNotEmpty;
+
     return Padding(
       padding: EdgeInsets.all(12.w),
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.attach_file_rounded, size: 22.sp, color: ConstColor.bodyColor),
-            SizedBox(width: 10.w),
-            Expanded(
-              child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 14.w),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
-                  borderRadius: BorderRadius.circular(24.r),
-                ),
-                child: TextField(
-                  controller: controller,
-                  style: TextStyle(fontSize: 14.sp, color: ConstColor.titleColor),
-                  decoration: InputDecoration(
-                    border: InputBorder.none,
-                    hintText: 'Type a message...',
-                    hintStyle: TextStyle(fontSize: 14.sp, color: ConstColor.bodyColor),
-                    isDense: true,
-                    contentPadding: EdgeInsets.symmetric(vertical: 12.h),
+            if (hasPendingImage) ...[
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(10.r),
+                    child: Image.file(
+                      File(pendingImagePath!),
+                      width: 72.w,
+                      height: 72.w,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  Positioned(
+                    top: -6,
+                    right: -6,
+                    child: InkWell(
+                      onTap: isSending ? null : onClearImage,
+                      child: Container(
+                        width: 22.w,
+                        height: 22.w,
+                        decoration: const BoxDecoration(
+                          color: Colors.black54,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Icons.close,
+                          size: 14.sp,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 8.h),
+            ],
+            Row(
+              children: [
+                InkWell(
+                  onTap: isSending ? null : onAttach,
+                  child: Icon(
+                    Icons.attach_file_rounded,
+                    size: 22.sp,
+                    color: ConstColor.bodyColor,
                   ),
                 ),
-              ),
-            ),
-            SizedBox(width: 10.w),
-            InkWell(
-              onTap: onSend,
-              child: Container(
-                width: 40.w,
-                height: 40.w,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: ConstColor.primaryColor, shape: BoxShape.circle),
-                child: Icon(Icons.send_rounded, size: 18.sp, color: Colors.white),
-              ),
+                SizedBox(width: 10.w),
+                Expanded(
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 14.w),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF1F5F9),
+                      borderRadius: BorderRadius.circular(24.r),
+                    ),
+                    child: TextField(
+                      controller: controller,
+                      enabled: !isSending,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        color: ConstColor.titleColor,
+                      ),
+                      decoration: InputDecoration(
+                        border: InputBorder.none,
+                        hintText: 'Type a message...',
+                        hintStyle: TextStyle(
+                          fontSize: 14.sp,
+                          color: ConstColor.bodyColor,
+                        ),
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(vertical: 12.h),
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(width: 10.w),
+                InkWell(
+                  onTap: isSending ? null : onSend,
+                  child: Container(
+                    width: 40.w,
+                    height: 40.w,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: ConstColor.primaryColor,
+                      shape: BoxShape.circle,
+                    ),
+                    child: isSending
+                        ? SizedBox(
+                            width: 18.w,
+                            height: 18.w,
+                            child: const CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : Icon(
+                            Icons.send_rounded,
+                            size: 18.sp,
+                            color: Colors.white,
+                          ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

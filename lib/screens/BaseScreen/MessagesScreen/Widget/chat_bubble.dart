@@ -33,18 +33,31 @@ class ChatMessageModel {
     Map<String, dynamic> json, {
     required String currentUserId,
     String? peerId,
+    bool? forceIsMe,
   }) {
-    final sender = json['sender'] is Map
-        ? Map<String, dynamic>.from(json['sender'] as Map)
-        : null;
-    final senderId =
-        sender?['_id']?.toString() ?? sender?['id']?.toString() ?? '';
+    Map<String, dynamic>? sender;
+    String senderId = '';
 
-    bool isMe = false;
-    if (currentUserId.isNotEmpty && senderId.isNotEmpty) {
-      isMe = senderId == currentUserId;
-    } else if (peerId != null && peerId.isNotEmpty && senderId.isNotEmpty) {
-      isMe = senderId != peerId;
+    final rawSender = json['sender'];
+    if (rawSender is Map) {
+      sender = Map<String, dynamic>.from(rawSender);
+      senderId = sender['_id']?.toString() ?? sender['id']?.toString() ?? '';
+    } else if (rawSender != null) {
+      senderId = rawSender.toString();
+    }
+    if (senderId.isEmpty) {
+      senderId = json['senderId']?.toString() ??
+          json['sender_id']?.toString() ??
+          '';
+    }
+
+    bool isMe = forceIsMe ?? false;
+    if (forceIsMe == null) {
+      if (currentUserId.isNotEmpty && senderId.isNotEmpty) {
+        isMe = senderId == currentUserId;
+      } else if (peerId != null && peerId.isNotEmpty && senderId.isNotEmpty) {
+        isMe = senderId != peerId;
+      }
     }
 
     String? image = json['image']?.toString();
