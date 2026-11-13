@@ -140,18 +140,23 @@ class ContrutorScheduleVisitScreen
                     SizedBox(height: 20.h),
 
                     // Confirm Visit Button
-                    CustomElevatedButton(
-                      height: 48,
-                      color: ConstColor.primaryColor,
-                      buttonBorderRadius: 12,
-                      onPressed: controller.onConfirmVisit,
-                      child: CustomText(
-                        title: ConstString.confirmVisit,
-                        textSize: 14.sp,
-                        fontWeight: FontWeight.w600,
-                        textColor: Colors.white,
-                      ),
-                    ),
+                    Obx(() {
+                      if (controller.isLoading.value) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      return CustomElevatedButton(
+                        height: 48,
+                        color: ConstColor.primaryColor,
+                        buttonBorderRadius: 12,
+                        onPressed: controller.onConfirmVisit,
+                        child: CustomText(
+                          title: ConstString.confirmVisit,
+                          textSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                          textColor: Colors.white,
+                        ),
+                      );
+                    }),
                   ],
                 ),
               ),

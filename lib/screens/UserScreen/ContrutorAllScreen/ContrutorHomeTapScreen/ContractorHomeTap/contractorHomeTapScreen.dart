@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:imusa04_landlord_app/constant/const_color.dart';
 import 'package:imusa04_landlord_app/constant/const_string.dart';
 import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
+import 'package:imusa04_landlord_app/widget/AppLoader/app_loader.dart';
 import 'package:imusa04_landlord_app/widget/GlobalAppBar/global_app_bar.dart';
 import 'package:imusa04_landlord_app/widget/text/custom_text.dart';
 import 'package:imusa04_landlord_app/screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobTapScreen/controller/contrutorJobTapController.dart';
@@ -23,8 +24,15 @@ class ContractorHomeTapScreen extends GetView<ContractorHomeTapController> {
       backgroundColor: ConstColor.screenBackground,
       drawer: const ContractorDrawer(),
       body: SafeArea(
-        child: Obx(
-          () => ListView(
+        child: RefreshIndicator(
+          onRefresh: controller.getDashboardData,
+          color: ConstColor.primaryColor,
+          backgroundColor: Colors.white,
+          child: Obx(() {
+            if (controller.isLoading.value && controller.upcomingJobs.isEmpty) {
+              return const Center(child: AppLoader());
+            }
+            return ListView(
             padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 24.h),
             children: [
               //=========Top Header Row=========//
@@ -32,8 +40,10 @@ class ContractorHomeTapScreen extends GetView<ContractorHomeTapController> {
               SizedBox(height: 16.h),
 
               //=========Next Schedule Gradient Card=========//
-              _buildNextScheduleCard(),
-              SizedBox(height: 16.h),
+              if (controller.hasNextSchedule.value) ...[
+                _buildNextScheduleCard(),
+                SizedBox(height: 16.h),
+              ],
 
               //=========Job Status 2x2 Grid=========//
               _buildStatusCardsGrid(),
@@ -73,6 +83,17 @@ class ContractorHomeTapScreen extends GetView<ContractorHomeTapController> {
               SizedBox(height: 10.h),
 
               //=========Upcoming Jobs Cards List=========//
+              if (controller.upcomingJobs.isEmpty)
+                Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(20.h),
+                    child: CustomText(
+                      title: "No upcoming jobs.",
+                      textColor: ConstColor.bodyColor,
+                      textSize: 14.sp,
+                    ),
+                  ),
+                ),
               ...controller.upcomingJobs.map(
                 (job) => Padding(
                   padding: EdgeInsets.only(bottom: 10.h),
@@ -83,10 +104,10 @@ class ContractorHomeTapScreen extends GetView<ContractorHomeTapController> {
                 ),
               ),
             ],
-          ),
-        ),
+          );
+        }),
       ),
-    );
+    ),);
   }
 
   //=========Top Header Row=========//
@@ -105,12 +126,14 @@ class ContractorHomeTapScreen extends GetView<ContractorHomeTapController> {
         ),
         ClipRRect(
           borderRadius: BorderRadius.circular(20.r),
-          child: const AppImage(
-            path: 'assets/images/home_screen_property.png',
+          child: Obx(() => AppImage(
+            path: controller.contractorImage.value.isNotEmpty ? controller.contractorImage.value : 'assets/images/home_screen_property.png',
             width: 40,
             height: 40,
             fit: BoxFit.cover,
-          ),
+            fallbackIcon: Icons.person_outline,
+            name: controller.contractorName.value,
+          )),
         ),
         SizedBox(width: 10.w),
         Expanded(
@@ -128,14 +151,15 @@ class ContractorHomeTapScreen extends GetView<ContractorHomeTapController> {
                 textSize: 16.sp,
                 fontWeight: FontWeight.w700,
                 textColor: ConstColor.titleColor,
+                maxLine: 1,
               ),
             ],
           ),
         ),
-        AppBarBell(
+        Obx(() => AppBarBell(
           onTap: controller.onNotificationTap,
-          badgeCount: 0,
-        ),
+          badgeCount: controller.unreadNotificationsCount.value,
+        )),
       ],
     );
   }
@@ -467,6 +491,47 @@ class _UpcomingJobCardTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Color statusBg;
+    Color statusTextColor;
+    String statusText;
+
+    switch (job.status) {
+      case ContractorJobStatus.pending:
+      case ContractorJobStatus.waitingApproval:
+      case ContractorJobStatus.rejected:
+        statusBg = const Color(0xFFFEF3C7);
+        statusTextColor = const Color(0xFFD97706);
+        statusText = ConstString.pending;
+        if (job.status == ContractorJobStatus.waitingApproval) {
+            statusText = "Waiting Approval";
+        } else if (job.status == ContractorJobStatus.rejected) {
+            statusText = "Rejected";
+            statusBg = const Color(0xFFFEE2E2);
+            statusTextColor = ConstColor.errorColor;
+        }
+        break;
+      case ContractorJobStatus.scheduled:
+        statusBg = const Color(0xFFDBEAFE);
+        statusTextColor = ConstColor.primaryColor;
+        statusText = ConstString.scheduled;
+        break;
+      case ContractorJobStatus.inProgress:
+        statusBg = const Color(0xFFDBEAFE);
+        statusTextColor = ConstColor.primaryColor;
+        statusText = ConstString.inProgress;
+        break;
+      case ContractorJobStatus.completed:
+        statusBg = const Color(0xFFDCFCE7);
+        statusTextColor = const Color(0xFF16A34A);
+        statusText = ConstString.completed;
+        break;
+      case ContractorJobStatus.cancelled:
+        statusBg = const Color(0xFFFEE2E2);
+        statusTextColor = ConstColor.errorColor;
+        statusText = "Cancelled";
+        break;
+    }
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -552,14 +617,14 @@ class _UpcomingJobCardTile extends StatelessWidget {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.h),
               decoration: BoxDecoration(
-                color: const Color(0xFFDBEAFE),
+                color: statusBg,
                 borderRadius: BorderRadius.circular(12.r),
               ),
               child: CustomText(
-                title: ConstString.scheduled,
+                title: statusText,
                 textSize: 10.sp,
                 fontWeight: FontWeight.w600,
-                textColor: ConstColor.primaryColor,
+                textColor: statusTextColor,
               ),
             ),
           ],

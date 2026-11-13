@@ -1,74 +1,141 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/app_api_url.dart';
 import 'package:imusa04_landlord_app/constant/const_color.dart';
 import 'package:imusa04_landlord_app/routes/app_routes/app_routes.dart';
 import 'package:imusa04_landlord_app/screens/BaseScreen/NavBar/controller/navbar_controller.dart';
 import 'package:imusa04_landlord_app/screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobTapScreen/controller/contrutorJobTapController.dart';
+import 'package:imusa04_landlord_app/service/api/api_service.dart';
+import 'package:imusa04_landlord_app/utils/log_print.dart';
+
 
 class ContractorHomeTapController extends GetxController {
-  final RxString contractorName = 'Sarah 👋'.obs;
-  final RxString nextScheduleTime = '4:30 PM'.obs;
-  final RxString nextScheduleDateTag = 'Today · 4 Oct'.obs;
-  final RxString nextScheduleAddress = '12 Park Lane · Flat 2A'.obs;
+  final RxString contractorName = ' 👋'.obs;
+  final RxString contractorImage = ''.obs;
 
-  final RxInt pendingReviewCount = 1.obs;
-  final RxInt scheduledJobsCount = 2.obs;
-  final RxInt inProgressCount = 3.obs;
-  final RxInt completedCount = 2.obs;
+  final RxString nextScheduleTime = ''.obs;
+  final RxString nextScheduleDateTag = ''.obs;
+  final RxString nextScheduleAddress = ''.obs;
+  final RxString nextScheduleId = ''.obs;
+  final RxBool hasNextSchedule = false.obs;
 
-  final RxList<ContractorJobModel> upcomingJobs = <ContractorJobModel>[
-    const ContractorJobModel(
-      id: '4',
-      refCode: '#JOB-1004',
-      title: 'Window latch broken',
-      address: '12 Park Lane · Flat 2A',
-      priorityLabel: 'Low',
-      priorityColor: ConstColor.tenantIconColor,
-      description: 'Living room window latch handle loose.',
-      mediaUrls: ['assets/images/home_screen_property.png'],
-      assignedByLandlord: 'John Smith (Landlord)',
-      tenantName: 'Sarah Johnson',
-      tenantPhone: '+44 7700 900456',
-      dateTimeLabel: 'Mar 14, 11:30 AM',
-      status: ContractorJobStatus.scheduled,
-      visitDate: '14-03-2026',
-      visitTime: '11:30 AM',
-    ),
-    const ContractorJobModel(
-      id: '4b',
-      refCode: '#JOB-1004',
-      title: 'Window latch broken',
-      address: '12 Park Lane · Flat 2A',
-      priorityLabel: 'Low',
-      priorityColor: ConstColor.tenantIconColor,
-      description: 'Living room window latch handle loose.',
-      mediaUrls: ['assets/images/home_screen_property.png'],
-      assignedByLandlord: 'John Smith (Landlord)',
-      tenantName: 'Sarah Johnson',
-      tenantPhone: '+44 7700 900456',
-      dateTimeLabel: 'Mar 14, 11:30 AM',
-      status: ContractorJobStatus.scheduled,
-      visitDate: '14-03-2026',
-      visitTime: '11:30 AM',
-    ),
-    const ContractorJobModel(
-      id: '4c',
-      refCode: '#JOB-1004',
-      title: 'Window latch broken',
-      address: '12 Park Lane · Flat 2A',
-      priorityLabel: 'Low',
-      priorityColor: ConstColor.tenantIconColor,
-      description: 'Living room window latch handle loose.',
-      mediaUrls: ['assets/images/home_screen_property.png'],
-      assignedByLandlord: 'John Smith (Landlord)',
-      tenantName: 'Sarah Johnson',
-      tenantPhone: '+44 7700 900456',
-      dateTimeLabel: 'Mar 14, 11:30 AM',
-      status: ContractorJobStatus.scheduled,
-      visitDate: '14-03-2026',
-      visitTime: '11:30 AM',
-    ),
-  ].obs;
+  final RxInt pendingReviewCount = 0.obs;
+  final RxInt scheduledJobsCount = 0.obs;
+  final RxInt inProgressCount = 0.obs;
+  final RxInt completedCount = 0.obs;
+
+  final RxInt unreadNotificationsCount = 0.obs;
+
+  final RxBool isLoading = false.obs;
+
+  final RxList<ContractorJobModel> upcomingJobs = <ContractorJobModel>[].obs;
+
+  @override
+  void onInit() {
+    super.onInit();
+    getDashboardData();
+  }
+
+  Future<void> getDashboardData() async {
+    isLoading.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(AppApiUrl.instance.contractorDashboard);
+      if (response != null && response['success'] == true) {
+        final data = response['data'];
+        if (data != null) {
+          // Parse contractor info
+          final contractorInfo = data['contractor'];
+          if (contractorInfo != null) {
+            contractorName.value = '${contractorInfo['firstName'] ?? ''} 👋';
+            contractorImage.value = contractorInfo['profileImage'] ?? '';
+          }
+
+          unreadNotificationsCount.value = data['unreadNotificationsCount'] ?? 0;
+
+          // Parse next schedule
+          final nextSchedule = data['nextSchedule'];
+          if (nextSchedule != null) {
+            hasNextSchedule.value = true;
+            nextScheduleTime.value = nextSchedule['scheduledTime'] ?? '';
+            nextScheduleDateTag.value = nextSchedule['badgeDate'] ?? '';
+            nextScheduleAddress.value = nextSchedule['location'] ?? '';
+            nextScheduleId.value = nextSchedule['id'] ?? '';
+          } else {
+            hasNextSchedule.value = false;
+          }
+
+          // Parse overview
+          final overview = data['overview'];
+          if (overview != null) {
+            pendingReviewCount.value = overview['pendingReviewCount'] ?? 0;
+            scheduledJobsCount.value = overview['assignedJobsCount'] ?? 0;
+            inProgressCount.value = overview['inProgressCount'] ?? 0;
+            completedCount.value = overview['completedThisMonthCount'] ?? 0;
+          }
+
+          // Parse upcoming jobs
+          final upcomingJobsData = data['upcomingJobs'];
+          if (upcomingJobsData != null) {
+            final items = upcomingJobsData['items'] as List<dynamic>? ?? [];
+            upcomingJobs.value = items.map((item) {
+              return ContractorJobModel(
+                id: item['id']?.toString() ?? '',
+                refCode: item['jobId']?.toString() ?? '',
+                title: item['title']?.toString() ?? '',
+                address: item['location']?.toString() ?? '',
+                priorityLabel: _capitalize(item['priority']?.toString() ?? 'Low'),
+                priorityColor: _getPriorityColor(item['priority']?.toString()),
+                description: '', // Not in this API
+                mediaUrls: item['image'] != null ? [item['image']] : [],
+                assignedByLandlord: '',
+                tenantName: '',
+                tenantPhone: '',
+                dateTimeLabel: item['dateFormatted']?.toString() ?? '',
+                status: _parseStatus(item['contractorStatus']?.toString()),
+                visitDate: item['scheduledDate']?.toString() ?? '',
+                visitTime: item['scheduledTime']?.toString() ?? '',
+              );
+            }).toList();
+          }
+        }
+      }
+    } catch (e) {
+      errorLog("getDashboardData error", e);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  String _capitalize(String s) {
+    if (s.isEmpty) return s;
+    return s[0].toUpperCase() + s.substring(1).toLowerCase();
+  }
+
+  Color _getPriorityColor(String? priority) {
+    if (priority == 'urgent' || priority == 'high') return ConstColor.errorColor;
+    if (priority == 'medium') return const Color(0xFFF59E0B);
+    return ConstColor.primaryColor;
+  }
+
+  ContractorJobStatus _parseStatus(String? status) {
+    switch (status) {
+      case 'pending':
+      case 'assigned':
+        return ContractorJobStatus.pending;
+      case 'scheduled':
+        return ContractorJobStatus.scheduled;
+      case 'in_progress':
+        return ContractorJobStatus.inProgress;
+      case 'invoice_submitted':
+        // No invoiceSubmitted in ContractorJobStatus enum, treating as completed or inProgress based on requirement
+        // Assuming completed for now since invoice is submitted after completion
+        return ContractorJobStatus.completed;
+      case 'completed':
+        return ContractorJobStatus.completed;
+      default:
+        return ContractorJobStatus.pending;
+    }
+  }
 
   void onOpenDrawer(BuildContext context) {
     Scaffold.of(context).openDrawer();
@@ -79,27 +146,15 @@ class ContractorHomeTapController extends GetxController {
   }
 
   void onViewDetails() {
-    const inProgressJob = ContractorJobModel(
-      id: '3',
-      refCode: '#JOB-1000',
-      title: 'Kitchen sink leaking',
-      address: 'Flat 3, 12 Park Lane, London, SW1A 1AA',
-      priorityLabel: 'High',
-      priorityColor: ConstColor.errorColor,
-      description:
-          'Water dripping from pipe under kitchen sink. Tenant reports it started this morning. Access via front door — tenant will be home after 1 PM.',
-      mediaUrls: [
-        'assets/images/home_screen_property.png',
-        'assets/images/home_screen_property.png',
-        'assets/images/home_screen_property.png',
-      ],
-      assignedByLandlord: 'John Smith (Landlord)',
-      tenantName: 'Sarah Johnson',
-      tenantPhone: '+44 7700 900456',
-      dateTimeLabel: 'Today, 4:30 PM',
-      status: ContractorJobStatus.inProgress,
-    );
-    Get.toNamed(AppRoutes.contractorJobDetailsScreen, arguments: inProgressJob);
+    if (hasNextSchedule.value && nextScheduleId.value.isNotEmpty) {
+       // Ideally fetch job by ID or find in upcomingJobs, for now redirect to Job details dummy
+       final job = upcomingJobs.firstWhere((j) => j.id == nextScheduleId.value, orElse: () => const ContractorJobModel(
+          id: '0', refCode: '', title: '', address: '', priorityLabel: '', priorityColor: Colors.transparent, description: '', mediaUrls: [], assignedByLandlord: '', tenantName: '', tenantPhone: '', dateTimeLabel: '', status: ContractorJobStatus.pending
+       ));
+       if (job.id != '0') {
+           Get.toNamed(AppRoutes.contractorJobDetailsScreen, arguments: job);
+       }
+    }
   }
 
   void onStatusCardTap(String statusFilter) {

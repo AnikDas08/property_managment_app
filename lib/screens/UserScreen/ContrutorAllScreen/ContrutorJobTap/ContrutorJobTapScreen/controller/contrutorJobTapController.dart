@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/app_api_url.dart';
 import 'package:imusa04_landlord_app/constant/const_color.dart';
 import 'package:imusa04_landlord_app/routes/app_routes/app_routes.dart';
+import 'package:imusa04_landlord_app/service/api/api_service.dart';
+import 'package:imusa04_landlord_app/utils/log_print.dart';
 
-enum ContractorJobStatus { pending, scheduled, inProgress, completed }
+enum ContractorJobStatus { pending, scheduled, inProgress, completed, cancelled, rejected, waitingApproval }
 
 class ContractorJobModel {
   final String id;
@@ -17,6 +20,7 @@ class ContractorJobModel {
   final String assignedByLandlord;
   final String tenantName;
   final String tenantPhone;
+  final String? tenantProfileImage;
   final String dateTimeLabel;
   final ContractorJobStatus status;
   final String? visitDate;
@@ -37,6 +41,7 @@ class ContractorJobModel {
     required this.assignedByLandlord,
     required this.tenantName,
     required this.tenantPhone,
+    this.tenantProfileImage,
     required this.dateTimeLabel,
     required this.status,
     this.visitDate,
@@ -53,6 +58,7 @@ class ContractorJobModel {
     String? visitMessage,
     double? invoiceAmount,
     String? invoiceNotes,
+    String? tenantProfileImage,
   }) {
     return ContractorJobModel(
       id: id,
@@ -66,6 +72,7 @@ class ContractorJobModel {
       assignedByLandlord: assignedByLandlord,
       tenantName: tenantName,
       tenantPhone: tenantPhone,
+      tenantProfileImage: tenantProfileImage ?? this.tenantProfileImage,
       dateTimeLabel: dateTimeLabel,
       status: status ?? this.status,
       visitDate: visitDate ?? this.visitDate,
@@ -90,136 +97,8 @@ class ContrutorJobTapController extends GetxController {
     'Completed',
   ];
 
-  final RxList<ContractorJobModel> allJobs = <ContractorJobModel>[
-    const ContractorJobModel(
-      id: '1',
-      refCode: '#JOB-1000',
-      title: 'Kitchen sink leaking',
-      address: 'Flat 3, 12 Park Lane, London, SW1A 1AA',
-      priorityLabel: 'High',
-      priorityColor: ConstColor.errorColor,
-      description:
-          'Water dripping from pipe under kitchen sink. Tenant reports it started this morning. Access via front door — tenant will be home after 1 PM.',
-      mediaUrls: [
-        'assets/images/home_screen_property.png',
-        'assets/images/home_screen_property.png',
-        'assets/images/home_screen_property.png',
-      ],
-      assignedByLandlord: 'John Smith (Landlord)',
-      tenantName: 'Sarah Johnson',
-      tenantPhone: '+44 7700 900456',
-      dateTimeLabel: 'Today, 4:30 PM',
-      status: ContractorJobStatus.pending,
-    ),
-    const ContractorJobModel(
-      id: '2',
-      refCode: '#JOB-1001',
-      title: 'Boiler not working',
-      address: '12 Park Lane · Flat 2A',
-      priorityLabel: 'High',
-      priorityColor: ConstColor.errorColor,
-      description: 'Boiler pressure low and pilot light went off.',
-      mediaUrls: ['assets/images/home_screen_property.png'],
-      assignedByLandlord: 'John Smith (Landlord)',
-      tenantName: 'Sarah Johnson',
-      tenantPhone: '+44 7700 900456',
-      dateTimeLabel: 'Tomorrow, 10:00 AM',
-      status: ContractorJobStatus.pending,
-    ),
-    const ContractorJobModel(
-      id: '3',
-      refCode: '#JOB-1003',
-      title: 'Radiator not heating',
-      address: '12 Park Lane · Flat 2A',
-      priorityLabel: 'Medium',
-      priorityColor: ConstColor.contractorIconColor,
-      description: 'Radiator in bedroom stays cold when heating is on.',
-      mediaUrls: ['assets/images/home_screen_property.png'],
-      assignedByLandlord: 'John Smith (Landlord)',
-      tenantName: 'Sarah Johnson',
-      tenantPhone: '+44 7700 900456',
-      dateTimeLabel: 'Mar 12, 3:00 PM',
-      status: ContractorJobStatus.inProgress,
-      invoiceAmount: 150.00,
-    ),
-    const ContractorJobModel(
-      id: '4',
-      refCode: '#JOB-1004',
-      title: 'Window latch broken',
-      address: '12 Park Lane · Flat 2A',
-      priorityLabel: 'Low',
-      priorityColor: ConstColor.tenantIconColor,
-      description: 'Living room window latch handle loose.',
-      mediaUrls: ['assets/images/home_screen_property.png'],
-      assignedByLandlord: 'John Smith (Landlord)',
-      tenantName: 'Sarah Johnson',
-      tenantPhone: '+44 7700 900456',
-      dateTimeLabel: 'Mar 14, 11:30 AM',
-      status: ContractorJobStatus.scheduled,
-      visitDate: '14-03-2026',
-      visitTime: '11:30 AM',
-    ),
-    const ContractorJobModel(
-      id: '5',
-      refCode: '#JOB-1005',
-      title: 'Tap replacement',
-      address: '12 Park Lane · Flat 2A',
-      priorityLabel: 'Low',
-      priorityColor: ConstColor.tenantIconColor,
-      description: 'Bathroom tap washer worn.',
-      mediaUrls: ['assets/images/home_screen_property.png'],
-      assignedByLandlord: 'John Smith (Landlord)',
-      tenantName: 'Sarah Johnson',
-      tenantPhone: '+44 7700 900456',
-      dateTimeLabel: 'Mar 1, 2025',
-      status: ContractorJobStatus.pending,
-    ),
-    const ContractorJobModel(
-      id: '6',
-      refCode: '#JOB-1006',
-      title: 'Pipe valve replacement',
-      address: '12 Park Lane · Flat 2A',
-      priorityLabel: 'Medium',
-      priorityColor: ConstColor.contractorIconColor,
-      description: 'Water valve replaced under kitchen counter.',
-      mediaUrls: ['assets/images/home_screen_property.png'],
-      assignedByLandlord: 'John Smith (Landlord)',
-      tenantName: 'Sarah Johnson',
-      tenantPhone: '+44 7700 900456',
-      dateTimeLabel: 'Feb 18, 2025',
-      status: ContractorJobStatus.completed,
-    ),
-    const ContractorJobModel(
-      id: '7',
-      refCode: '#JOB-1007',
-      title: 'Annual gas check',
-      address: '12 Park Lane · Flat 2A',
-      priorityLabel: 'High',
-      priorityColor: ConstColor.errorColor,
-      description: 'Gas safety inspection CP12 completed.',
-      mediaUrls: ['assets/images/home_screen_property.png'],
-      assignedByLandlord: 'John Smith (Landlord)',
-      tenantName: 'Sarah Johnson',
-      tenantPhone: '+44 7700 900456',
-      dateTimeLabel: 'Jan 30, 2025',
-      status: ContractorJobStatus.completed,
-    ),
-    const ContractorJobModel(
-      id: '8',
-      refCode: '#JOB-1008',
-      title: 'Hallway pipe leaking',
-      address: '12 Park Lane · Flat 2A',
-      priorityLabel: 'High',
-      priorityColor: ConstColor.errorColor,
-      description: 'Minor drip near entrance floorboard.',
-      mediaUrls: ['assets/images/home_screen_property.png'],
-      assignedByLandlord: 'John Smith (Landlord)',
-      tenantName: 'Sarah Johnson',
-      tenantPhone: '+44 7700 900456',
-      dateTimeLabel: 'Tomorrow, 11:30 AM',
-      status: ContractorJobStatus.pending,
-    ),
-  ].obs;
+  final RxList<ContractorJobModel> allJobs = <ContractorJobModel>[].obs;
+  final RxBool isLoading = false.obs;
 
   @override
   void onInit() {
@@ -227,6 +106,106 @@ class ContrutorJobTapController extends GetxController {
     searchController.addListener(() {
       searchQuery.value = searchController.text.trim().toLowerCase();
     });
+    fetchJobs();
+  }
+
+  Future<void> fetchJobs() async {
+    isLoading.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(AppApiUrl.instance.contractorJobs);
+      if (response != null && response['success'] == true) {
+        final List<dynamic> data = response['data'] ?? [];
+        allJobs.value = data.map((json) {
+          final tenantObj = json['tenant'] is Map<String, dynamic>
+              ? json['tenant']
+              : (json['requestedBy'] is Map<String, dynamic> ? json['requestedBy'] : null);
+
+          final String tenantNameVal = tenantObj != null
+              ? (tenantObj['name']?.toString() ?? 'Tenant')
+              : 'Tenant';
+          final String tenantPhoneVal = tenantObj != null
+              ? (tenantObj['phone']?.toString() ?? '')
+              : '';
+          final String? tenantImgPath = tenantObj != null
+              ? tenantObj['profileImage']?.toString()
+              : null;
+
+          return ContractorJobModel(
+            id: json['_id']?.toString() ?? '',
+            refCode: json['jobId']?.toString() ?? '',
+            title: json['issueTitle']?.toString() ?? '',
+            address: json['property'] != null ? json['property']['streetAddress']?.toString() ?? '' : '',
+            priorityLabel: _capitalize(json['priority']?.toString() ?? 'Low'),
+            priorityColor: _getPriorityColor(json['priority']?.toString()),
+            description: json['description']?.toString() ?? '',
+            mediaUrls: _parseMediaUrls(json),
+            assignedByLandlord: json['landlord'] != null ? json['landlord']['name']?.toString() ?? '' : '',
+            tenantName: tenantNameVal,
+            tenantPhone: tenantPhoneVal,
+            tenantProfileImage: tenantImgPath,
+            dateTimeLabel: json['timeAgo']?.toString() ?? '',
+            status: _parseStatus(json['status']?.toString()),
+            visitDate: json['scheduledDate']?.toString(),
+            visitTime: json['scheduledTime']?.toString(),
+            invoiceAmount: double.tryParse(json['invoiceAmount']?.toString() ?? ''),
+            invoiceNotes: json['invoiceNotes']?.toString(),
+          );
+        }).toList();
+      }
+    } catch (e) {
+      errorLog('fetchJobs error', e);
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  List<String> _parseMediaUrls(Map<String, dynamic> json) {
+    List<String> urls = [];
+    if (json['attachments'] != null && json['attachments'] is List) {
+      for (var item in json['attachments']) {
+        if (item != null && item.toString().trim().isNotEmpty) {
+          final resolved = AppApiUrl.resolveImageUrl(item.toString());
+          if (resolved.isNotEmpty) {
+            urls.add(resolved);
+          }
+        }
+      }
+    }
+    return urls;
+  }
+
+  String _capitalize(String s) {
+    if (s.isEmpty) return s;
+    return s[0].toUpperCase() + s.substring(1).toLowerCase();
+  }
+
+  Color _getPriorityColor(String? priority) {
+    if (priority == 'urgent' || priority == 'high') return ConstColor.errorColor;
+    if (priority == 'medium') return const Color(0xFFF59E0B);
+    return ConstColor.primaryColor; // Low
+  }
+
+  ContractorJobStatus _parseStatus(String? status) {
+    switch (status) {
+      case 'pending':
+      case 'assigned':
+        return ContractorJobStatus.pending;
+      case 'scheduled':
+        return ContractorJobStatus.scheduled;
+      case 'in_progress':
+        return ContractorJobStatus.inProgress;
+      case 'completed':
+        return ContractorJobStatus.completed;
+      case 'cancelled':
+        return ContractorJobStatus.cancelled;
+      case 'rejected':
+      case 'invoice_rejected':
+        return ContractorJobStatus.rejected;
+      case 'waiting_approval':
+        return ContractorJobStatus.waitingApproval;
+      default:
+        return ContractorJobStatus.pending;
+    }
   }
 
   List<ContractorJobModel> get filteredJobs {
@@ -240,12 +219,22 @@ class ContrutorJobTapController extends GetxController {
       if (!matchesQuery) return false;
 
       if (filter == 'All') return true;
-      if (filter == 'Pending') return job.status == ContractorJobStatus.pending;
-      if (filter == 'Scheduled') return job.status == ContractorJobStatus.scheduled;
-      if (filter == 'In Progress') return job.status == ContractorJobStatus.inProgress;
-      if (filter == 'Completed') return job.status == ContractorJobStatus.completed;
+      
+      // Map dropdown filter options strictly to enum statuses
+      if (filter == 'Pending') {
+        return job.status == ContractorJobStatus.pending;
+      }
+      if (filter == 'Scheduled') {
+        return job.status == ContractorJobStatus.scheduled;
+      }
+      if (filter == 'In Progress') {
+        return job.status == ContractorJobStatus.inProgress;
+      }
+      if (filter == 'Completed') {
+        return job.status == ContractorJobStatus.completed;
+      }
 
-      return true;
+      return false;
     }).toList();
   }
 

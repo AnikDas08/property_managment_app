@@ -99,29 +99,48 @@ class ContrutorJobTapScreen extends GetView<ContrutorJobTapController> {
             Expanded(
               child: Obx(
                 () {
+                  if (controller.isLoading.value) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
                   final jobs = controller.filteredJobs;
 
                   if (jobs.isEmpty) {
-                    return Center(
-                      child: CustomText(
-                        title: ConstString.noRecordsYet,
-                        textSize: 14.sp,
-                        textColor: ConstColor.bodyColor,
+                    return RefreshIndicator(
+                      onRefresh: controller.fetchJobs,
+                      color: ConstColor.primaryColor,
+                      backgroundColor: Colors.white,
+                      child: ListView(
+                        children: [
+                          SizedBox(height: 100.h),
+                          Center(
+                            child: CustomText(
+                              title: ConstString.noRecordsYet,
+                              textSize: 14.sp,
+                              textColor: ConstColor.bodyColor,
+                            ),
+                          ),
+                        ],
                       ),
                     );
                   }
 
-                  return ListView.separated(
-                    padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
-                    itemCount: jobs.length,
-                    separatorBuilder: (context, index) => SizedBox(height: 12.h),
-                    itemBuilder: (context, index) {
-                      final job = jobs[index];
-                      return _ContractorJobCardTile(
-                        job: job,
-                        onTap: () => controller.onJobTap(job),
-                      );
-                    },
+                  return RefreshIndicator(
+                    onRefresh: controller.fetchJobs,
+                    color: ConstColor.primaryColor,
+                    backgroundColor: Colors.white,
+                    child: ListView.separated(
+                      padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 24.h),
+                      itemCount: jobs.length,
+                      separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                      itemBuilder: (context, index) {
+                        final job = jobs[index];
+                        return _ContractorJobCardTile(
+                          job: job,
+                          onTap: () => controller.onJobTap(job),
+                        );
+                      },
+                    ),
                   );
                 },
               ),
@@ -150,9 +169,18 @@ class _ContractorJobCardTile extends StatelessWidget {
 
     switch (job.status) {
       case ContractorJobStatus.pending:
+      case ContractorJobStatus.waitingApproval:
+      case ContractorJobStatus.rejected:
         statusBg = const Color(0xFFFEF3C7);
         statusTextColor = const Color(0xFFD97706);
         statusText = ConstString.pending;
+        if (job.status == ContractorJobStatus.waitingApproval) {
+            statusText = "Waiting Approval";
+        } else if (job.status == ContractorJobStatus.rejected) {
+            statusText = "Rejected";
+            statusBg = const Color(0xFFFEE2E2);
+            statusTextColor = ConstColor.errorColor;
+        }
         break;
       case ContractorJobStatus.scheduled:
         statusBg = const Color(0xFFDBEAFE);
@@ -168,6 +196,11 @@ class _ContractorJobCardTile extends StatelessWidget {
         statusBg = const Color(0xFFDCFCE7);
         statusTextColor = const Color(0xFF16A34A);
         statusText = ConstString.completed;
+        break;
+      case ContractorJobStatus.cancelled:
+        statusBg = const Color(0xFFFEE2E2);
+        statusTextColor = ConstColor.errorColor;
+        statusText = "Cancelled";
         break;
     }
 

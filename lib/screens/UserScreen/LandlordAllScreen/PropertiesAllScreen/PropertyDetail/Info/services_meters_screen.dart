@@ -179,13 +179,13 @@ class _SelectFlatCard extends StatelessWidget {
     }
 
     Get.bottomSheet(
-      Container(
-        padding: EdgeInsets.all(16.r),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-        ),
-        child: SafeArea(
+      Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: EdgeInsets.all(16.r),
+          child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,6 +277,7 @@ class _SelectFlatCard extends StatelessWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

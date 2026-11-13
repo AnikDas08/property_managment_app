@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/app_api_url.dart';
+import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../widget/CustomStatusChip/custom_status_chip.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
@@ -12,22 +14,34 @@ class ReviewsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetBuilder<ReviewsController>(
-      init: ReviewsController(),
-      builder: (controller) {
-        return Scaffold(
-          backgroundColor: ConstColor.screenBackground,
-          appBar: const GlobalAppBar(
-            title: "Reviews",
-            showBack: true,
-          ),
-          body: SafeArea(
-            child: SingleChildScrollView(
+    final controller = Get.put(ReviewsController());
+
+    return Scaffold(
+      backgroundColor: ConstColor.screenBackground,
+      appBar: const GlobalAppBar(
+        title: "Reviews",
+        showBack: true,
+      ),
+      body: SafeArea(
+        child: RefreshIndicator(
+          onRefresh: controller.fetchMyReviews,
+          color: ConstColor.primaryColor,
+          backgroundColor: Colors.white,
+          child: Obx(() {
+            if (controller.isLoading.value) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            final summary = controller.summary.value;
+            final reviewsList = controller.reviews;
+
+            return SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildSummaryCard(),
+                  _buildSummaryCard(summary),
                   SizedBox(height: 24.h),
                   CustomText(
                     title: "Recent Feedback",
@@ -36,25 +50,42 @@ class ReviewsScreen extends StatelessWidget {
                     textColor: ConstColor.titleColor,
                   ),
                   SizedBox(height: 12.h),
-                  ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: controller.reviews.length,
-                    separatorBuilder: (context, index) => SizedBox(height: 12.h),
-                    itemBuilder: (context, index) {
-                      return _buildReviewCard(controller.reviews[index]);
-                    },
-                  ),
+                  if (reviewsList.isNotEmpty)
+                    ListView.separated(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: reviewsList.length,
+                      separatorBuilder: (context, index) => SizedBox(height: 12.h),
+                      itemBuilder: (context, index) {
+                        return _buildReviewCard(reviewsList[index]);
+                      },
+                    )
+                  else
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: 40.h),
+                      child: Center(
+                        child: CustomText(
+                          title: "No reviews yet.",
+                          textSize: 14.sp,
+                          fontWeight: FontWeight.w400,
+                          textColor: ConstColor.bodyColor,
+                        ),
+                      ),
+                    ),
                 ],
               ),
-            ),
-          ),
-        );
-      },
+            );
+          }),
+        ),
+      ),
     );
   }
 
-  Widget _buildSummaryCard() {
+  Widget _buildSummaryCard(ReviewSummary summary) {
+    final double avg = summary.averageRating;
+    final String avgText = avg > 0 ? avg.toStringAsFixed(1) : "0.0";
+    final int total = summary.totalReviews;
+
     return Container(
       padding: EdgeInsets.all(20.w),
       decoration: BoxDecoration(
@@ -69,7 +100,7 @@ class ReviewsScreen extends StatelessWidget {
             child: Column(
               children: [
                 CustomText(
-                  title: "4.8",
+                  title: avgText,
                   textSize: 32.sp,
                   fontWeight: FontWeight.w700,
                   textColor: ConstColor.titleColor,
@@ -79,12 +110,16 @@ class ReviewsScreen extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: List.generate(
                     5,
-                    (index) => Icon(Icons.star_rounded, color: Colors.amber, size: 16.sp),
+                    (index) => Icon(
+                      Icons.star_rounded,
+                      color: index < avg.round() ? Colors.amber : ConstColor.dividerColor,
+                      size: 16.sp,
+                    ),
                   ),
                 ),
                 SizedBox(height: 4.h),
                 CustomText(
-                  title: "5 reviews",
+                  title: "$total ${total == 1 ? 'review' : 'reviews'}",
                   textSize: 11.sp,
                   fontWeight: FontWeight.w400,
                   textColor: ConstColor.bodyColor,
@@ -96,13 +131,12 @@ class ReviewsScreen extends StatelessWidget {
           Expanded(
             flex: 3,
             child: Column(
-              children: [
-                _buildRatingBar(5, 0.8, 4),
-                _buildRatingBar(4, 0.2, 1),
-                _buildRatingBar(3, 0.0, 0),
-                _buildRatingBar(2, 0.0, 0),
-                _buildRatingBar(1, 0.0, 0),
-              ],
+              children: List.generate(5, (index) {
+                final int star = 5 - index;
+                final int count = summary.ratingDistribution[star] ?? 0;
+                final double percent = total > 0 ? count / total : 0.0;
+                return _buildRatingBar(star, percent, count);
+              }),
             ),
           ),
         ],
@@ -135,7 +169,7 @@ class ReviewsScreen extends StatelessWidget {
           ),
           SizedBox(width: 8.w),
           SizedBox(
-            width: 12.w,
+            width: 16.w,
             child: CustomText(
               title: "$count",
               textSize: 11.sp,
@@ -150,9 +184,10 @@ class ReviewsScreen extends StatelessWidget {
   }
 
   Widget _buildReviewCard(ReviewItem review) {
-    final isLandlord = review.role == "Landlord";
+    final isLandlord = review.role.toLowerCase() == "landlord";
     final badgeColor = isLandlord ? Colors.orange : ConstColor.bodyColor;
     final badgeBg = isLandlord ? Colors.orange.withValues(alpha: 0.1) : ConstColor.dividerColor.withValues(alpha: 0.5);
+    final String resolvedImg = AppApiUrl.resolveImageUrl(review.profileImage);
 
     return Container(
       padding: EdgeInsets.all(16.w),
@@ -166,22 +201,32 @@ class ReviewsScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 36.w,
-                height: 36.w,
-                decoration: BoxDecoration(
-                  color: ConstColor.primaryColor.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: CustomText(
-                    title: review.initials,
-                    textSize: 14.sp,
-                    fontWeight: FontWeight.w600,
-                    textColor: ConstColor.primaryColor,
+              if (resolvedImg.isNotEmpty)
+                ClipOval(
+                  child: AppImage(
+                    path: resolvedImg,
+                    width: 36.w,
+                    height: 36.w,
+                    fit: BoxFit.cover,
+                  ),
+                )
+              else
+                Container(
+                  width: 36.w,
+                  height: 36.w,
+                  decoration: BoxDecoration(
+                    color: ConstColor.primaryColor.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: CustomText(
+                      title: review.initials,
+                      textSize: 14.sp,
+                      fontWeight: FontWeight.w600,
+                      textColor: ConstColor.primaryColor,
+                    ),
                   ),
                 ),
-              ),
               SizedBox(width: 12.w),
               Expanded(
                 child: Column(
@@ -189,11 +234,15 @@ class ReviewsScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        CustomText(
-                          title: review.name,
-                          textSize: 13.sp,
-                          fontWeight: FontWeight.w600,
-                          textColor: ConstColor.titleColor,
+                        Flexible(
+                          child: CustomText(
+                            title: review.name,
+                            textSize: 13.sp,
+                            fontWeight: FontWeight.w600,
+                            textColor: ConstColor.titleColor,
+                            maxLine: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         SizedBox(width: 8.w),
                         CustomStatusChip(
@@ -209,6 +258,8 @@ class ReviewsScreen extends StatelessWidget {
                       textSize: 11.sp,
                       fontWeight: FontWeight.w400,
                       textColor: ConstColor.bodyColor,
+                      maxLine: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),

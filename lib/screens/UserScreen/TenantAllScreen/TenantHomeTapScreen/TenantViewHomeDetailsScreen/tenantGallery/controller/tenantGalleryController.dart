@@ -1,29 +1,57 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/app_api_url.dart';
+import 'package:imusa04_landlord_app/service/api/api_service.dart';
+import 'package:imusa04_landlord_app/utils/log_print.dart';
 import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
 
 class TenantGalleryController extends GetxController {
+  final RxBool isLoading = false.obs;
   final RxList<String> galleryImages = <String>[].obs;
 
   @override
   void onInit() {
     super.onInit();
-    _loadSampleImages();
+    fetchFlatGalleryPhotos();
   }
 
-  void _loadSampleImages() {
-    galleryImages.assignAll([
-      'assets/images/onboarding_img.png',
-      'assets/images/onboarding_img.png',
-      'assets/images/onboarding_img_2.png',
-      'assets/images/onboarding_img_3.png',
-    ]);
+  Future<void> fetchFlatGalleryPhotos() async {
+    isLoading.value = true;
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.tenantMyTenancy,
+      );
+
+      appLog("Tenant Gallery My Tenancy Response: $response");
+
+      if (response != null && response['success'] == true) {
+        final data = response['data'] as Map<String, dynamic>?;
+        if (data != null && data['flat'] != null && data['flat'] is Map<String, dynamic>) {
+          final flat = data['flat'] as Map<String, dynamic>;
+          if (flat['flatPhotos'] != null && flat['flatPhotos'] is List) {
+            final List<dynamic> photos = flat['flatPhotos'];
+            final List<String> resolvedList = [];
+            for (var item in photos) {
+              if (item != null && item.toString().trim().isNotEmpty) {
+                final resolved = AppApiUrl.resolveImageUrl(item.toString());
+                if (resolved.isNotEmpty) {
+                  resolvedList.add(resolved);
+                }
+              }
+            }
+            galleryImages.value = resolvedList;
+          }
+        }
+      }
+    } catch (e) {
+      errorLog("fetchFlatGalleryPhotos error", e);
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   void onImageTap(String imagePath) {
-    final bool isAsset = imagePath.startsWith('assets/');
-
     Get.dialog(
       Dialog(
         backgroundColor: Colors.transparent,
@@ -35,8 +63,7 @@ class TenantGalleryController extends GetxController {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16.r),
                 child: AppImage(
-                  path: isAsset ? imagePath : null,
-                  filePath: isAsset ? null : imagePath,
+                  path: imagePath,
                   fit: BoxFit.contain,
                 ),
               ),

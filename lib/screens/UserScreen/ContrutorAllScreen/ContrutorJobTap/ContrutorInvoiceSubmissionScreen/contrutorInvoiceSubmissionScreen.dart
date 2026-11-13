@@ -165,18 +165,23 @@ class ContrutorInvoiceSubmissionScreen
                     SizedBox(height: 24.h),
 
                     // Submit For Approval Button
-                    CustomElevatedButton(
-                      height: 48,
-                      color: ConstColor.primaryColor,
-                      buttonBorderRadius: 12,
-                      onPressed: controller.onSubmitForApproval,
-                      child: CustomText(
-                        title: ConstString.submitForApproval,
-                        textSize: 14.sp,
-                        fontWeight: FontWeight.w600,
-                        textColor: Colors.white,
-                      ),
-                    ),
+                    Obx(() {
+                      if (controller.isSubmitting.value) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      return CustomElevatedButton(
+                        height: 48,
+                        color: ConstColor.primaryColor,
+                        buttonBorderRadius: 12,
+                        onPressed: controller.onSubmitForApproval,
+                        child: CustomText(
+                          title: ConstString.submitForApproval,
+                          textSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                          textColor: Colors.white,
+                        ),
+                      );
+                    }),
                   ],
                 ),
               ),

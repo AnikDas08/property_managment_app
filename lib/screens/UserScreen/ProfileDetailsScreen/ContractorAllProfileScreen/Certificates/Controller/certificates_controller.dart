@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../../../../../widget/MediaPickerBottomSheet/media_picker_bottom_sheet.dart';
 
 class CertificateItem {
@@ -15,9 +16,11 @@ class CertificatesController extends GetxController {
   ].obs;
 
   final TextEditingController nameController = TextEditingController();
+  final RxString selectedFileName = ''.obs;
 
   void showAddCertificateDialog() {
     nameController.clear();
+    selectedFileName.value = '';
     Get.dialog(
       Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -59,18 +62,25 @@ class CertificatesController extends GetxController {
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid), // Should be dashed, keeping simple for now
+                    border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid),
                     borderRadius: BorderRadius.circular(8),
                     color: Colors.grey.shade50,
                   ),
-                  child: Column(
-                    children: [
-                      const Icon(Icons.cloud_upload_outlined, color: Colors.blue, size: 28),
-                      const SizedBox(height: 8),
-                      const Text("Choose Document File", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                      const SizedBox(height: 4),
-                      Text("PDF, PNG, JPG up to 10MB", style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
-                    ],
+                  child: Obx(
+                    () => Column(
+                      children: [
+                        const Icon(Icons.cloud_upload_outlined, color: Colors.blue, size: 28),
+                        const SizedBox(height: 8),
+                        Text(
+                          selectedFileName.value.isNotEmpty
+                              ? selectedFileName.value
+                              : "Choose Document File",
+                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                        ),
+                        const SizedBox(height: 4),
+                        Text("PDF, PNG, JPG up to 10MB", style: TextStyle(color: Colors.grey.shade500, fontSize: 12)),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -93,11 +103,17 @@ class CertificatesController extends GetxController {
 
   void _openMediaPicker() {
     MediaPickerBottomSheet.show(
-      onGallery: () {
-        Get.snackbar("Image Selected", "Picked from Gallery", snackPosition: SnackPosition.BOTTOM);
+      onGallery: () async {
+        final XFile? file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80);
+        if (file != null) {
+          selectedFileName.value = file.name;
+        }
       },
-      onCamera: () {
-        Get.snackbar("Image Selected", "Picked from Camera", snackPosition: SnackPosition.BOTTOM);
+      onCamera: () async {
+        final XFile? file = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 80);
+        if (file != null) {
+          selectedFileName.value = file.name;
+        }
       },
     );
   }

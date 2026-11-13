@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/constant/app_api_url.dart';
 import 'package:imusa04_landlord_app/constant/const_color.dart';
 import 'package:imusa04_landlord_app/constant/const_string.dart';
 import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
@@ -25,12 +26,16 @@ class ContrutorJobDetailsScreen extends GetView<ContrutorJobDetailsController> {
         title: ConstString.jobDetails,
         showBack: true,
       ),
-      body: Obx(() {
-        final job = controller.job.value;
-
-        return ListView(
-          padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
-          children: [
+      body: RefreshIndicator(
+        onRefresh: controller.getJobDetails,
+        color: ConstColor.primaryColor,
+        backgroundColor: Colors.white,
+        child: Obx(() {
+          final job = controller.job.value;
+  
+          return ListView(
+            padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 32.h),
+            children: [
             //=========Main Job Information Card=========//
             _buildMainInfoCard(job),
             SizedBox(height: 16.h),
@@ -44,7 +49,7 @@ class ContrutorJobDetailsScreen extends GetView<ContrutorJobDetailsController> {
           ],
         );
       }),
-    );
+    ),);
   }
 
   Widget _buildMainInfoCard(ContractorJobModel job) {
@@ -54,24 +59,38 @@ class ContrutorJobDetailsScreen extends GetView<ContrutorJobDetailsController> {
 
     switch (job.status) {
       case ContractorJobStatus.pending:
+      case ContractorJobStatus.waitingApproval:
+      case ContractorJobStatus.rejected:
         statusBg = const Color(0xFFFEF3C7);
         statusTextColor = const Color(0xFFD97706);
         statusText = ConstString.pending.toUpperCase();
+        if (job.status == ContractorJobStatus.waitingApproval) {
+            statusText = "WAITING APPROVAL";
+        } else if (job.status == ContractorJobStatus.rejected) {
+            statusText = "REJECTED";
+            statusBg = const Color(0xFFFEE2E2);
+            statusTextColor = ConstColor.errorColor;
+        }
         break;
       case ContractorJobStatus.scheduled:
         statusBg = const Color(0xFFDBEAFE);
         statusTextColor = ConstColor.primaryColor;
-        statusText = ConstString.scheduled;
+        statusText = ConstString.scheduled.toUpperCase();
         break;
       case ContractorJobStatus.inProgress:
         statusBg = const Color(0xFFDBEAFE);
         statusTextColor = ConstColor.primaryColor;
-        statusText = ConstString.inProgress;
+        statusText = ConstString.inProgress.toUpperCase();
         break;
       case ContractorJobStatus.completed:
         statusBg = const Color(0xFFDCFCE7);
         statusTextColor = const Color(0xFF16A34A);
         statusText = ConstString.completed.toUpperCase();
+        break;
+      case ContractorJobStatus.cancelled:
+        statusBg = const Color(0xFFFEE2E2);
+        statusTextColor = ConstColor.errorColor;
+        statusText = "CANCELLED";
         break;
     }
 
@@ -209,25 +228,33 @@ class ContrutorJobDetailsScreen extends GetView<ContrutorJobDetailsController> {
             textColor: ConstColor.titleColor,
           ),
           SizedBox(height: 8.h),
-          SizedBox(
-            height: 70.h,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: job.mediaUrls.length,
-              separatorBuilder: (context, index) => SizedBox(width: 8.w),
-              itemBuilder: (context, index) {
-                return ClipRRect(
-                  borderRadius: BorderRadius.circular(10.r),
-                  child: AppImage(
-                    path: job.mediaUrls[index],
-                    width: 70.w,
-                    height: 70.h,
-                    fit: BoxFit.cover,
-                  ),
-                );
-              },
+          if (job.mediaUrls.isNotEmpty)
+            SizedBox(
+              height: 70.h,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: job.mediaUrls.length,
+                separatorBuilder: (context, index) => SizedBox(width: 8.w),
+                itemBuilder: (context, index) {
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(10.r),
+                    child: AppImage(
+                      path: job.mediaUrls[index],
+                      width: 70.w,
+                      height: 70.h,
+                      fit: BoxFit.cover,
+                    ),
+                  );
+                },
+              ),
+            )
+          else
+            CustomText(
+              title: "No evidence media available",
+              textSize: 12.sp,
+              fontWeight: FontWeight.w400,
+              textColor: ConstColor.bodyColor,
             ),
-          ),
           SizedBox(height: 14.h),
 
           // Assigned By Line
@@ -258,23 +285,14 @@ class ContrutorJobDetailsScreen extends GetView<ContrutorJobDetailsController> {
             ),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 20.r,
-                  backgroundColor: const Color(0xFFDBEAFE),
-                  child: CustomText(
-                    title: 'SJ',
-                    textSize: 12.sp,
-                    fontWeight: FontWeight.w700,
-                    textColor: ConstColor.primaryColor,
-                  ),
-                ),
+                _buildTenantAvatar(job),
                 SizedBox(width: 10.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CustomText(
-                        title: job.tenantName,
+                        title: job.tenantName.isNotEmpty ? job.tenantName : 'Tenant',
                         textSize: 14.sp,
                         fontWeight: FontWeight.w700,
                         textColor: ConstColor.titleColor,
@@ -331,10 +349,49 @@ class ContrutorJobDetailsScreen extends GetView<ContrutorJobDetailsController> {
     );
   }
 
+  Widget _buildTenantAvatar(ContractorJobModel job) {
+    final String resolvedImg = AppApiUrl.resolveImageUrl(job.tenantProfileImage);
+    final String initials = _getInitials(job.tenantName);
+
+    if (resolvedImg.isNotEmpty) {
+      return ClipOval(
+        child: AppImage(
+          path: resolvedImg,
+          width: 40.r,
+          height: 40.r,
+          fit: BoxFit.cover,
+        ),
+      );
+    }
+
+    return CircleAvatar(
+      radius: 20.r,
+      backgroundColor: const Color(0xFFDBEAFE),
+      child: CustomText(
+        title: initials,
+        textSize: 12.sp,
+        fontWeight: FontWeight.w700,
+        textColor: ConstColor.primaryColor,
+      ),
+    );
+  }
+
+  String _getInitials(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return 'T';
+    final parts = trimmed.split(RegExp(r'\s+'));
+    if (parts.length >= 2 && parts[0].isNotEmpty && parts[1].isNotEmpty) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
+    return trimmed.substring(0, trimmed.length >= 2 ? 2 : 1).toUpperCase();
+  }
+
   Widget _buildProgressCard(ContractorJobModel job) {
     int stepIndex = 0;
     switch (job.status) {
       case ContractorJobStatus.pending:
+      case ContractorJobStatus.cancelled:
+      case ContractorJobStatus.rejected:
         stepIndex = 0;
         break;
       case ContractorJobStatus.scheduled:
@@ -344,6 +401,7 @@ class ContrutorJobDetailsScreen extends GetView<ContrutorJobDetailsController> {
         stepIndex = 2;
         break;
       case ContractorJobStatus.completed:
+      case ContractorJobStatus.waitingApproval: // treated as step 3 (done) or 2? Let's say 3.
         stepIndex = 3;
         break;
     }
@@ -374,6 +432,7 @@ class ContrutorJobDetailsScreen extends GetView<ContrutorJobDetailsController> {
   Widget _buildActionButtons(ContractorJobModel job) {
     switch (job.status) {
       case ContractorJobStatus.pending:
+      case ContractorJobStatus.rejected:
         return Column(
           children: [
             CustomElevatedButton(
@@ -405,23 +464,28 @@ class ContrutorJobDetailsScreen extends GetView<ContrutorJobDetailsController> {
         );
 
       case ContractorJobStatus.scheduled:
-        return CustomElevatedButton(
-          height: 48,
-          color: ConstColor.primaryColor,
-          buttonBorderRadius: 12,
-          icon: Icon(
-            Icons.play_arrow_rounded,
-            color: Colors.white,
-            size: 20.sp,
-          ),
-          onPressed: controller.onStartJob,
-          child: CustomText(
-            title: ConstString.startJob,
-            textSize: 14.sp,
-            fontWeight: FontWeight.w600,
-            textColor: Colors.white,
-          ),
-        );
+        return Obx(() {
+          if (controller.isStartingJob.value) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return CustomElevatedButton(
+            height: 48,
+            color: ConstColor.primaryColor,
+            buttonBorderRadius: 12,
+            icon: Icon(
+              Icons.play_arrow_rounded,
+              color: Colors.white,
+              size: 20.sp,
+            ),
+            onPressed: controller.onStartJob,
+            child: CustomText(
+              title: ConstString.startJob,
+              textSize: 14.sp,
+              fontWeight: FontWeight.w600,
+              textColor: Colors.white,
+            ),
+          );
+        });
 
       case ContractorJobStatus.inProgress:
         return CustomElevatedButton(
@@ -437,6 +501,7 @@ class ContrutorJobDetailsScreen extends GetView<ContrutorJobDetailsController> {
           ),
         );
 
+      case ContractorJobStatus.waitingApproval:
       case ContractorJobStatus.completed:
         return CustomElevatedButton(
           height: 48,
@@ -445,6 +510,19 @@ class ContrutorJobDetailsScreen extends GetView<ContrutorJobDetailsController> {
           onPressed: controller.onJobCompletedTap,
           child: CustomText(
             title: ConstString.jobCompleted,
+            textSize: 14.sp,
+            fontWeight: FontWeight.w600,
+            textColor: ConstColor.primaryColor,
+          ),
+        );
+      case ContractorJobStatus.cancelled:
+        return CustomElevatedButton(
+          height: 48,
+          color: const Color(0xFFEFF6FF),
+          buttonBorderRadius: 12,
+          onPressed: (){},
+          child: CustomText(
+            title: "Job Cancelled",
             textSize: 14.sp,
             fontWeight: FontWeight.w600,
             textColor: ConstColor.primaryColor,

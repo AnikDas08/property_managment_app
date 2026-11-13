@@ -35,8 +35,12 @@ class AppApiUrl {
 
   // ==================== Maintenance ====================
   final String maintenance = "/maintenance";
+  final String contractorJobs = "/maintenance/contractor/jobs";
 
   String maintenanceById(String id) => "$maintenance/$id";
+  String maintenanceScheduleVisit(String id) => "$maintenance/$id/schedule-visit";
+  String maintenanceStartJob(String id) => "$maintenance/$id/start-job";
+  String maintenanceSubmitInvoice(String id) => "$maintenance/$id/submit-invoice";
   String maintenanceSuggestedContractors(String id) => "$maintenance/$id/suggested-contractors";
   String maintenanceCancel(String id) => "$maintenance/$id/cancel";
 
@@ -48,6 +52,10 @@ class AppApiUrl {
   // ==================== Contractors ====================
   final String contractors = "/contractors";
   final String inviteContractor = "/contractors/invite";
+  final String contractorDashboard = "/contractors/dashboard";
+  final String contractorMyReviews = "/reviews/contractor/my-reviews";
+  final String contractorAssignedProperties = "/contractors/assigned-properties";
+  final String contractorEarnings = "/contractors/earnings";
 
   String contractorById(String id) => "$contractors/$id";
 

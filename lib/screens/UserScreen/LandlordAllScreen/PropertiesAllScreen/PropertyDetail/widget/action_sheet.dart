@@ -26,13 +26,13 @@ class CustomActionSheet {
     String? title,
   }) {
     return Get.bottomSheet(
-      Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-        ),
-        padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 20.h),
-        child: Column(
+      Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 20.h),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (title != null) ...[
@@ -156,7 +156,8 @@ class CustomActionSheet {
           ],
         ),
       ),
-      isScrollControlled: true,
-    );
+    ),
+    isScrollControlled: true,
+  );
   }
 }
