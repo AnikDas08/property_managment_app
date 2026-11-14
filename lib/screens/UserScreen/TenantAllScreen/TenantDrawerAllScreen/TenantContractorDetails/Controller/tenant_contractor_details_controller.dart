@@ -1,8 +1,8 @@
 import 'package:get/get.dart';
-import 'package:imusa04_landlord_app/routes/app_routes/app_routes.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../../../constant/app_api_url.dart';
 import '../../../../../../service/api/api_service.dart';
+import '../../../../../../service/chat/chat_navigator.dart';
 import '../../../../../../utils/log_print.dart';
 import '../../TenantContractorList/Controller/tenant_contractor_list_controller.dart';
 
@@ -75,8 +75,13 @@ class TenantContractorDetailsController extends GetxController {
     }
   }
 
-  void onMessageTap() {
-    // Get.toNamed(AppRoutes.);
-    // open chat
+  Future<void> onMessageTap() async {
+    await ChatNavigator.openChatWithParticipant(
+      participantId: contractor.chatParticipantId,
+      participantName: contractor.name,
+      avatarUrl: contractor.profileImage.isNotEmpty
+          ? contractor.profileImage
+          : null,
+    );
   }
 }
