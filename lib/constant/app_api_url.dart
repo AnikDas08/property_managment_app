@@ -43,6 +43,8 @@ class AppApiUrl {
   String maintenanceSubmitInvoice(String id) => "$maintenance/$id/submit-invoice";
   String maintenanceSuggestedContractors(String id) => "$maintenance/$id/suggested-contractors";
   String maintenanceCancel(String id) => "$maintenance/$id/cancel";
+  String maintenanceAssignContractor(String id) =>
+      "$maintenance/$id/assign-contractor";
 
   // ==================== Smart Reminders ====================
   final String smartReminders = "/smart-reminders";

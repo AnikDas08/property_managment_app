@@ -13,6 +13,7 @@ class ConfirmActionDialog {
     required String confirmLabel,
     required VoidCallback onConfirm,
     String cancelLabel = 'Cancel', // Replace with ConstString if available
+    Color? confirmColor,
   }) {
     return Get.dialog(
       Dialog(
@@ -47,7 +48,7 @@ class ConfirmActionDialog {
                         Get.back();
                         onConfirm();
                       },
-                      color: ConstColor.errorColor,
+                      color: confirmColor ?? ConstColor.errorColor,
                       height: 44,
                       child: CustomText(title: confirmLabel, textSize: 13.sp, fontWeight: FontWeight.w600, textColor: Colors.white),
                     ),

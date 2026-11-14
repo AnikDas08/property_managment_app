@@ -5,13 +5,13 @@ import 'package:get/get.dart';
 import 'package:imusa04_landlord_app/widget/CustomStatusChip/custom_status_chip.dart';
 import '../../../../../constant/const_color.dart';
 import '../../../../../constant/const_string.dart';
+import '../../../../../models/property_model.dart';
 import '../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../widget/AppImage/app_image.dart';
 import '../../../../../widget/CustomDropdownField/custom_dropdown_field.dart';
 import '../../../../../widget/CustomTextFormField/custom_text_form_field.dart';
 import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../widget/text/custom_text.dart';
-import '../../../../../models/property_model.dart';
 import 'controller/maintenance_controller.dart';
 import 'model/maintenance_issue_model.dart';
 
@@ -26,10 +26,13 @@ class MaintenanceListScreen extends GetView<MaintenanceController> {
         title: ConstString.maintenance,
         actions: [
           IconButton(
-            onPressed: () => Get.toNamed(AppRoutes.logIssueScreen),
+            onPressed: controller.openLogIssue,
             icon: Container(
               padding: EdgeInsets.all(6.r),
-              decoration: BoxDecoration(color: ConstColor.primaryColor, borderRadius: BorderRadius.circular(8.r)),
+              decoration: BoxDecoration(
+                color: ConstColor.primaryColor,
+                borderRadius: BorderRadius.circular(8.r),
+              ),
               child: Icon(Icons.add_rounded, color: Colors.white, size: 18.sp),
             ),
           ),
@@ -41,8 +44,16 @@ class MaintenanceListScreen extends GetView<MaintenanceController> {
           children: [
             CustomTextFormField(
               backgroundColor: Colors.white,
-              hintText: CustomText(title: ConstString.searchIssuesHint, textColor: ConstColor.bodyColor, textSize: 13.sp),
-              prefixIcon: Icon(Icons.search_rounded, color: ConstColor.bodyColor, size: 20.sp),
+              hintText: CustomText(
+                title: ConstString.searchIssuesHint,
+                textColor: ConstColor.bodyColor,
+                textSize: 13.sp,
+              ),
+              prefixIcon: Icon(
+                Icons.search_rounded,
+                color: ConstColor.bodyColor,
+                size: 20.sp,
+              ),
               onChanged: controller.applySearch,
             ),
             SizedBox(height: 8.h),
@@ -58,12 +69,20 @@ class MaintenanceListScreen extends GetView<MaintenanceController> {
                         return [
                           Align(
                             alignment: Alignment.centerLeft,
-                            child: CustomText(title: ConstString.allProperties, textSize: 13.sp, textColor: ConstColor.titleColor),
+                            child: CustomText(
+                              title: ConstString.allProperties,
+                              textSize: 13.sp,
+                              textColor: ConstColor.titleColor,
+                            ),
                           ),
                           ...controller.properties.map(
                             (p) => Align(
                               alignment: Alignment.centerLeft,
-                              child: CustomText(title: p.name, textSize: 13.sp, textColor: ConstColor.titleColor),
+                              child: CustomText(
+                                title: p.name,
+                                textSize: 13.sp,
+                                textColor: ConstColor.titleColor,
+                              ),
                             ),
                           ),
                         ];
@@ -73,35 +92,50 @@ class MaintenanceListScreen extends GetView<MaintenanceController> {
                           value: null,
                           child: Container(
                             width: double.infinity,
-                            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 12.w,
+                              vertical: 8.h,
+                            ),
                             decoration: BoxDecoration(
-                              color: controller.filterProperty.value == null ? ConstColor.primaryColor : Colors.transparent,
+                              color: controller.filterProperty.value == null
+                                  ? ConstColor.primaryColor
+                                  : Colors.transparent,
                               borderRadius: BorderRadius.circular(8.r),
                             ),
                             child: CustomText(
                               title: ConstString.allProperties,
                               textSize: 13.sp,
                               fontWeight: FontWeight.w600,
-                              textColor: controller.filterProperty.value == null ? Colors.white : ConstColor.titleColor,
+                              textColor: controller.filterProperty.value == null
+                                  ? Colors.white
+                                  : ConstColor.titleColor,
                             ),
                           ),
                         ),
                         ...controller.properties.map((p) {
-                          final isSelected = controller.filterProperty.value == p;
+                          final isSelected =
+                              controller.filterProperty.value == p;
                           return DropdownMenuItem<PropertyModel?>(
                             value: p,
                             child: Container(
                               width: double.infinity,
-                              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
+                                vertical: 8.h,
+                              ),
                               decoration: BoxDecoration(
-                                color: isSelected ? ConstColor.primaryColor : Colors.transparent,
+                                color: isSelected
+                                    ? ConstColor.primaryColor
+                                    : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8.r),
                               ),
                               child: CustomText(
                                 title: p.name,
                                 textSize: 13.sp,
                                 fontWeight: FontWeight.w500,
-                                textColor: isSelected ? Colors.white : ConstColor.titleColor,
+                                textColor: isSelected
+                                    ? Colors.white
+                                    : ConstColor.titleColor,
                               ),
                             ),
                           );
@@ -114,19 +148,31 @@ class MaintenanceListScreen extends GetView<MaintenanceController> {
                   Expanded(
                     child: CustomDropdownField<UnitModel?>(
                       backgroundColor: Colors.white,
+                      enabled: controller.filterProperty.value != null,
                       value: controller.filterUnit.value,
-                      hintText: ConstString.allUnit,
+                      hintText: controller.isLoadingFilterUnits.value
+                          ? 'Loading...'
+                          : ConstString.allUnit,
                       selectedItemBuilder: (context) {
                         final units = controller.availableFilterUnits;
                         return [
                           Align(
                             alignment: Alignment.centerLeft,
-                            child: CustomText(title: ConstString.allUnit, textSize: 13.sp, textColor: ConstColor.titleColor),
+                            child: CustomText(
+                              title: ConstString.allUnit,
+                              textSize: 13.sp,
+                              textColor: ConstColor.titleColor,
+                            ),
                           ),
                           ...units.map(
                             (u) => Align(
                               alignment: Alignment.centerLeft,
-                              child: CustomText(title: u.label.split(' · ').first, textSize: 13.sp, textColor: ConstColor.titleColor, maxLine: 1),
+                              child: CustomText(
+                                title: u.label.split(' · ').first,
+                                textSize: 13.sp,
+                                textColor: ConstColor.titleColor,
+                                maxLine: 1,
+                              ),
                             ),
                           ),
                         ];
@@ -136,16 +182,23 @@ class MaintenanceListScreen extends GetView<MaintenanceController> {
                           value: null,
                           child: Container(
                             width: double.infinity,
-                            padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 12.w,
+                              vertical: 8.h,
+                            ),
                             decoration: BoxDecoration(
-                              color: controller.filterUnit.value == null ? ConstColor.primaryColor : Colors.transparent,
+                              color: controller.filterUnit.value == null
+                                  ? ConstColor.primaryColor
+                                  : Colors.transparent,
                               borderRadius: BorderRadius.circular(8.r),
                             ),
                             child: CustomText(
                               title: ConstString.allUnit,
                               textSize: 13.sp,
                               fontWeight: FontWeight.w600,
-                              textColor: controller.filterUnit.value == null ? Colors.white : ConstColor.titleColor,
+                              textColor: controller.filterUnit.value == null
+                                  ? Colors.white
+                                  : ConstColor.titleColor,
                             ),
                           ),
                         ),
@@ -156,16 +209,23 @@ class MaintenanceListScreen extends GetView<MaintenanceController> {
                             value: u,
                             child: Container(
                               width: double.infinity,
-                              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 12.w,
+                                vertical: 8.h,
+                              ),
                               decoration: BoxDecoration(
-                                color: isSelected ? ConstColor.primaryColor : Colors.transparent,
+                                color: isSelected
+                                    ? ConstColor.primaryColor
+                                    : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8.r),
                               ),
                               child: CustomText(
                                 title: label,
                                 textSize: 13.sp,
                                 fontWeight: FontWeight.w500,
-                                textColor: isSelected ? Colors.white : ConstColor.titleColor,
+                                textColor: isSelected
+                                    ? Colors.white
+                                    : ConstColor.titleColor,
                                 maxLine: 1,
                               ),
                             ),
@@ -179,21 +239,60 @@ class MaintenanceListScreen extends GetView<MaintenanceController> {
               ),
             ),
             SizedBox(height: 12.h),
-            Obx(() => _FilterTabs(
-              selectedIndex: controller.selectedFilterTabIndex.value,
-              allCount: controller.issues.length,
-              tenantReportsCount: controller.tenantReportsCount,
-              myLogsCount: controller.myLogsCount,
-              onChanged: controller.selectFilterTab,
-            )),
+            Obx(
+              () => _FilterTabs(
+                selectedIndex: controller.selectedFilterTabIndex.value,
+                allCount: controller.allCount,
+                tenantReportsCount: controller.tenantReportsCount,
+                myLogsCount: controller.myLogsCount,
+                onChanged: controller.selectFilterTab,
+              ),
+            ),
             SizedBox(height: 12.h),
             Expanded(
               child: Obx(() {
+                if (controller.isLoadingIssues.value &&
+                    controller.issues.isEmpty) {
+                  return const Center(
+                    child: CircularProgressIndicator(
+                      color: ConstColor.primaryColor,
+                    ),
+                  );
+                }
+
                 final list = controller.filteredIssues;
-                return ListView.separated(
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) => SizedBox(height: 10.h),
-                  itemBuilder: (context, index) => _IssueTile(data: list[index], onTap: () => controller.openDetail(list[index])),
+                if (list.isEmpty) {
+                  return RefreshIndicator(
+                    color: ConstColor.primaryColor,
+                    onRefresh: controller.fetchIssues,
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      children: [
+                        SizedBox(height: 160.h),
+                        Center(
+                          child: CustomText(
+                            title: 'No maintenance issues found',
+                            textSize: 14.sp,
+                            textColor: ConstColor.bodyColor,
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+
+                return RefreshIndicator(
+                  color: ConstColor.primaryColor,
+                  onRefresh: controller.fetchIssues,
+                  child: ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    itemCount: list.length,
+                    separatorBuilder: (_, __) => SizedBox(height: 10.h),
+                    itemBuilder: (context, index) => _IssueTile(
+                      data: list[index],
+                      onTap: () => controller.openDetail(list[index]),
+                    ),
+                  ),
                 );
               }),
             ),
@@ -223,8 +322,14 @@ class _FilterTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final tabs = [
       (label: '${ConstString.all} ($allCount)', icon: null),
-      (label: '${ConstString.tenantReports} ($tenantReportsCount)', icon: Icons.person_outline_rounded),
-      (label: '${ConstString.myLogs} ($myLogsCount)', icon: Icons.article_outlined),
+      (
+        label: '${ConstString.tenantReports} ($tenantReportsCount)',
+        icon: Icons.person_outline_rounded,
+      ),
+      (
+        label: '${ConstString.myLogs} ($myLogsCount)',
+        icon: Icons.article_outlined,
+      ),
     ];
 
     return SingleChildScrollView(
@@ -232,34 +337,49 @@ class _FilterTabs extends StatelessWidget {
       clipBehavior: Clip.none,
       child: Row(
         children: List.generate(tabs.length, (index) {
-        final isSelected = index == selectedIndex;
-        final tab = tabs[index];
-        return Padding(
-          padding: EdgeInsets.only(right: 8.w),
-          child: GestureDetector(
-            onTap: () => onChanged(index),
-            child: Container(
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-              decoration: BoxDecoration(
-                color: isSelected ? ConstColor.primaryColor : Colors.white,
-                borderRadius: BorderRadius.circular(20.r),
-                border: Border.all(color: isSelected ? ConstColor.primaryColor : ConstColor.dividerColor),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (tab.icon != null) ...[
-                    Icon(tab.icon, size: 14.sp, color: isSelected ? Colors.white : ConstColor.bodyColor),
-                    SizedBox(width: 4.w),
+          final isSelected = index == selectedIndex;
+          final tab = tabs[index];
+          return Padding(
+            padding: EdgeInsets.only(right: 8.w),
+            child: GestureDetector(
+              onTap: () => onChanged(index),
+              child: Container(
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: isSelected ? ConstColor.primaryColor : Colors.white,
+                  borderRadius: BorderRadius.circular(20.r),
+                  border: Border.all(
+                    color: isSelected
+                        ? ConstColor.primaryColor
+                        : ConstColor.dividerColor,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (tab.icon != null) ...[
+                      Icon(
+                        tab.icon,
+                        size: 14.sp,
+                        color: isSelected ? Colors.white : ConstColor.bodyColor,
+                      ),
+                      SizedBox(width: 4.w),
+                    ],
+                    CustomText(
+                      title: tab.label,
+                      textSize: 12.sp,
+                      fontWeight: FontWeight.w600,
+                      textColor:
+                          isSelected ? Colors.white : ConstColor.titleColor,
+                    ),
                   ],
-                  CustomText(title: tab.label, textSize: 12.sp, fontWeight: FontWeight.w600, textColor: isSelected ? Colors.white : ConstColor.titleColor),
-                ],
+                ),
               ),
             ),
-          ),
-        );
-      }),
-    ));
+          );
+        }),
+      ),
+    );
   }
 }
 
@@ -270,19 +390,30 @@ class _IssueTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final location = [
+      if (data.propertyName.isNotEmpty) data.propertyName,
+      if (data.unitLabel.isNotEmpty) data.unitLabel,
+    ].join(' · ');
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.all(10.r),
-        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14.r)),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14.r),
+        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(10.r),
-              child: data.photoUrls.isNotEmpty
-                  ? AppImage(path: data.photoUrls.first, width: 44.r, height: 44.r, fit: BoxFit.cover)
-                  : Container(width: 44.r, height: 44.r, color: ConstColor.dividerColor),
+              child: AppImage(
+                path: data.listThumbnailUrl,
+                width: 44.r,
+                height: 44.r,
+                fit: BoxFit.cover,
+              ),
             ),
             SizedBox(width: 12.w),
             Expanded(
@@ -291,12 +422,29 @@ class _IssueTile extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: CustomText(title: data.title, textSize: 13.sp, fontWeight: FontWeight.w600, textColor: ConstColor.titleColor, maxLine: 1)),
-                      CustomText(title: data.reportedAgoLabel, textSize: 11.sp, textColor: ConstColor.bodyColor),
+                      Expanded(
+                        child: CustomText(
+                          title: data.title,
+                          textSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          textColor: ConstColor.titleColor,
+                          maxLine: 1,
+                        ),
+                      ),
+                      CustomText(
+                        title: data.reportedAgoLabel,
+                        textSize: 11.sp,
+                        textColor: ConstColor.bodyColor,
+                      ),
                     ],
                   ),
                   SizedBox(height: 2.h),
-                  CustomText(title: '${data.propertyName} · ${data.unitLabel}', textSize: 12.sp, textColor: ConstColor.bodyColor, maxLine: 1),
+                  CustomText(
+                    title: location.isNotEmpty ? location : data.refCode,
+                    textSize: 12.sp,
+                    textColor: ConstColor.bodyColor,
+                    maxLine: 1,
+                  ),
                   SizedBox(height: 6.h),
                   Row(
                     children: [
@@ -307,9 +455,17 @@ class _IssueTile extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              CustomStatusChip(label: data.status.label, color: data.status.color, backgroundColor: data.status.bg),
+                              CustomStatusChip(
+                                label: data.status.label,
+                                color: data.status.color,
+                                backgroundColor: data.status.bg,
+                              ),
                               SizedBox(width: 6.w),
-                              CustomStatusChip(label: data.priority.label, color: data.priority.color, backgroundColor: data.priority.bg),
+                              CustomStatusChip(
+                                label: data.priority.label,
+                                color: data.priority.color,
+                                backgroundColor: data.priority.bg,
+                              ),
                             ],
                           ),
                         ),
@@ -322,10 +478,17 @@ class _IssueTile extends StatelessWidget {
                             style: TextButton.styleFrom(
                               backgroundColor: ConstColor.primaryColor,
                               padding: EdgeInsets.symmetric(horizontal: 14.w),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.r)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8.r),
+                              ),
                             ),
                             onPressed: onTap,
-                            child: CustomText(title: ConstString.assign, textColor: Colors.white, textSize: 12.sp, fontWeight: FontWeight.w600),
+                            child: CustomText(
+                              title: ConstString.assign,
+                              textColor: Colors.white,
+                              textSize: 12.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                     ],

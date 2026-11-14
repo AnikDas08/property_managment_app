@@ -297,7 +297,13 @@ List<GetPage> appRouteFile = <GetPage>[
     name: AppRoutes.maintenanceIssueDetailScreen,
     page: () => const MaintenanceIssueDetailScreen(),
   ),
-  GetPage(name: AppRoutes.logIssueScreen, page: () => const LogIssueScreen()),
+  GetPage(
+    name: AppRoutes.logIssueScreen,
+    page: () => const LogIssueScreen(),
+    binding: BindingsBuilder(
+      () => Get.lazyPut(() => MaintenanceController(), fenix: true),
+    ),
+  ),
   GetPage(
     name: AppRoutes.assignContractorScreen,
     page: () => const AssignContractorScreen(),
@@ -330,6 +336,9 @@ List<GetPage> appRouteFile = <GetPage>[
   GetPage(
     name: AppRoutes.recordPaymentSelectScreen,
     page: () => const RecordPaymentSelectScreen(),
+    binding: BindingsBuilder(
+      () => Get.lazyPut(() => FinanceController(), fenix: true),
+    ),
   ),
   GetPage(
     name: AppRoutes.recordPaymentDetailsScreen,
@@ -407,7 +416,13 @@ List<GetPage> appRouteFile = <GetPage>[
     name: AppRoutes.smartRemindersViewAllScreen,
     page: () => const SmartRemindersViewAllScreen(),
   ),
-  GetPage(name: AppRoutes.smartReminderDetailScreen, page: () => const SmartReminderDetailScreen()),
+  GetPage(
+    name: AppRoutes.smartReminderDetailScreen,
+    page: () => const SmartReminderDetailScreen(),
+    binding: BindingsBuilder(
+      () => Get.lazyPut(() => SmartRemindersController(), fenix: true),
+    ),
+  ),
   GetPage(name: AppRoutes.addSmartReminderScreen, page: () => const AddSmartReminderScreen()),
   GetPage(
     name: AppRoutes.tenantsDirectoryScreen,
@@ -420,7 +435,13 @@ List<GetPage> appRouteFile = <GetPage>[
     binding: BindingsBuilder(() => Get.lazyPut(() => ContractorsController(), fenix: true)),
   ),
   GetPage(name: AppRoutes.inviteContractorScreen, page: () => const InviteContractorScreen()),
-  GetPage(name: AppRoutes.contractorDetailScreen, page: () => const ContractorDetailScreen()),
+  GetPage(
+    name: AppRoutes.contractorDetailScreen,
+    page: () => const ContractorDetailScreen(),
+    binding: BindingsBuilder(
+      () => Get.lazyPut(() => ContractorsController(), fenix: true),
+    ),
+  ),
   GetPage(name: AppRoutes.contractorReviewsScreen, page: () => const ContractorReviewsScreen()),
 
 
