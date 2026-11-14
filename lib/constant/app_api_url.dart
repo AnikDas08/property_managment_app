@@ -59,6 +59,7 @@ class AppApiUrl {
   final String contractorAssignedProperties = "/contractors/assigned-properties";
   final String contractorEarnings = "/contractors/earnings";
   final String contractorTenants = "/contractors/tenants";
+  final String contractorEmergencyContacts = "/contractors/emergency-contacts";
 
   String contractorTenantById(String id) => "/contractors/tenants/$id";
 

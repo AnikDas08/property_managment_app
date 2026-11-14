@@ -4,49 +4,85 @@ import '../../../../../../service/api/api_service.dart';
 import '../../../../../../utils/log_print.dart';
 import '../../../../../../utils/phone_dialer.dart';
 
+class ContractorEmergencyContactModel {
+  final String landlordId;
+  final String name;
+  final String email;
+  final String phone;
+  final String emergencyContact;
+  final String? profileImage;
+  final String companyName;
+
+  ContractorEmergencyContactModel({
+    required this.landlordId,
+    required this.name,
+    required this.email,
+    required this.phone,
+    required this.emergencyContact,
+    this.profileImage,
+    required this.companyName,
+  });
+
+  factory ContractorEmergencyContactModel.fromJson(Map<String, dynamic> json) {
+    final pImg = json['profileImage']?.toString();
+    final profileImage = (pImg != null && pImg.isNotEmpty && !pImg.toLowerCase().contains('null'))
+        ? AppApiUrl.resolveImageUrl(pImg)
+        : null;
+
+    final eContact = json['emergencyContact']?.toString() ??
+        json['emergencyPhone']?.toString() ??
+        json['phone']?.toString() ??
+        '';
+
+    return ContractorEmergencyContactModel(
+      landlordId: json['landlordId']?.toString() ?? json['_id']?.toString() ?? '',
+      name: json['name']?.toString() ?? 'Landlord',
+      email: json['email']?.toString() ?? '',
+      phone: json['phone']?.toString() ?? '',
+      emergencyContact: eContact,
+      profileImage: profileImage,
+      companyName: json['companyName']?.toString() ?? '',
+    );
+  }
+}
+
 class ContractorEmergencyContactController extends GetxController {
-  final RxString landlordName = 'Landlord'.obs;
-  final RxString landlordPhone = ''.obs;
-  final RxString landlordProfileImage = ''.obs;
+  final RxList<ContractorEmergencyContactModel> contacts = <ContractorEmergencyContactModel>[].obs;
   final RxBool isLoading = false.obs;
 
   @override
   void onInit() {
     super.onInit();
-    fetchEmergencyContact();
+    fetchEmergencyContacts();
   }
 
-  Future<void> fetchEmergencyContact() async {
+  Future<void> fetchEmergencyContacts() async {
     isLoading.value = true;
     try {
       final response = await ApiServices.instance.getServices(
-        AppApiUrl.instance.tenantMyTenancy,
+        AppApiUrl.instance.contractorEmergencyContacts,
       );
 
       if (response != null && response['success'] == true) {
         final data = response['data'];
-        if (data is Map<String, dynamic> && data['landlord'] is Map<String, dynamic>) {
-          final landlord = data['landlord'] as Map<String, dynamic>;
-          landlordName.value = landlord['name']?.toString() ?? 'Landlord';
-          final pImg = landlord['profileImage']?.toString();
-          if (pImg != null && pImg.isNotEmpty && !pImg.toLowerCase().contains('null')) {
-            landlordProfileImage.value = AppApiUrl.resolveImageUrl(pImg);
-          }
-          final eContact = landlord['emergencyContact']?.toString() ??
-              landlord['emergencyPhone']?.toString() ??
-              landlord['phone']?.toString() ??
-              '';
-          landlordPhone.value = eContact;
+        if (data is List) {
+          contacts.value = data
+              .whereType<Map<String, dynamic>>()
+              .map(ContractorEmergencyContactModel.fromJson)
+              .toList();
         }
       }
     } catch (e) {
-      errorLog('ContractorEmergencyContactController.fetchEmergencyContact', e);
+      errorLog('ContractorEmergencyContactController.fetchEmergencyContacts', e);
     } finally {
       isLoading.value = false;
     }
   }
 
-  void onCallTap() {
-    openPhoneDialer(landlordPhone.value);
+  void onCallTap(ContractorEmergencyContactModel contact) {
+    final phone = contact.emergencyContact.isNotEmpty
+        ? contact.emergencyContact
+        : contact.phone;
+    openPhoneDialer(phone);
   }
 }

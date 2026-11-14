@@ -142,6 +142,7 @@ class ContractorHomeTapController extends GetxController {
   }
 
   void onNotificationTap() {
+    Get.toNamed(AppRoutes.notificationScreen);
     // Empty callback for now
   }
 

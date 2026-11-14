@@ -21,81 +21,98 @@ class ContractorEmergencyContact extends StatelessWidget {
         showBack: true,
       ),
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
-          child: Obx(
-            () {
-              if (controller.isLoading.value) {
-                return const Center(child: CircularProgressIndicator());
-              }
+        child: Obx(
+          () {
+            if (controller.isLoading.value) {
+              return const Center(child: CircularProgressIndicator());
+            }
 
-              return Container(
-                padding: EdgeInsets.all(16.r),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.r),
-                  border: Border.all(color: ConstColor.dividerColor),
-                ),
-                child: Row(
-                  children: [
-                    ProfileAvatar(
-                      url: controller.landlordProfileImage.value,
-                      name: controller.landlordName.value,
-                      size: 52,
-                    ),
-                    SizedBox(width: 12.w),
-                    Expanded(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          CustomText(
-                            title: controller.landlordName.value,
-                            textSize: 15.sp,
-                            fontWeight: FontWeight.w700,
-                            textColor: ConstColor.titleColor,
-                            maxLine: 1,
-                          ),
-                          SizedBox(height: 4.h),
-                          CustomText(
-                            title: controller.landlordPhone.value.isNotEmpty
-                                ? controller.landlordPhone.value
-                                : "Not provided",
-                            textSize: 12.sp,
-                            fontWeight: FontWeight.w400,
-                            textColor: ConstColor.bodyColor,
-                            maxLine: 1,
-                          ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: 8.w),
-                    OutlinedButton.icon(
-                      onPressed: controller.onCallTap,
-                      icon: Icon(
-                        Icons.call_outlined,
-                        size: 16.sp,
-                        color: ConstColor.primaryColor,
-                      ),
-                      label: CustomText(
-                        title: ConstString.call,
-                        textSize: 13.sp,
-                        fontWeight: FontWeight.w600,
-                        textColor: ConstColor.titleColor,
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: BorderSide(color: ConstColor.dividerColor),
-                        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(20.r),
-                        ),
-                      ),
-                    ),
-                  ],
+            if (controller.contacts.isEmpty) {
+              return Center(
+                child: CustomText(
+                  title: "No emergency contacts found",
+                  textSize: 14.sp,
+                  textColor: ConstColor.bodyColor,
                 ),
               );
-            },
-          ),
+            }
+
+            return ListView.separated(
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
+              itemCount: controller.contacts.length,
+              separatorBuilder: (context, index) => SizedBox(height: 12.h),
+              itemBuilder: (context, index) {
+                final item = controller.contacts[index];
+                final displayPhone = item.emergencyContact.isNotEmpty
+                    ? item.emergencyContact
+                    : item.phone;
+
+                return Container(
+                  padding: EdgeInsets.all(16.r),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16.r),
+                    border: Border.all(color: ConstColor.dividerColor),
+                  ),
+                  child: Row(
+                    children: [
+                      ProfileAvatar(
+                        url: item.profileImage,
+                        name: item.name,
+                        size: 52,
+                      ),
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            CustomText(
+                              title: item.name,
+                              textSize: 15.sp,
+                              fontWeight: FontWeight.w700,
+                              textColor: ConstColor.titleColor,
+                              maxLine: 1,
+                            ),
+                            SizedBox(height: 4.h),
+                            CustomText(
+                              title: displayPhone.isNotEmpty ? displayPhone : "Not provided",
+                              textSize: 12.sp,
+                              fontWeight: FontWeight.w400,
+                              textColor: ConstColor.bodyColor,
+                              maxLine: 1,
+                            ),
+                          ],
+                        ),
+                      ),
+                      SizedBox(width: 8.w),
+                      OutlinedButton.icon(
+                        onPressed: () => controller.onCallTap(item),
+                        icon: Icon(
+                          Icons.call_outlined,
+                          size: 16.sp,
+                          color: ConstColor.primaryColor,
+                        ),
+                        label: CustomText(
+                          title: ConstString.call,
+                          textSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          textColor: ConstColor.titleColor,
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          side: BorderSide(color: ConstColor.dividerColor),
+                          padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20.r),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
         ),
       ),
     );

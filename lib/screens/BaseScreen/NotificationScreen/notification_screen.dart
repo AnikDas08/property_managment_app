@@ -5,6 +5,7 @@ import '../../../constant/const_color.dart';
 import '../../../constant/const_string.dart';
 import '../../../widget/CustomIconBadge/custom_icon_badge.dart';
 import '../../../widget/GlobalAppBar/global_app_bar.dart';
+import '../../../widget/ProfileAvatar/profile_avatar.dart';
 import '../../../widget/text/custom_text.dart';
 import 'controller/notification_controller.dart';
 import 'model/notification_model.dart';
@@ -14,6 +15,10 @@ class NotificationScreen extends GetView<NotificationController> {
 
   @override
   Widget build(BuildContext context) {
+    if (!Get.isRegistered<NotificationController>()) {
+      Get.put(NotificationController());
+    }
+
     return Scaffold(
       backgroundColor: ConstColor.screenBackground,
       appBar: GlobalAppBar(
@@ -28,7 +33,7 @@ class NotificationScreen extends GetView<NotificationController> {
       body: Column(
         children: [
           Obx(
-                () => _NotificationTabBar(
+            () => _NotificationTabBar(
               selectedIndex: controller.selectedTabIndex.value,
               unreadCount: controller.unreadCount,
               onChanged: controller.selectTab,
@@ -59,8 +64,7 @@ class NotificationScreen extends GetView<NotificationController> {
                 color: ConstColor.primaryColor,
                 onRefresh: controller.fetchNotifications,
                 child: ListView.builder(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
+                  padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
                   itemCount: groups.length,
                   itemBuilder: (context, index) {
                     final group = groups[index];
@@ -81,9 +85,9 @@ class NotificationScreen extends GetView<NotificationController> {
                           ),
                         ),
                         _NotificationGroupCard(
-                        items: group.items,
-                        onItemTap: controller.markOneAsRead,
-                      ),
+                          items: group.items,
+                          onItemTap: controller.markOneAsRead,
+                        ),
                       ],
                     );
                   },
@@ -198,7 +202,6 @@ class _TabItem extends StatelessWidget {
   }
 }
 
-/// Ekta group (Today / Earlier) er sob notification ekta white card e.
 class _NotificationGroupCard extends StatelessWidget {
   const _NotificationGroupCard({
     required this.items,
@@ -255,6 +258,9 @@ class _NotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasSenderImage = data.senderProfileImage != null &&
+        data.senderProfileImage!.isNotEmpty;
+
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -262,15 +268,24 @@ class _NotificationTile extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            CustomIconBadge(
-              icon: data.icon,
-              svgPath: data.svgPath,
-              iconColor: data.iconColor,
-              backgroundColor: data.iconBg,
-              size: 42,
-              isCircle: false,
-              borderRadius: 12,
-            ),
+            if (hasSenderImage)
+              ProfileAvatar(
+                url: data.senderProfileImage,
+                name: data.senderName ?? data.title,
+                size: 42,
+                isCircle: false,
+                borderRadius: 12,
+              )
+            else
+              CustomIconBadge(
+                icon: data.icon,
+                svgPath: data.svgPath,
+                iconColor: data.iconColor,
+                backgroundColor: data.iconBg,
+                size: 42,
+                isCircle: false,
+                borderRadius: 12,
+              ),
             SizedBox(width: 12.w),
             Expanded(
               child: Column(

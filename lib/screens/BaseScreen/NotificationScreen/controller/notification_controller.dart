@@ -1,11 +1,14 @@
-// lib/screens/UserScreen/NotificationScreen/controller/notification_controller.dart
 import 'package:get/get.dart';
 import '../../../../constant/app_api_url.dart';
 import '../../../../constant/const_string.dart';
+import '../../../../routes/app_routes/app_routes.dart';
 import '../../../../service/api/api_service.dart';
+import '../../../../service/storage/storage_services.dart';
 import '../../../../utils/log_print.dart';
 import '../../../../widget/app_snack_bar/app_snack_bar.dart';
+import '../../../UserScreen/ContrutorAllScreen/ContrutorHomeTapScreen/ContractorHomeTap/controller/contractorHomeTapController.dart';
 import '../../../UserScreen/LandlordAllScreen/HomeTabAllScreen/HomeScreen/controller/home_controller.dart';
+import '../../../UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantMainHomeScreen/controller/tenantMainHomeController.dart';
 import '../model/notification_model.dart';
 
 class NotificationController extends GetxController {
@@ -47,6 +50,12 @@ class NotificationController extends GetxController {
   void _syncHomeBadge() {
     if (Get.isRegistered<HomeController>()) {
       Get.find<HomeController>().unreadNotificationCount.value = unreadCount;
+    }
+    if (Get.isRegistered<TenantMainHomeController>()) {
+      Get.find<TenantMainHomeController>().unreadNotificationsCount.value = unreadCount;
+    }
+    if (Get.isRegistered<ContractorHomeTapController>()) {
+      Get.find<ContractorHomeTapController>().unreadNotificationsCount.value = unreadCount;
     }
     metaUnreadCount.value = unreadCount;
   }
@@ -107,28 +116,73 @@ class NotificationController extends GetxController {
   }
 
   Future<void> markOneAsRead(NotificationItemModel item) async {
-    if (!item.isUnread || item.id.isEmpty) return;
+    if (item.id.isEmpty) return;
 
-    // Optimistic UI
-    _markLocalItemRead(item.id);
+    if (item.isUnread) {
+      _markLocalItemRead(item.id);
 
-    try {
-      final response = await ApiServices.instance.patchServices(
-        url: AppApiUrl.instance.notificationRead(item.id),
-      );
-      if (response == null ||
-          (response['success'] != true &&
-              response['statusCode'] != 200 &&
-              response['statusCode'] != 201)) {
-        // Revert by refetching if API failed
+      try {
+        final response = await ApiServices.instance.patchServices(
+          url: AppApiUrl.instance.notificationRead(item.id),
+        );
+        if (response == null ||
+            (response['success'] != true &&
+                response['statusCode'] != 200 &&
+                response['statusCode'] != 201)) {
+          await fetchNotifications();
+          if (response != null && response['message'] != null) {
+            AppSnackBar.error(response['message'].toString());
+          }
+        }
+      } catch (e) {
+        errorLog('markOneAsRead', e);
         await fetchNotifications();
-        if (response != null && response['message'] != null) {
-          AppSnackBar.error(response['message'].toString());
+      }
+    }
+
+    _handleNavigation(item);
+  }
+
+  void _handleNavigation(NotificationItemModel item) {
+    final refModel = (item.referenceModel ?? '').toLowerCase();
+    final type = (item.type ?? '').toLowerCase();
+    final refId = item.referenceId ?? '';
+    final role = StorageServices.myRole.toLowerCase();
+
+    if (refModel == 'maintenance' || type.contains('job') || type.contains('maintenance') || type.contains('issue')) {
+      if (refId.isNotEmpty) {
+        if (role == 'contractor') {
+          Get.toNamed(AppRoutes.contractorJobDetailsScreen, arguments: refId);
+        } else if (role == 'tenant') {
+          Get.toNamed(AppRoutes.tenantMaintenanceIssueScreen, arguments: refId);
+        } else {
+          Get.toNamed(AppRoutes.maintenanceIssueDetailScreen, arguments: refId);
+        }
+      } else {
+        if (role == 'contractor') {
+          Get.toNamed(AppRoutes.contractorJobTapScreen);
+        } else if (role == 'tenant') {
+          Get.toNamed(AppRoutes.tenantMaintenanceTapScreen);
+        } else {
+          Get.toNamed(AppRoutes.maintenanceListScreen);
         }
       }
-    } catch (e) {
-      errorLog('markOneAsRead', e);
-      await fetchNotifications();
+    } else if (type.contains('announcement')) {
+      if (refId.isNotEmpty) {
+        Get.toNamed(AppRoutes.tenantAnnouncementDetailsScreen, arguments: refId);
+      } else {
+        Get.toNamed(AppRoutes.tenantAnnouncementsScreen);
+      }
+    } else if (type.contains('reminder') || refModel.contains('smartreminder')) {
+      Get.toNamed(AppRoutes.smartRemindersScreen);
+    } else if (type.contains('invitation') || type.contains('invite')) {
+      if (role == 'contractor') {
+        Get.toNamed(AppRoutes.contractorHomeTapScreen);
+      } else if (role == 'tenant') {
+        Get.toNamed(AppRoutes.tenantActiveTenancyScreen);
+      } else {
+        Get.toNamed(AppRoutes.tenantsDirectoryScreen);
+      }
     }
   }
 
@@ -139,7 +193,14 @@ class NotificationController extends GetxController {
         AppApiUrl.instance.notifications,
       );
       if (response != null && response['success'] == true) {
-        final list = response['data'] as List<dynamic>? ?? [];
+        List<dynamic> list = [];
+        final rawData = response['data'];
+        if (rawData is List) {
+          list = rawData;
+        } else if (rawData is Map) {
+          list = (rawData['notifications'] ?? rawData['data'] ?? rawData['items']) as List? ?? [];
+        }
+
         final items = list
             .whereType<Map<String, dynamic>>()
             .map(NotificationItemModel.fromJson)

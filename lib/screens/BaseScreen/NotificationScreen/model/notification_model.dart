@@ -1,5 +1,5 @@
-// lib/screens/UserScreen/NotificationScreen/model/notification_model.dart
 import 'package:flutter/material.dart';
+import '../../../../constant/app_api_url.dart';
 import '../../../../constant/const_color.dart';
 import '../../../../constant/const_icons.dart';
 
@@ -16,6 +16,8 @@ class NotificationItemModel {
   final String? type;
   final String? referenceModel;
   final String? referenceId;
+  final String? senderName;
+  final String? senderProfileImage;
   final DateTime? createdAt;
 
   const NotificationItemModel({
@@ -31,14 +33,17 @@ class NotificationItemModel {
     this.type,
     this.referenceModel,
     this.referenceId,
+    this.senderName,
+    this.senderProfileImage,
     this.createdAt,
-  }) : assert(icon != null || svgPath != null, 'Provide either icon or svgPath');
+  });
 
   factory NotificationItemModel.fromJson(Map<String, dynamic> json) {
     final createdAt =
         DateTime.tryParse(json['createdAt']?.toString() ?? '')?.toLocal();
     final type = json['type']?.toString() ?? '';
-    final style = _styleForType(type, json['referenceModel']?.toString());
+    final refModel = json['referenceModel']?.toString();
+    final style = _styleForType(type, refModel, json['title']?.toString());
 
     String? referenceId;
     final ref = json['referenceId'];
@@ -48,22 +53,41 @@ class NotificationItemModel {
       referenceId = ref.toString();
     }
 
+    String? senderName;
+    String? senderProfileImage;
+    final sender = json['sender'];
+    if (sender is Map) {
+      senderName = sender['name']?.toString();
+      final pImg = sender['profileImage']?.toString();
+      if (pImg != null && pImg.isNotEmpty && !pImg.toLowerCase().contains('null')) {
+        senderProfileImage = AppApiUrl.resolveImageUrl(pImg);
+      }
+    }
+
+    final title = json['title']?.toString() ?? json['heading']?.toString() ?? 'Notification';
+    final subtitle = json['text']?.toString() ??
+        json['message']?.toString() ??
+        json['subtitle']?.toString() ??
+        json['body']?.toString() ??
+        '';
+
+    final isRead = (json['read'] == true || json['isRead'] == true);
+
     return NotificationItemModel(
       id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
       icon: style.icon,
       svgPath: style.svgPath,
       iconColor: style.iconColor,
       iconBg: style.iconBg,
-      title: json['title']?.toString() ?? '',
-      subtitle: json['text']?.toString() ??
-          json['subtitle']?.toString() ??
-          json['body']?.toString() ??
-          '',
+      title: title,
+      subtitle: subtitle,
       time: _formatTime(createdAt),
-      isUnread: json['read'] != true,
+      isUnread: !isRead,
       type: type,
-      referenceModel: json['referenceModel']?.toString(),
+      referenceModel: refModel,
       referenceId: referenceId,
+      senderName: senderName,
+      senderProfileImage: senderProfileImage,
       createdAt: createdAt,
     );
   }
@@ -82,44 +106,56 @@ class NotificationItemModel {
       type: type,
       referenceModel: referenceModel,
       referenceId: referenceId,
+      senderName: senderName,
+      senderProfileImage: senderProfileImage,
       createdAt: createdAt,
     );
   }
 
-  static _NotificationStyle _styleForType(String type, String? referenceModel) {
+  static _NotificationStyle _styleForType(String type, String? referenceModel, String? title) {
     final t = type.toLowerCase();
     final ref = (referenceModel ?? '').toLowerCase();
+    final titleLower = (title ?? '').toLowerCase();
 
-    if (t.contains('compliance') ||
-        t.contains('reminder') ||
-        ref.contains('smartreminder')) {
+    if (t.contains('invoice') || titleLower.contains('invoice') || titleLower.contains('payment') || t.contains('payment')) {
+      if (titleLower.contains('reject')) {
+        return const _NotificationStyle(
+          icon: Icons.error_outline_rounded,
+          iconColor: ConstColor.errorColor,
+          iconBg: ConstColor.errorBg,
+        );
+      }
+      return const _NotificationStyle(
+        icon: Icons.account_balance_wallet_outlined,
+        iconColor: Color(0xFF16A34A),
+        iconBg: Color(0xFFDCFCE7),
+      );
+    }
+
+    if (t.contains('job') || t.contains('maintenance') || ref.contains('maintenance') || titleLower.contains('job') || t.contains('issue')) {
+      return const _NotificationStyle(
+        svgPath: ConstIcons.issuesTabIcon,
+        iconColor: ConstColor.primaryColor,
+        iconBg: ConstColor.infoBg,
+      );
+    }
+
+    if (t.contains('invitation') || titleLower.contains('invitation') || titleLower.contains('invite')) {
+      return const _NotificationStyle(
+        icon: Icons.person_add_alt_1_outlined,
+        iconColor: ConstColor.primaryColor,
+        iconBg: ConstColor.infoBg,
+      );
+    }
+
+    if (t.contains('compliance') || t.contains('reminder') || ref.contains('smartreminder')) {
       return const _NotificationStyle(
         svgPath: ConstIcons.gasCertificateExpiryIcon,
         iconColor: ConstColor.contractorIconColor,
         iconBg: ConstColor.contractorIconBg,
       );
     }
-    if (t.contains('subscription') || t.contains('payment') || t.contains('rent')) {
-      return const _NotificationStyle(
-        svgPath: ConstIcons.overdueRentIcon,
-        iconColor: ConstColor.tenantIconColor,
-        iconBg: ConstColor.tenantIconBg,
-      );
-    }
-    if (t.contains('maintenance') || t.contains('issue')) {
-      return const _NotificationStyle(
-        svgPath: ConstIcons.issuesTabIcon,
-        iconColor: ConstColor.errorColor,
-        iconBg: ConstColor.errorBg,
-      );
-    }
-    if (t.contains('inspect')) {
-      return const _NotificationStyle(
-        svgPath: ConstIcons.inspectionScheduled,
-        iconColor: ConstColor.primaryColor,
-        iconBg: ConstColor.infoBg,
-      );
-    }
+
     return const _NotificationStyle(
       icon: Icons.notifications_outlined,
       iconColor: ConstColor.primaryColor,
