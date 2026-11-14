@@ -3,8 +3,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:imusa04_landlord_app/constant/const_string.dart';
 import '../../../../../constant/const_color.dart';
-import '../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
 import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
+import '../../../../../widget/ProfileAvatar/profile_avatar.dart';
 import '../../../../../widget/text/custom_text.dart';
 import 'Controller/tenant_emergency_contact_controller.dart';
 
@@ -13,19 +13,23 @@ class TenantEmergencyContactScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetBuilder<TenantEmergencyContactController>(
-      init: TenantEmergencyContactController(),
-      builder: (controller) {
-        return Scaffold(
-          backgroundColor: ConstColor.screenBackground,
-          appBar: const GlobalAppBar(
-            title: "Emergency Contact",
-            showBack: true,
-          ),
-          body: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
-              child: Container(
+    final controller = Get.put(TenantEmergencyContactController());
+    return Scaffold(
+      backgroundColor: ConstColor.screenBackground,
+      appBar: const GlobalAppBar(
+        title: "Emergency Contact",
+        showBack: true,
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
+          child: Obx(
+            () {
+              if (controller.isLoading.value) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              return Container(
                 padding: EdgeInsets.all(16.r),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -34,16 +38,10 @@ class TenantEmergencyContactScreen extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 52.r,
-                      height: 52.r,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12.r),
-                        image: const DecorationImage(
-                          image: AssetImage('assets/images/home_screen_property.png'),
-                          fit: BoxFit.cover,
-                        ),
-                      ),
+                    ProfileAvatar(
+                      url: controller.landlordProfileImage.value,
+                      name: controller.landlordName.value,
+                      size: 52,
                     ),
                     SizedBox(width: 12.w),
                     Expanded(
@@ -52,44 +50,54 @@ class TenantEmergencyContactScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           CustomText(
-                            title: controller.landlordName,
+                            title: controller.landlordName.value,
                             textSize: 15.sp,
                             fontWeight: FontWeight.w700,
                             textColor: ConstColor.titleColor,
+                            maxLine: 1,
                           ),
                           SizedBox(height: 4.h),
                           CustomText(
-                            title: controller.landlordPhone,
+                            title: controller.landlordPhone.value.isNotEmpty
+                                ? controller.landlordPhone.value
+                                : "Not provided",
                             textSize: 12.sp,
                             fontWeight: FontWeight.w400,
                             textColor: ConstColor.bodyColor,
+                            maxLine: 1,
                           ),
                         ],
                       ),
                     ),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {}, // TODO: wire native call intent
-                        icon: Icon(Icons.call_outlined, size: 18.sp,
-                            color: ConstColor.primaryColor),
-                        label: CustomText(title: ConstString.call,
-                            textSize: 14.sp,
-                            fontWeight: FontWeight.w600,
-                            textColor: ConstColor.titleColor),
-                        style: OutlinedButton.styleFrom(side: BorderSide(
-                            color: ConstColor.dividerColor),
-                            padding: EdgeInsets.symmetric(vertical: 0.h),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20.r))),
+                    SizedBox(width: 8.w),
+                    OutlinedButton.icon(
+                      onPressed: controller.onCallTap,
+                      icon: Icon(
+                        Icons.call_outlined,
+                        size: 16.sp,
+                        color: ConstColor.primaryColor,
+                      ),
+                      label: CustomText(
+                        title: ConstString.call,
+                        textSize: 13.sp,
+                        fontWeight: FontWeight.w600,
+                        textColor: ConstColor.titleColor,
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: ConstColor.dividerColor),
+                        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
                       ),
                     ),
                   ],
                 ),
-              ),
-            ),
+              );
+            },
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
