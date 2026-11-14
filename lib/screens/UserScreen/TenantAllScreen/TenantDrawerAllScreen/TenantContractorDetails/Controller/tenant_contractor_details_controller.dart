@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:imusa04_landlord_app/routes/app_routes/app_routes.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../../../constant/app_api_url.dart';
 import '../../../../../../service/api/api_service.dart';
@@ -75,6 +76,7 @@ class TenantContractorDetailsController extends GetxController {
   }
 
   void onMessageTap() {
+    // Get.toNamed(AppRoutes.);
     // open chat
   }
 }
