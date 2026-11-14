@@ -1,5 +1,6 @@
 // lib/screens/UserScreen/LandlordAllScreen/Maintenance/model/contractor_model.dart
 import 'package:flutter/material.dart';
+import '../../../../../../constant/app_api_url.dart';
 
 class ReviewModel {
   final String id;
@@ -135,7 +136,8 @@ class ContractorModel {
         '';
 
     // Nested contractor user id — used only as chat `participant`.
-    final userId = contractor?['_id']?.toString() ??
+    final userId = json['contractorId']?.toString() ??
+        contractor?['_id']?.toString() ??
         contractor?['id']?.toString() ??
         user?['_id']?.toString() ??
         user?['id']?.toString() ??
@@ -173,6 +175,9 @@ class ContractorModel {
     if (avatar != null &&
         (avatar.isEmpty || avatar.toLowerCase().contains('null'))) {
       avatar = null;
+    } else if (avatar != null) {
+      final resolved = AppApiUrl.resolveImageUrl(avatar);
+      avatar = resolved.isEmpty ? null : resolved;
     }
 
     final trades = <String>[];
@@ -220,6 +225,8 @@ class ContractorModel {
         contractor?['status']?.toString();
     final isOnline = status?.toLowerCase() == 'active';
 
+    final isSuggested = json['isSuggested'] == true;
+
     return ContractorModel(
       id: id,
       userId: userId,
@@ -232,6 +239,7 @@ class ContractorModel {
       companyName: companyName,
       personalMessage: json['personalMessage']?.toString(),
       status: status,
+      isSuggested: isSuggested,
       isVerified: verified,
       rating: rating,
       totalReviews: totalReviews,

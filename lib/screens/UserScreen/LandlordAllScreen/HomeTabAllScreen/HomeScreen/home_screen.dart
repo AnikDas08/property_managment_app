@@ -65,7 +65,10 @@ class HomeScreen extends GetView<HomeController> {
               ...controller.attentionItems.map(
                 (item) => Padding(
                   padding: EdgeInsets.only(bottom: 10.h),
-                  child: _AttentionTile(data: item),
+                  child: _AttentionTile(
+                    data: item,
+                    onTap: () => controller.onAttentionItemTap(item),
+                  ),
                 ),
               ),
               SizedBox(height: 10.h),
@@ -78,7 +81,10 @@ class HomeScreen extends GetView<HomeController> {
               ...controller.reminders.map(
                 (item) => Padding(
                   padding: EdgeInsets.only(bottom: 10.h),
-                  child: _ReminderTile(data: item),
+                  child: _ReminderTile(
+                    data: item,
+                    onTap: () => controller.onReminderTap(item),
+                  ),
                 ),
               ),
             ],
@@ -490,70 +496,79 @@ class _QuickActionItem extends StatelessWidget {
 }
 
 class _AttentionTile extends StatelessWidget {
-  const _AttentionTile({required this.data});
+  const _AttentionTile({required this.data, required this.onTap});
 
   final AttentionItemModel data;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14.r),
+      child: InkWell(
+        onTap: onTap,
         borderRadius: BorderRadius.circular(14.r),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withAlpha(12),
-            blurRadius: 2,
-            offset: const Offset(0, 1),
+        child: Ink(
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14.r),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0F172A).withAlpha(12),
+                blurRadius: 2,
+                offset: const Offset(0, 1),
+              ),
+              BoxShadow(
+                color: const Color(0xFF0F172A).withAlpha(18),
+                blurRadius: 3,
+                offset: const Offset(0, 1),
+              ),
+            ],
           ),
-          BoxShadow(
-            color: const Color(0xFF0F172A).withAlpha(18),
-            blurRadius: 3,
-            offset: const Offset(0, 1),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          CustomIconBadge(
-            icon: data.icon,
-            svgPath: data.svgPath,
-            iconColor: data.iconColor,
-            backgroundColor: data.iconBg,
-            size: 42,
-            isCircle: false,
-            borderRadius: 12,
-          ),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CustomText(
-                  title: data.title,
-                  textSize: 13.sp,
-                  fontWeight: FontWeight.w600,
-                  textColor: ConstColor.titleColor,
-                  maxLine: 1,
+          child: Row(
+            children: [
+              CustomIconBadge(
+                icon: data.icon,
+                svgPath: data.svgPath,
+                iconColor: data.iconColor,
+                backgroundColor: data.iconBg,
+                size: 42,
+                isCircle: false,
+                borderRadius: 12,
+              ),
+              SizedBox(width: 12.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    CustomText(
+                      title: data.title,
+                      textSize: 13.sp,
+                      fontWeight: FontWeight.w600,
+                      textColor: ConstColor.titleColor,
+                      maxLine: 1,
+                    ),
+                    SizedBox(height: 2.h),
+                    CustomText(
+                      title: data.subtitle,
+                      textSize: 12.sp,
+                      textColor: ConstColor.bodyColor,
+                      maxLine: 1,
+                    ),
+                  ],
                 ),
-                SizedBox(height: 2.h),
-                CustomText(
-                  title: data.subtitle,
-                  textSize: 12.sp,
-                  textColor: ConstColor.bodyColor,
-                  maxLine: 1,
-                ),
-              ],
-            ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: ConstColor.bodyColor,
+                size: 20.sp,
+              ),
+            ],
           ),
-          Icon(
-            Icons.chevron_right_rounded,
-            color: ConstColor.bodyColor,
-            size: 20.sp,
-          ),
-        ],
+        ),
       ),
     );
   }

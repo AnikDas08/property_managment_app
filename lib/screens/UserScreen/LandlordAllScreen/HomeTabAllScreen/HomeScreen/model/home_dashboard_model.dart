@@ -85,7 +85,10 @@ class FinancialOverviewModel {
   }
 }
 
+enum AttentionItemKind { overdueRent, tenantReports }
+
 class AttentionItemModel {
+  final AttentionItemKind kind;
   final IconData? icon;
   final String? svgPath;
   final Color iconColor;
@@ -95,6 +98,7 @@ class AttentionItemModel {
   final String? actionRoute;
 
   const AttentionItemModel({
+    required this.kind,
     this.icon,
     this.svgPath,
     required this.iconColor,

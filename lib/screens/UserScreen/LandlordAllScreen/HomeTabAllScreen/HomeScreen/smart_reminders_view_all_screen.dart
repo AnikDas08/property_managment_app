@@ -40,7 +40,10 @@ class SmartRemindersViewAllScreen extends StatelessWidget {
             separatorBuilder: (_, __) => SizedBox(height: 10.h),
             itemBuilder: (context, index) {
               final reminder = controller.reminders[index];
-              return HomeReminderTile(data: reminder);
+              return HomeReminderTile(
+                data: reminder,
+                onTap: () => controller.onReminderTap(reminder),
+              );
             },
           ),
         );

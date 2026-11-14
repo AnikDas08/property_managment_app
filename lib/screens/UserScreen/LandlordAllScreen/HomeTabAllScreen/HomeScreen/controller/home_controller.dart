@@ -3,9 +3,14 @@ import 'package:get/get.dart';
 import '../../../../../../constant/app_api_url.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_icons.dart';
+import '../../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../../service/api/api_service.dart';
 import '../../../../../../utils/log_print.dart';
 import '../../../../../BaseScreen/NotificationScreen/controller/notification_controller.dart';
+import '../../../DrawerAllScreen/SmartReminders/controller/smart_reminders_controller.dart';
+import '../../../DrawerAllScreen/SmartReminders/model/smart_reminder_model.dart';
+import '../../Finance/controller/finance_controller.dart';
+import '../../Maintenance/controller/maintenance_controller.dart';
 import '../model/home_dashboard_model.dart';
 
 class HomeController extends GetxController {
@@ -40,6 +45,47 @@ class HomeController extends GetxController {
     if (Get.isRegistered<NotificationController>()) {
       unreadNotificationCount.value = Get.find<NotificationController>().unreadCount;
     }
+  }
+
+  void onAttentionItemTap(AttentionItemModel item) {
+    switch (item.kind) {
+      case AttentionItemKind.overdueRent:
+        final finance = Get.isRegistered<FinanceController>()
+            ? Get.find<FinanceController>()
+            : Get.put(FinanceController());
+        finance.openRecordPaymentStep1();
+        break;
+      case AttentionItemKind.tenantReports:
+        final maintenance = Get.isRegistered<MaintenanceController>()
+            ? Get.find<MaintenanceController>()
+            : Get.put(MaintenanceController());
+        maintenance.selectFilterTab(1);
+        Get.toNamed(AppRoutes.maintenanceListScreen);
+        break;
+    }
+  }
+
+  Future<void> onReminderTap(ReminderItemModel item) async {
+    final id = item.id?.trim() ?? '';
+    if (id.isEmpty) return;
+
+    final remindersController = Get.isRegistered<SmartRemindersController>()
+        ? Get.find<SmartRemindersController>()
+        : Get.put(SmartRemindersController());
+
+    final isOverdue = item.iconColor == ConstColor.errorColor;
+    await remindersController.openDetail(
+      SmartReminderModel(
+        id: id,
+        title: item.title,
+        propertyName: item.subtitle,
+        expiryDate: DateTime.now(),
+        expiryDateLabel: '',
+        daysLateLabel: '',
+        category:
+            isOverdue ? ReminderCategory.overdue : ReminderCategory.dueSoon,
+      ),
+    );
   }
 
   Future<void> fetchDashboard() async {
@@ -81,6 +127,7 @@ class HomeController extends GetxController {
                     (overdueRent['count'] ?? 0) > 0)) {
               items.add(
                 AttentionItemModel(
+                  kind: AttentionItemKind.overdueRent,
                   svgPath: ConstIcons.overdueRentIcon,
                   iconColor: ConstColor.errorColor,
                   iconBg: ConstColor.errorBg,
@@ -102,6 +149,7 @@ class HomeController extends GetxController {
                     (tenantReports['count'] ?? 0) >= 0)) {
               items.add(
                 AttentionItemModel(
+                  kind: AttentionItemKind.tenantReports,
                   svgPath: ConstIcons.issuesTabIcon,
                   iconColor: ConstColor.contractorIconColor,
                   iconBg: ConstColor.contractorIconBg,
@@ -141,7 +189,7 @@ class HomeController extends GetxController {
                     subtitle: (rem['displaySubtitle'] ??
                             '${rem['propertyName'] ?? ''} · ${rem['statusText'] ?? ''}')
                         .toString(),
-                    id: rem['id']?.toString(),
+                    id: rem['_id']?.toString() ?? rem['id']?.toString(),
                   ),
                 );
               }
