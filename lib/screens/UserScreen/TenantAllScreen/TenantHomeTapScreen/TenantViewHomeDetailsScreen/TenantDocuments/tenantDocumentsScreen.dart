@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:imusa04_landlord_app/constant/const_color.dart';
 import 'package:imusa04_landlord_app/constant/const_string.dart';
+import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
 import 'package:imusa04_landlord_app/widget/CustomTextFormField/custom_text_form_field.dart';
 import 'package:imusa04_landlord_app/widget/GlobalAppBar/global_app_bar.dart';
 import 'package:imusa04_landlord_app/widget/text/custom_text.dart';
@@ -45,6 +46,10 @@ class TenantDocumentScreen extends GetView<TenantDocumentController> {
             Expanded(
               child: Obx(
                 () {
+                  if (controller.isLoading.value) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+
                   final documents = controller.filteredDocuments;
 
                   if (documents.isEmpty) {
@@ -90,6 +95,8 @@ class _TenantDocumentTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isPdf = doc.isPdf;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -108,19 +115,30 @@ class _TenantDocumentTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 38.r,
-              height: 38.r,
-              decoration: const BoxDecoration(
-                color: Color(0xFFEFF6FF),
-                shape: BoxShape.circle,
+            if (doc.isImage)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(8.r),
+                child: AppImage(
+                  url: doc.url,
+                  width: 44.r,
+                  height: 44.r,
+                  fit: BoxFit.cover,
+                ),
+              )
+            else
+              Container(
+                width: 44.r,
+                height: 44.r,
+                decoration: BoxDecoration(
+                  color: isPdf ? const Color(0xFFFEF2F2) : const Color(0xFFEFF6FF),
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: Icon(
+                  isPdf ? Icons.picture_as_pdf_rounded : Icons.description_outlined,
+                  color: isPdf ? const Color(0xFFEF4444) : ConstColor.primaryColor,
+                  size: 22.sp,
+                ),
               ),
-              child: Icon(
-                Icons.description_outlined,
-                color: ConstColor.primaryColor,
-                size: 18.sp,
-              ),
-            ),
             SizedBox(width: 12.w),
             Expanded(
               child: Column(
@@ -135,7 +153,7 @@ class _TenantDocumentTile extends StatelessWidget {
                   ),
                   SizedBox(height: 3.h),
                   CustomText(
-                    title: '${doc.dateLabel}  •  ${doc.categoryLabel}',
+                    title: doc.fileTypeLabel,
                     textSize: 12.sp,
                     fontWeight: FontWeight.w400,
                     textColor: ConstColor.bodyColor,
@@ -143,6 +161,11 @@ class _TenantDocumentTile extends StatelessWidget {
                   ),
                 ],
               ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              color: ConstColor.bodyColor,
+              size: 20.sp,
             ),
           ],
         ),

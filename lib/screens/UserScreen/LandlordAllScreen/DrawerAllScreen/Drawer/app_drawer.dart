@@ -33,12 +33,27 @@ class AppDrawer extends StatelessWidget {
                       size: 48,
                     ),
                     SizedBox(width: 12.w),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CustomText(title: controller.profile.value.name, textSize: 15.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor),
-                        CustomText(title: controller.profile.value.roleLabel, textSize: 12.sp, textColor: ConstColor.bodyColor),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CustomText(
+                            title: controller.profile.value.name,
+                            textSize: 15.sp,
+                            fontWeight: FontWeight.w700,
+                            textColor: ConstColor.titleColor,
+                            maxLine: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          CustomText(
+                            title: controller.profile.value.roleLabel,
+                            textSize: 12.sp,
+                            textColor: ConstColor.bodyColor,
+                            maxLine: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

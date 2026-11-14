@@ -96,8 +96,8 @@ class ProfileScreenController extends GetxController {
             'Personal Information',
             route: AppRoutes.personalInformationScreen,
           ),
-          _item(Icons.home_outlined, 'My Tenancy'),
-          _item(Icons.credit_card_outlined, 'Transaction History'),
+          // _item(Icons.home_outlined, 'My Tenancy'),
+          // _item(Icons.credit_card_outlined, 'Transaction History'),
           _item(
             Icons.notifications_none_rounded,
             'Notification Settings',

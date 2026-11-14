@@ -209,9 +209,14 @@ class _NetworkImageState extends State<_NetworkImage> {
     }
 
     if (primary.contains('/uploads/certificateUrl/')) {
+      list.add(primary.replaceAll('/uploads/certificateUrl/', '/uploads/certificates/'));
       list.add(primary.replaceAll('/uploads/certificateUrl/', '/uploads/certificate/'));
     } else if (primary.contains('/uploads/certificate/')) {
+      list.add(primary.replaceAll('/uploads/certificate/', '/uploads/certificates/'));
       list.add(primary.replaceAll('/uploads/certificate/', '/uploads/certificateUrl/'));
+    } else if (primary.contains('/uploads/certificates/')) {
+      list.add(primary.replaceAll('/uploads/certificates/', '/uploads/certificate/'));
+      list.add(primary.replaceAll('/uploads/certificates/', '/uploads/certificateUrl/'));
     }
 
     _candidates = list.toList();

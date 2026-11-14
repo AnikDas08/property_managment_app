@@ -71,6 +71,8 @@ class AppApiUrl {
   final String tenantDashboard = "/tenants/dashboard";
   final String tenantMyTenancy = "/tenants/my-tenancy";
 
+  String tenantDocuments(String tenantId) => "$tenants/$tenantId/documents";
+
   String tenantNotes(String tenantId) => "$tenants/$tenantId/notes";
 
   String tenantNote(String tenantId, String noteId) =>

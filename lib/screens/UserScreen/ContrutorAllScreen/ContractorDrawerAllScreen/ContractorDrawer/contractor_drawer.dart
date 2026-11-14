@@ -29,22 +29,28 @@ class ContractorDrawer extends StatelessWidget {
                       size: 52,
                     ),
                     SizedBox(width: 12.w),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CustomText(
-                          title: controller.profile.value.name,
-                          textSize: 16.sp,
-                          fontWeight: FontWeight.w700,
-                          textColor: ConstColor.titleColor,
-                        ),
-                        CustomText(
-                          title: controller.profile.value.roleLabel,
-                          textSize: 12.sp,
-                          fontWeight: FontWeight.w400,
-                          textColor: ConstColor.bodyColor,
-                        ),
-                      ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CustomText(
+                            title: controller.profile.value.name,
+                            textSize: 16.sp,
+                            fontWeight: FontWeight.w700,
+                            textColor: ConstColor.titleColor,
+                            maxLine: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          CustomText(
+                            title: controller.profile.value.roleLabel,
+                            textSize: 12.sp,
+                            fontWeight: FontWeight.w400,
+                            textColor: ConstColor.bodyColor,
+                            maxLine: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
