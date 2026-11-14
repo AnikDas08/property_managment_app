@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import '../../../../../../constant/app_api_url.dart';
 import '../../../../../../service/api/api_service.dart';
+import '../../../../../../service/chat/chat_navigator.dart';
 import '../../../../../../utils/log_print.dart';
 import '../../../../../../utils/phone_dialer.dart';
 import '../../ContractorTenantList/Controller/contractor_tenant_list_controller.dart';
@@ -80,7 +81,13 @@ class ContractorTenantDetailsController extends GetxController {
     openPhoneDialer(tenant.value.landlordPhone);
   }
 
-  void onMessageTap() {
-    // Open chat
+  Future<void> onMessageTap() async {
+    final t = tenant.value;
+    final participantId = t.tenantId.isNotEmpty ? t.tenantId : t.id;
+    await ChatNavigator.openChatWithParticipant(
+      participantId: participantId,
+      participantName: t.name,
+      avatarUrl: t.profileImage,
+    );
   }
 }

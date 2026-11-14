@@ -18,6 +18,7 @@ class ContractorJobModel {
   final String description;
   final List<String> mediaUrls;
   final String assignedByLandlord;
+  final String tenantId;
   final String tenantName;
   final String tenantPhone;
   final String? tenantProfileImage;
@@ -39,6 +40,7 @@ class ContractorJobModel {
     required this.description,
     required this.mediaUrls,
     required this.assignedByLandlord,
+    this.tenantId = '',
     required this.tenantName,
     required this.tenantPhone,
     this.tenantProfileImage,
@@ -58,6 +60,7 @@ class ContractorJobModel {
     String? visitMessage,
     double? invoiceAmount,
     String? invoiceNotes,
+    String? tenantId,
     String? tenantProfileImage,
   }) {
     return ContractorJobModel(
@@ -70,6 +73,7 @@ class ContractorJobModel {
       description: description,
       mediaUrls: mediaUrls,
       assignedByLandlord: assignedByLandlord,
+      tenantId: tenantId ?? this.tenantId,
       tenantName: tenantName,
       tenantPhone: tenantPhone,
       tenantProfileImage: tenantProfileImage ?? this.tenantProfileImage,
@@ -120,6 +124,11 @@ class ContrutorJobTapController extends GetxController {
               ? json['tenant']
               : (json['requestedBy'] is Map<String, dynamic> ? json['requestedBy'] : null);
 
+          final String tenantIdVal = tenantObj != null
+              ? (tenantObj['_id']?.toString() ??
+                  tenantObj['id']?.toString() ??
+                  '')
+              : '';
           final String tenantNameVal = tenantObj != null
               ? (tenantObj['name']?.toString() ?? 'Tenant')
               : 'Tenant';
@@ -140,6 +149,7 @@ class ContrutorJobTapController extends GetxController {
             description: json['description']?.toString() ?? '',
             mediaUrls: _parseMediaUrls(json),
             assignedByLandlord: json['landlord'] != null ? json['landlord']['name']?.toString() ?? '' : '',
+            tenantId: tenantIdVal,
             tenantName: tenantNameVal,
             tenantPhone: tenantPhoneVal,
             tenantProfileImage: tenantImgPath,

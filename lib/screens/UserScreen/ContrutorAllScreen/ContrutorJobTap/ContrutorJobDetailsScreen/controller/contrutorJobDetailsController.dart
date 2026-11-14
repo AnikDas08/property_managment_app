@@ -4,7 +4,9 @@ import 'package:imusa04_landlord_app/routes/app_routes/app_routes.dart';
 import 'package:imusa04_landlord_app/screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobTapScreen/controller/contrutorJobTapController.dart';
 import 'package:imusa04_landlord_app/constant/app_api_url.dart';
 import 'package:imusa04_landlord_app/service/api/api_service.dart';
+import 'package:imusa04_landlord_app/service/chat/chat_navigator.dart';
 import 'package:imusa04_landlord_app/utils/log_print.dart';
+import 'package:imusa04_landlord_app/utils/phone_dialer.dart';
 import 'package:imusa04_landlord_app/widget/app_snack_bar/app_snack_bar.dart';
 
 class ContrutorJobDetailsController extends GetxController {
@@ -50,6 +52,18 @@ class ContrutorJobDetailsController extends GetxController {
 
   void onAcceptAndScheduleVisit() {
     Get.toNamed(AppRoutes.contractorScheduleVisitScreen, arguments: job.value);
+  }
+
+  Future<void> onCallTenant() async {
+    await openPhoneDialer(job.value.tenantPhone);
+  }
+
+  Future<void> onMessageTenant() async {
+    await ChatNavigator.openChatWithParticipant(
+      participantId: job.value.tenantId,
+      participantName: job.value.tenantName,
+      avatarUrl: job.value.tenantProfileImage,
+    );
   }
 
   Future<void> onStartJob() async {

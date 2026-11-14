@@ -310,33 +310,41 @@ class ContrutorJobDetailsScreen extends GetView<ContrutorJobDetailsController> {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 34.r,
-                      height: 34.r,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Icon(
-                        Icons.phone_outlined,
-                        size: 16.sp,
-                        color: ConstColor.primaryColor,
+                    InkWell(
+                      onTap: controller.onCallTenant,
+                      customBorder: const CircleBorder(),
+                      child: Container(
+                        width: 34.r,
+                        height: 34.r,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Icon(
+                          Icons.phone_outlined,
+                          size: 16.sp,
+                          color: ConstColor.primaryColor,
+                        ),
                       ),
                     ),
                     SizedBox(width: 8.w),
-                    Container(
-                      width: 34.r,
-                      height: 34.r,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFE2E8F0)),
-                      ),
-                      child: Icon(
-                        Icons.chat_bubble_outline_rounded,
-                        size: 16.sp,
-                        color: ConstColor.primaryColor,
+                    InkWell(
+                      onTap: controller.onMessageTenant,
+                      customBorder: const CircleBorder(),
+                      child: Container(
+                        width: 34.r,
+                        height: 34.r,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Icon(
+                          Icons.chat_bubble_outline_rounded,
+                          size: 16.sp,
+                          color: ConstColor.primaryColor,
+                        ),
                       ),
                     ),
                   ],

@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 import '../../../../../../constant/app_api_url.dart';
 import '../../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../../service/api/api_service.dart';
+import '../../../../../../service/chat/chat_navigator.dart';
 import '../../../../../../utils/log_print.dart';
 
 class ContractorTenantItem {
@@ -172,8 +173,14 @@ class ContractorTenantListController extends GetxController {
     Get.toNamed(AppRoutes.contractorTenantDetailsScreen, arguments: tenant.id.isNotEmpty ? tenant.id : tenant);
   }
 
-  void onMessageTap(ContractorTenantItem tenant) {
-    // Open chat
+  Future<void> onMessageTap(ContractorTenantItem tenant) async {
+    final participantId =
+        tenant.tenantId.isNotEmpty ? tenant.tenantId : tenant.id;
+    await ChatNavigator.openChatWithParticipant(
+      participantId: participantId,
+      participantName: tenant.name,
+      avatarUrl: tenant.profileImage,
+    );
   }
 
   @override
