@@ -11,6 +11,7 @@ import '../../../../../widget/MediaPickerBottomSheet/media_picker_bottom_sheet.d
 import '../../../../../widget/app_snack_bar/app_snack_bar.dart';
 import '../../../../UserScreen/LandlordAllScreen/DrawerAllScreen/Drawer/controller/app_drawer_controller.dart';
 import '../../../../UserScreen/TenantAllScreen/TenantDrawerAllScreen/TenantDrawer/Controller/tenant_drawer_controller.dart';
+import '../../../../UserScreen/ContrutorAllScreen/ContractorDrawerAllScreen/ContractorDrawer/Controller/contractor_drawer_controller.dart';
 import '../../../ProfileAllScreen/Controller/profile_screen_controller.dart';
 
 enum ProfileFieldType { text, email, phone, date, document }
@@ -357,6 +358,9 @@ class PersonalInformationController extends GetxController {
         }
         if (Get.isRegistered<TenantDrawerController>()) {
           await Get.find<TenantDrawerController>().fetchProfile();
+        }
+        if (Get.isRegistered<ContractorDrawerController>()) {
+          await Get.find<ContractorDrawerController>().fetchProfile();
         }
 
         Get.back();

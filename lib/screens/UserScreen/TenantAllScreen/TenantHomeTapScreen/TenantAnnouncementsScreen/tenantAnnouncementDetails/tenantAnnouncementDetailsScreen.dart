@@ -5,6 +5,7 @@ import 'package:imusa04_landlord_app/constant/const_color.dart';
 import 'package:imusa04_landlord_app/constant/const_string.dart';
 import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
 import 'package:imusa04_landlord_app/widget/GlobalAppBar/global_app_bar.dart';
+import 'package:imusa04_landlord_app/widget/ProfileAvatar/profile_avatar.dart';
 import 'package:imusa04_landlord_app/widget/text/custom_text.dart';
 import 'controller/tenantAnnouncementDetailsController.dart';
 
@@ -57,30 +58,11 @@ class TenantAnnouncementDetailsScreen
                     //=========Author Header=========//
                     Row(
                       children: [
-                        announcement.authorProfileImage != null &&
-                                announcement.authorProfileImage!.isNotEmpty
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(19.r),
-                                child: AppImage(
-                                  path: announcement.authorProfileImage,
-                                  width: 38.r,
-                                  height: 38.r,
-                                  fit: BoxFit.cover,
-                                ),
-                              )
-                            : Container(
-                                width: 38.r,
-                                height: 38.r,
-                                decoration: const BoxDecoration(
-                                  color: Color(0xFFEFF6FF),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  Icons.campaign_rounded,
-                                  size: 20.sp,
-                                  color: ConstColor.primaryColor,
-                                ),
-                              ),
+                        ProfileAvatar(
+                          url: announcement.authorProfileImage,
+                          name: announcement.authorName,
+                          size: 42,
+                        ),
                         SizedBox(width: 12.w),
                         Expanded(
                           child: Column(
@@ -111,7 +93,7 @@ class TenantAnnouncementDetailsScreen
                       ClipRRect(
                         borderRadius: BorderRadius.circular(12.r),
                         child: AppImage(
-                          path: announcement.imageUrl,
+                          url: announcement.imageUrl,
                           width: double.infinity,
                           height: 180.h,
                           fit: BoxFit.cover,

@@ -5,6 +5,7 @@ import 'package:imusa04_landlord_app/constant/const_color.dart';
 import 'package:imusa04_landlord_app/constant/const_string.dart';
 import 'package:imusa04_landlord_app/widget/AppImage/app_image.dart';
 import 'package:imusa04_landlord_app/widget/GlobalAppBar/global_app_bar.dart';
+import 'package:imusa04_landlord_app/widget/ProfileAvatar/profile_avatar.dart';
 import 'package:imusa04_landlord_app/widget/text/custom_text.dart';
 import 'controller/tenantAnnouncementsController.dart';
 
@@ -91,7 +92,7 @@ class _AnnouncementCardTile extends StatelessWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(12.r),
                 child: AppImage(
-                  path: announcement.imageUrl,
+                  url: announcement.imageUrl,
                   width: double.infinity,
                   height: 140.h,
                   fit: BoxFit.cover,
@@ -163,23 +164,12 @@ class _AnnouncementCardTile extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    announcement.authorProfileImage != null &&
-                            announcement.authorProfileImage!.isNotEmpty
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(10.r),
-                            child: AppImage(
-                              path: announcement.authorProfileImage,
-                              width: 20.r,
-                              height: 20.r,
-                              fit: BoxFit.cover,
-                            ),
-                          )
-                        : Icon(
-                            Icons.person_outline_rounded,
-                            size: 14.sp,
-                            color: ConstColor.bodyColor,
-                          ),
-                    SizedBox(width: 4.w),
+                    ProfileAvatar(
+                      url: announcement.authorProfileImage,
+                      name: announcement.authorName,
+                      size: 22,
+                    ),
+                    SizedBox(width: 6.w),
                     CustomText(
                       title: announcement.authorName,
                       textSize: 12.sp,
