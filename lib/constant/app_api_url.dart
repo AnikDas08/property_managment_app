@@ -159,6 +159,7 @@ class AppApiUrl {
   final String mySubscription = "/subscriptions/my-subscription";
   final String subscriptionCheckout = "/subscriptions/checkout-session";
   final String tenantTransactions = "/finance/tenant/transactions";
+  String tenantPayStripe(String id) => "/finance/bills/$id/pay-stripe";
 
   // ==================== Profile ====================
   final String userProfile = "/users";

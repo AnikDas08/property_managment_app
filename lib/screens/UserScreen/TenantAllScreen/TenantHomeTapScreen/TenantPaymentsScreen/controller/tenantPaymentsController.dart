@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'package:get/get.dart';
 import 'package:imusa04_landlord_app/constant/app_api_url.dart';
 import 'package:imusa04_landlord_app/service/api/api_service.dart';
 import 'package:imusa04_landlord_app/utils/log_print.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:app_links/app_links.dart';
 
 class TenantPaymentRecordModel {
   final String id;
@@ -102,15 +105,42 @@ class TenantPaymentsController extends GetxController {
   final RxString rentBalance = '\$0'.obs;
   final RxString billOutstandingLabel = 'Settled'.obs;
   final RxString nextPaymentDueDate = ''.obs;
+  final RxString nextRentDueId = ''.obs;
   final RxBool hasOutstanding = false.obs;
   final RxString currencySymbol = '\$'.obs;
 
   final RxList<TenantPaymentRecordModel> records = <TenantPaymentRecordModel>[].obs;
+  
+  StreamSubscription<Uri>? _appLinksSubscription;
+  final _appLinks = AppLinks();
 
   @override
   void onInit() {
     super.onInit();
     fetchTransactions();
+    _initDeepLinks();
+  }
+
+  void _initDeepLinks() {
+    _appLinksSubscription = _appLinks.uriLinkStream.listen((uri) {
+      // e.g. imusa04://payment-success or imusa04://payment-cancel
+      if (uri.scheme == 'imusa04') {
+        if (uri.host == 'payment-success') {
+          Get.snackbar('Success', 'Payment completed successfully.');
+          fetchTransactions(); // Refresh the list
+        } else if (uri.host == 'payment-cancel') {
+          Get.snackbar('Cancelled', 'Payment was cancelled.');
+        }
+      }
+    }, onError: (err) {
+      errorLog('DeepLinkError', err);
+    });
+  }
+
+  @override
+  void onClose() {
+    _appLinksSubscription?.cancel();
+    super.onClose();
   }
 
   String get currentTabQuery {
@@ -165,8 +195,10 @@ class TenantPaymentsController extends GetxController {
               final dueDate = nextRentDue['dueDate']?.toString();
               nextPaymentDueDate.value =
                   period.isNotEmpty ? period : TenantPaymentRecordModel._formatDate(dueDate);
+              nextRentDueId.value = nextRentDue['_id']?.toString() ?? nextRentDue['id']?.toString() ?? '';
             } else {
               nextPaymentDueDate.value = 'All payments up to date';
+              nextRentDueId.value = '';
             }
           }
 
@@ -193,11 +225,58 @@ class TenantPaymentsController extends GetxController {
     fetchTransactions();
   }
 
-  void onPayNow() {
-    // Payment callback placeholder
+  Future<void> _processPayment(String billId) async {
+    isLoading.value = true;
+    try {
+      final response = await ApiServices.instance.postServices(
+        url: AppApiUrl.instance.tenantPayStripe(billId),
+        body: {},
+      );
+
+      if (response != null && response['success'] == true) {
+        final data = response['data'];
+        if (data != null && data['paymentUrl'] != null) {
+          final paymentUrl = data['paymentUrl'].toString();
+          final uri = Uri.parse(paymentUrl);
+          
+          if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+            Get.snackbar('Error', 'Could not launch payment URL.');
+          }
+        } else {
+          Get.snackbar('Error', 'Payment URL not found in response.');
+        }
+      } else {
+        Get.snackbar('Error', response?['message'] ?? 'Failed to initiate payment.');
+      }
+    } catch (e) {
+      errorLog("processPayment", e);
+      Get.snackbar('Error', 'An error occurred while initiating payment.');
+    } finally {
+      isLoading.value = false;
+    }
+  }
+
+  Future<void> onPayNow() async {
+    String billIdToPay = nextRentDueId.value;
+    
+    // If nextRentDueId is empty, fallback to the first unpaid record in the history list across the active tab
+    if (billIdToPay.isEmpty) {
+      final firstUnpaidRecord = records.firstWhereOrNull((record) => !record.isPaid);
+      if (firstUnpaidRecord != null) {
+        billIdToPay = firstUnpaidRecord.id;
+      }
+    }
+
+    if (billIdToPay.isEmpty) {
+      Get.snackbar('Error', 'No outstanding bill found to pay.');
+      return;
+    }
+    await _processPayment(billIdToPay);
   }
 
   void onRecordTap(TenantPaymentRecordModel record) {
-    // Optional record tap
+    if (!record.isPaid && record.id.isNotEmpty) {
+      _processPayment(record.id);
+    }
   }
 }
