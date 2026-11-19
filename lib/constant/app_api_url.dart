@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart';
-
 import '../utils/log_print.dart';
 
 class AppApiUrl {
@@ -211,11 +209,11 @@ class AppApiUrl {
 
 String _getDomain() {
   const String liveServer = "http://2.25.113.130:8000"; // 🔴live URL
+  // ignore: unused_local_variable
   const String localServer = "http://10.10.7.10:8000"; // 🟡 local Server
 
   try {
-    if (kDebugMode) return localServer;
-    return liveServer;
+    return liveServer; // switch to localServer when needed
   } catch (e) {
     errorLog("_getDomain", e);
     return liveServer;
