@@ -36,6 +36,8 @@ class PropertiesController extends GetxController {
   // ── Form (shared by Add & Edit) ──
   final Rx<PropertyModel?> editingProperty = Rx<PropertyModel?>(null);
   bool get isEditing => editingProperty.value != null;
+  /// When true, edit form shows only Info-tab Property Information fields.
+  final RxBool editInfoOnly = false.obs;
 
   final RxList<String> formPhotoPaths = <String>[].obs;
   final nameController = TextEditingController();
@@ -94,7 +96,12 @@ class PropertiesController extends GetxController {
   }
 
   void _validate() {
-    canSubmitRx.value = nameController.text.trim().isNotEmpty && addressController.text.trim().isNotEmpty;
+    if (editInfoOnly.value) {
+      canSubmitRx.value = addressController.text.trim().isNotEmpty;
+      return;
+    }
+    canSubmitRx.value = nameController.text.trim().isNotEmpty &&
+        addressController.text.trim().isNotEmpty;
   }
 
   void selectFilter(PropertiesFilter filter) => selectedFilter.value = filter;
@@ -150,14 +157,20 @@ class PropertiesController extends GetxController {
 
   void openAddProperty() {
     editingProperty.value = null;
+    editInfoOnly.value = false;
     _resetForm();
     if (propertyTypes.isEmpty) fetchPropertyTypes();
     Get.toNamed(AppRoutes.propertyFormScreen);
   }
 
-  void openEditProperty(PropertyModel property) {
+  Future<void> openEditProperty(
+    PropertyModel property, {
+    bool infoOnly = false,
+  }) async {
     editingProperty.value = property;
-    formPhotoPaths.value = List.of(property.photoUrls);
+    editInfoOnly.value = infoOnly;
+    // Photos are managed separately (Info → View all), not on edit form.
+    formPhotoPaths.clear();
     nameController.text = property.name;
     addressController.text = property.streetAddress ?? property.address ?? '';
     postcodeController.text = property.postcode ?? '';
@@ -177,11 +190,12 @@ class PropertiesController extends GetxController {
     formCouncilTaxBand.value = property.councilTaxBand;
     notesController.text = property.notes ?? '';
     _validate();
-    if (propertyTypes.isEmpty) fetchPropertyTypes();
-    Get.toNamed(AppRoutes.propertyFormScreen);
+    if (propertyTypes.isEmpty) await fetchPropertyTypes();
+    await Get.toNamed(AppRoutes.propertyFormScreen);
   }
 
   void _resetForm() {
+    editInfoOnly.value = false;
     formPhotoPaths.clear();
     nameController.clear();
     addressController.clear();
@@ -244,10 +258,12 @@ class PropertiesController extends GetxController {
       if (isEditing && editingProperty.value != null) {
         final orig = editingProperty.value!;
 
-        // 1. propertyName
-        final currName = nameController.text.trim();
-        if (currName != orig.name.trim()) {
-          propertyData["propertyName"] = currName;
+        // 1. propertyName (full edit only)
+        if (!editInfoOnly.value) {
+          final currName = nameController.text.trim();
+          if (currName != orig.name.trim()) {
+            propertyData["propertyName"] = currName;
+          }
         }
 
         // 2. streetAddress
@@ -264,11 +280,13 @@ class PropertiesController extends GetxController {
           propertyData["postCode"] = currPost;
         }
 
-        // 4. floorsInBuilding
-        final currFloors = floorsController.text.trim();
-        final origFloors = (orig.floorsInBuilding ?? '').trim();
-        if (currFloors != origFloors) {
-          propertyData["floorsInBuilding"] = currFloors;
+        // 4. floorsInBuilding (full edit only)
+        if (!editInfoOnly.value) {
+          final currFloors = floorsController.text.trim();
+          final origFloors = (orig.floorsInBuilding ?? '').trim();
+          if (currFloors != origFloors) {
+            propertyData["floorsInBuilding"] = currFloors;
+          }
         }
 
         // 5. propertyType
@@ -278,8 +296,8 @@ class PropertiesController extends GetxController {
           propertyData["propertyType"] = currTypeId;
         }
 
-        // 6. isHmo
-        if (isHmo.value != orig.isHmo) {
+        // 6. isHmo (full edit only)
+        if (!editInfoOnly.value && isHmo.value != orig.isHmo) {
           propertyData["isHmo"] = isHmo.value;
         }
 
@@ -396,14 +414,17 @@ class PropertiesController extends GetxController {
       }
 
       final List<Map<String, String>> files = [];
-      for (var path in formPhotoPaths) {
-        if (!path.startsWith('http://') &&
-            !path.startsWith('https://') &&
-            !path.startsWith('/uploads')) {
-          files.add({
-            'name': 'propertyPhotos',
-            'image': path,
-          });
+      // Only attach photos when creating — edit photos via View all.
+      if (!isEditing) {
+        for (var path in formPhotoPaths) {
+          if (!path.startsWith('http://') &&
+              !path.startsWith('https://') &&
+              !path.startsWith('/uploads')) {
+            files.add({
+              'name': 'propertyPhotos',
+              'image': path,
+            });
+          }
         }
       }
 
@@ -440,7 +461,7 @@ class PropertiesController extends GetxController {
                 : 'Property created successfully');
         Get.back();
         AppSnackBar.success(message);
-        fetchProperties();
+        await fetchProperties();
       } else if (response != null && response['message'] != null) {
         AppSnackBar.error(response['message'].toString());
       }

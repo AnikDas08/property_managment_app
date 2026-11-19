@@ -93,6 +93,7 @@ import '../../screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/Maintenance/
 import '../../screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/Maintenance/log_issue_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/Maintenance/maintenance_issue_detail_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/HomeTabAllScreen/Maintenance/maintenance_list_screen.dart';
+import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/Properties/controller/properties_controller.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/Properties/property_form_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/InviteTenant/invite_tenant_step1_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/InviteTenant/invite_tenant_step2_screen.dart';
@@ -351,6 +352,9 @@ List<GetPage> appRouteFile = <GetPage>[
   GetPage(
     name: AppRoutes.propertyFormScreen,
     page: () => const PropertyFormScreen(),
+    binding: BindingsBuilder(
+      () => Get.lazyPut(() => PropertiesController(), fenix: true),
+    ),
   ),
   GetPage(
     name: AppRoutes.propertyDetailScreen,

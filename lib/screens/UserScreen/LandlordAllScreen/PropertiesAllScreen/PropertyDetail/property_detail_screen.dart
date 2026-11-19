@@ -38,23 +38,15 @@ class PropertyDetailScreen extends GetView<PropertyDetailController> {
         backgroundColor: ConstColor.screenBackground,
         appBar: GlobalAppBar(
           title: property.name,
-          actions: controller.selectedTabIndex.value == 1
+          actions: controller.selectedTabIndex.value == 0
               ? [
                   AppBarTextAction(
-                    label: ConstString.invite,
-                    icon: Icons.person_add_alt_1_rounded,
-                    onTap: controller.openInviteTenant,
+                    label: ConstString.addUnit,
+                    icon: Icons.add_rounded,
+                    onTap: controller.openAddUnit,
                   ),
                 ]
-              : (controller.selectedTabIndex.value == 0
-                  ? [
-                      AppBarTextAction(
-                        label: ConstString.addUnit,
-                        icon: Icons.add_rounded,
-                        onTap: controller.openAddUnit,
-                      ),
-                    ]
-                  : null),
+              : null,
         ),
         body: Column(
           children: [
@@ -535,16 +527,6 @@ class _TenantsTab extends StatelessWidget {
                         textSize: 13.sp,
                         textColor: ConstColor.bodyColor,
                       ),
-                      SizedBox(height: 16.h),
-                      CustomElevatedButton(
-                        onPressed: controller.openInviteTenant,
-                        child: CustomText(
-                          title: ConstString.inviteTenant,
-                          textColor: Colors.white,
-                          textSize: 13.sp,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
                     ],
                   ),
                 )
@@ -558,6 +540,21 @@ class _TenantsTab extends StatelessWidget {
                     ),
                   ),
                 ),
+              SizedBox(height: tenants.isEmpty ? 16.h : 6.h),
+              CustomElevatedButton(
+                onPressed: controller.openInviteTenant,
+                icon: Icon(
+                  Icons.person_add_alt_1_rounded,
+                  color: Colors.white,
+                  size: 18.sp,
+                ),
+                child: CustomText(
+                  title: ConstString.inviteTenant,
+                  textColor: Colors.white,
+                  textSize: 13.sp,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ],
           );
         },
@@ -756,11 +753,45 @@ class _InfoTab extends StatelessWidget {
             ),
           ),
           SizedBox(height: 16.h),
-          CustomText(
-            title: ConstString.propertyInformation,
-            textSize: 14.sp,
-            fontWeight: FontWeight.w700,
-            textColor: ConstColor.titleColor,
+          Row(
+            children: [
+              Expanded(
+                child: CustomText(
+                  title: ConstString.propertyInformation,
+                  textSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                  textColor: ConstColor.titleColor,
+                ),
+              ),
+              GestureDetector(
+                onTap: controller.openEditPropertyInfo,
+                child: Container(
+                  padding:
+                      EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+                  decoration: BoxDecoration(
+                    color: ConstColor.primaryColor.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8.r),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.edit_outlined,
+                        size: 14.sp,
+                        color: ConstColor.primaryColor,
+                      ),
+                      SizedBox(width: 4.w),
+                      CustomText(
+                        title: ConstString.editPropertyAction,
+                        textSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        textColor: ConstColor.primaryColor,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
           SizedBox(height: 8.h),
           Container(
@@ -813,11 +844,12 @@ class _InfoTab extends StatelessWidget {
                       ? PropertiesController.formatDate(p.valuationDate!)
                       : '-',
                 ),
-                DetailRow(
-                  icon: Icons.straighten_outlined,
-                  label: ConstString.totalSizeSqft,
-                  value: p.totalSizeSqft ?? '-',
-                ),
+                // Hidden: not editable on Edit Property form.
+                // DetailRow(
+                //   icon: Icons.straighten_outlined,
+                //   label: ConstString.totalSizeSqft,
+                //   value: p.totalSizeSqft ?? '-',
+                // ),
                 DetailRow(
                   icon: Icons.bolt_outlined,
                   label: ConstString.epcRatingLabel,

@@ -22,135 +22,154 @@ class PropertyFormScreen extends GetView<PropertiesController> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return Obx(() {
+      final infoOnly = controller.editInfoOnly.value;
+      return Scaffold(
       backgroundColor: ConstColor.screenBackground,
-      appBar: GlobalAppBar(title: controller.isEditing ? ConstString.editProperty : ConstString.addProperty),
+      appBar: GlobalAppBar(
+        title: infoOnly
+            ? ConstString.propertyInformation
+            : (controller.isEditing
+                ? ConstString.editProperty
+                : ConstString.addProperty),
+      ),
       body: SafeArea(
-        child: Obx(
-          () => ListView(
+        child: ListView(
             padding: EdgeInsets.all(16.r),
             children: [
-              CustomText(title: ConstString.photos, textSize: 15.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor),
-              SizedBox(height: 10.h),
-              if (controller.formPhotoPaths.isNotEmpty) ...[
-                SizedBox(
-                  height: 90.h,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: controller.formPhotoPaths.length,
-                    separatorBuilder: (_, __) => SizedBox(width: 8.w),
-                    itemBuilder: (context, index) {
-                      final path = controller.formPhotoPaths[index];
-                      final isNetwork = path.startsWith('http://') ||
-                          path.startsWith('https://') ||
-                          path.startsWith('/uploads');
+              // Photos only when adding — edit photos via Info → View all.
+              if (!controller.isEditing) ...[
+                CustomText(title: ConstString.photos, textSize: 15.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor),
+                SizedBox(height: 10.h),
+                if (controller.formPhotoPaths.isNotEmpty) ...[
+                  SizedBox(
+                    height: 90.h,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount: controller.formPhotoPaths.length,
+                      separatorBuilder: (_, __) => SizedBox(width: 8.w),
+                      itemBuilder: (context, index) {
+                        final path = controller.formPhotoPaths[index];
+                        final isNetwork = path.startsWith('http://') ||
+                            path.startsWith('https://') ||
+                            path.startsWith('/uploads');
 
-                      return ClipRRect(
-                        borderRadius: BorderRadius.circular(10.r),
-                        child: Stack(
-                          children: [
-                            AppImage(
-                              url: isNetwork ? path : null,
-                              filePath: !isNetwork ? path : null,
-                              width: 90.w,
-                              height: 90.h,
-                              fit: BoxFit.cover,
-                            ),
-                            Positioned(
-                              top: 4.h,
-                              right: 4.w,
-                              child: GestureDetector(
-                                onTap: () => controller.removePhoto(index),
-                                child: CircleAvatar(
-                                  radius: 11.r,
-                                  backgroundColor: Colors.black54,
-                                  child: Icon(
-                                    Icons.close_rounded,
-                                    size: 13.sp,
-                                    color: Colors.white,
+                        return ClipRRect(
+                          borderRadius: BorderRadius.circular(10.r),
+                          child: Stack(
+                            children: [
+                              AppImage(
+                                url: isNetwork ? path : null,
+                                filePath: !isNetwork ? path : null,
+                                width: 90.w,
+                                height: 90.h,
+                                fit: BoxFit.cover,
+                              ),
+                              Positioned(
+                                top: 4.h,
+                                right: 4.w,
+                                child: GestureDetector(
+                                  onTap: () => controller.removePhoto(index),
+                                  child: CircleAvatar(
+                                    radius: 11.r,
+                                    backgroundColor: Colors.black54,
+                                    child: Icon(
+                                      Icons.close_rounded,
+                                      size: 13.sp,
+                                      color: Colors.white,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  SizedBox(height: 10.h),
+                ],
+                GestureDetector(
+                  onTap: () => _pickPhoto(controller),
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(vertical: 20.h),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: ConstColor.primaryColor.withAlpha(60)),
+                      borderRadius: BorderRadius.circular(12.r),
+                      color: ConstColor.infoBg.withAlpha(60),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(Icons.add_photo_alternate_outlined, color: ConstColor.primaryColor, size: 28.sp),
+                        SizedBox(height: 6.h),
+                        CustomText(
+                          title: controller.formPhotoPaths.isNotEmpty
+                              ? 'Add more photos'
+                              : ConstString.addPropertyPhotos,
+                          textSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                          textColor: ConstColor.primaryColor,
                         ),
-                      );
-                    },
+                        SizedBox(height: 4.h),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 20.w),
+                          child: CustomText(
+                            title: ConstString.addPhotosHelper,
+                            textSize: 11.sp,
+                            textColor: ConstColor.bodyColor,
+                            textAlign: TextAlign.center,
+                            maxLine: 2,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                SizedBox(height: 10.h),
+                SizedBox(height: 20.h),
               ],
-              GestureDetector(
-                onTap: () => _pickPhoto(controller),
-                child: Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.symmetric(vertical: 20.h),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: ConstColor.primaryColor.withAlpha(60)),
-                    borderRadius: BorderRadius.circular(12.r),
-                    color: ConstColor.infoBg.withAlpha(60),
-                  ),
-                  child: Column(
-                    children: [
-                      Icon(Icons.add_photo_alternate_outlined, color: ConstColor.primaryColor, size: 28.sp),
-                      SizedBox(height: 6.h),
-                      CustomText(
-                        title: controller.formPhotoPaths.isNotEmpty
-                            ? 'Add more photos'
-                            : ConstString.addPropertyPhotos,
-                        textSize: 13.sp,
-                        fontWeight: FontWeight.w600,
-                        textColor: ConstColor.primaryColor,
-                      ),
-                      SizedBox(height: 4.h),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20.w),
-                        child: CustomText(
-                          title: ConstString.addPhotosHelper,
-                          textSize: 11.sp,
-                          textColor: ConstColor.bodyColor,
-                          textAlign: TextAlign.center,
-                          maxLine: 2,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+            if (!controller.editInfoOnly.value) ...[
+              CustomText(title: ConstString.propertyDetails, textSize: 15.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor),
+              SizedBox(height: 10.h),
+              CustomTextFormField(
+                fromTitle: ConstString.propertyNameLabel,
+                textController: controller.nameController,
+                hintText: CustomText(title: ConstString.propertyNameHint, textColor: ConstColor.bodyColor, textSize: 14.sp),
               ),
-            SizedBox(height: 20.h),
-            CustomText(title: ConstString.propertyDetails, textSize: 15.sp, fontWeight: FontWeight.w700, textColor: ConstColor.titleColor),
-            SizedBox(height: 10.h),
-            CustomTextFormField(
-              fromTitle: ConstString.propertyNameLabel,
-              textController: controller.nameController,
-              hintText: CustomText(title: ConstString.propertyNameHint, textColor: ConstColor.bodyColor, textSize: 14.sp),
-            ),
+            ],
             CustomTextFormField(
               fromTitle: ConstString.streetAddress,
               textController: controller.addressController,
               hintText: CustomText(title: ConstString.streetAddressHint, textColor: ConstColor.bodyColor, textSize: 14.sp),
             ),
-            Row(
-              children: [
-                Expanded(
-                  child: CustomTextFormField(
-                    fromTitle: ConstString.postcode,
-                    textController: controller.postcodeController,
-                    hintText: CustomText(title: ConstString.postcodeHint, textColor: ConstColor.bodyColor, textSize: 14.sp),
+            if (controller.editInfoOnly.value)
+              CustomTextFormField(
+                fromTitle: ConstString.postcode,
+                textController: controller.postcodeController,
+                hintText: CustomText(title: ConstString.postcodeHint, textColor: ConstColor.bodyColor, textSize: 14.sp),
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: CustomTextFormField(
+                      fromTitle: ConstString.postcode,
+                      textController: controller.postcodeController,
+                      hintText: CustomText(title: ConstString.postcodeHint, textColor: ConstColor.bodyColor, textSize: 14.sp),
+                    ),
                   ),
-                ),
-                SizedBox(width: 12.w),
-                Expanded(
-                  child: CustomTextFormField(
-                    fromTitle: ConstString.floorsInBuilding,
-                    textController: controller.floorsController,
-                    keyboardType: TextInputType.number,
-                    numeric: true,
-                    hintText: CustomText(title: ConstString.floorsInBuildingHint, textColor: ConstColor.bodyColor, textSize: 14.sp),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: CustomTextFormField(
+                      fromTitle: ConstString.floorsInBuilding,
+                      textController: controller.floorsController,
+                      keyboardType: TextInputType.number,
+                      numeric: true,
+                      hintText: CustomText(title: ConstString.floorsInBuildingHint, textColor: ConstColor.bodyColor, textSize: 14.sp),
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
             SizedBox(height: 6.h),
             CustomDropdownField<PropertyType>(
               label: ConstString.propertyTypeLabel,
@@ -164,14 +183,16 @@ class PropertyFormScreen extends GetView<PropertiesController> {
                 }
               },
             ),
-            SizedBox(height: 10.h),
-            Row(
-              children: [
-                Checkbox(value: controller.isHmo.value, onChanged: (v) => controller.isHmo.value = v ?? false, activeColor: ConstColor.primaryColor),
-                Expanded(child: CustomText(title: ConstString.hmoLabel, textSize: 13.sp, textColor: ConstColor.titleColor, maxLine: 2)),
-              ],
-            ),
-            CustomText(title: ConstString.hmoHelper, textSize: 11.sp, textColor: ConstColor.bodyColor, maxLine: 2),
+            if (!controller.editInfoOnly.value) ...[
+              SizedBox(height: 10.h),
+              Row(
+                children: [
+                  Checkbox(value: controller.isHmo.value, onChanged: (v) => controller.isHmo.value = v ?? false, activeColor: ConstColor.primaryColor),
+                  Expanded(child: CustomText(title: ConstString.hmoLabel, textSize: 13.sp, textColor: ConstColor.titleColor, maxLine: 2)),
+                ],
+              ),
+              CustomText(title: ConstString.hmoHelper, textSize: 11.sp, textColor: ConstColor.bodyColor, maxLine: 2),
+            ],
             SizedBox(height: 14.h),
             Row(
               children: [
@@ -248,7 +269,6 @@ class PropertyFormScreen extends GetView<PropertiesController> {
             CustomTextFormField(
               fromTitle: ConstString.buildingNotes,
               textController: controller.notesController,
-              hintText: CustomText(title: ConstString.buildingNotesHint, textColor: ConstColor.bodyColor, textSize: 14.sp),
               maxLine: 4,
               minLines: 4,
             ),
@@ -265,9 +285,9 @@ class PropertyFormScreen extends GetView<PropertiesController> {
           ],
         ),
       ),
-    ),
-  );
-}
+    );
+    });
+  }
 
   Future<void> _pickPhoto(PropertiesController controller) async {
     await MediaPickerBottomSheet.show(

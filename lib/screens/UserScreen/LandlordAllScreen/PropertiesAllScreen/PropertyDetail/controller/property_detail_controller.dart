@@ -250,6 +250,20 @@ class PropertyDetailController extends GetxController {
     Get.toNamed(AppRoutes.addUnitScreen, arguments: p);
   }
 
+  /// Opens the shared property form in edit mode (PATCH on save).
+  Future<void> openEditPropertyInfo() async {
+    final p = property.value;
+    if (p == null || p.id.isEmpty) return;
+
+    final propertiesController = Get.isRegistered<PropertiesController>()
+        ? Get.find<PropertiesController>()
+        : Get.put(PropertiesController());
+
+    await propertiesController.openEditProperty(p, infoOnly: true);
+    // Refresh this detail screen after returning from the form.
+    await fetchPropertyDetails(p.id);
+  }
+
   void selectTab(int index) => selectedTabIndex.value = index;
 
   void selectUnitFilter(PropertiesFilter filter) => unitFilter.value = filter;
