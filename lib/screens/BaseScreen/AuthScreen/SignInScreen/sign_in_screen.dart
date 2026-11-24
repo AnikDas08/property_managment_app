@@ -43,7 +43,7 @@ class SignInScreen extends StatelessWidget {
                     ),
                     SizedBox(height: 28.h),
                     CustomTextFormField(
-                      fromTitle: ConstString.emailOrPhone,
+                      fromTitle: ConstString.email,
                       textController: controller.emailController,
                       keyboardType: TextInputType.emailAddress,
                     ),
