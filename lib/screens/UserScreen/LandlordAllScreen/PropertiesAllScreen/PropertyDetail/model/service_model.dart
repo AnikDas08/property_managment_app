@@ -46,11 +46,26 @@ class ServiceFieldModel {
 
 class ServiceModel {
   final ServiceType type;
-  String? photoPath;
+  final List<String> photos;
+  String? get photoPath => photos.isNotEmpty ? photos.first : null;
+  set photoPath(String? p) {
+    photos.clear();
+    if (p != null && p.isNotEmpty) {
+      photos.add(p);
+    }
+  }
   final List<ServiceFieldModel> fields;
   String summaryLine;
 
-  ServiceModel({required this.type, this.photoPath, required this.fields, this.summaryLine = ''});
+  ServiceModel({
+    required this.type,
+    List<String>? photos,
+    String? photoPath,
+    required this.fields,
+    this.summaryLine = '',
+  }) : photos = photos != null
+            ? List<String>.from(photos)
+            : (photoPath != null && photoPath.isNotEmpty ? [photoPath] : []);
 
   String? fieldValue(String key) {
     for (final f in fields) {

@@ -61,6 +61,7 @@ class PropertyDetailController extends GetxController {
   final Rx<Map<String, dynamic>?> flatUtilitiesData = Rx<Map<String, dynamic>?>(null);
   final RxList<ServiceFieldModel> editingFields = <ServiceFieldModel>[].obs;
   final Rx<String?> editingPhotoPath = Rx<String?>(null);
+  final RxList<String> editingPhotoPaths = <String>[].obs;
   final isSavingService = false.obs;
 
   final RxList<KeySetModel> editingKeySets = <KeySetModel>[].obs;
@@ -1550,6 +1551,59 @@ class PropertyDetailController extends GetxController {
     updateServicesForSelectedFlat();
   }
 
+  List<String> _extractPhotos(dynamic map, String primaryKey, String defaultAsset) {
+    final List<String> result = [];
+    if (map is Map<String, dynamic>) {
+      final arrayCandidates = [
+        '${primaryKey}s',
+        'photos',
+        'images',
+        'meterPhotos',
+        'routerPhotos',
+        'councilPhotos',
+        'parkingPhotos',
+      ];
+      for (final key in arrayCandidates) {
+        final val = map[key];
+        if (val is List) {
+          for (final item in val) {
+            final s = item?.toString().trim();
+            if (s != null && s.isNotEmpty && !result.contains(s)) {
+              result.add(s);
+            }
+          }
+        }
+      }
+
+      final singleCandidates = [
+        primaryKey,
+        'photo',
+        'image',
+      ];
+      for (final key in singleCandidates) {
+        final val = map[key];
+        if (val is String && val.trim().isNotEmpty) {
+          final s = val.trim();
+          if (!result.contains(s)) {
+            result.add(s);
+          }
+        } else if (val is List) {
+          for (final item in val) {
+            final s = item?.toString().trim();
+            if (s != null && s.isNotEmpty && !result.contains(s)) {
+              result.add(s);
+            }
+          }
+        }
+      }
+    }
+
+    if (result.isEmpty && defaultAsset.isNotEmpty) {
+      result.add(defaultAsset);
+    }
+    return result;
+  }
+
   void updateServicesForSelectedFlat() {
     final List<ServiceModel> list = [];
     final propData = property.value?.rawData ?? {};
@@ -1571,15 +1625,14 @@ class PropertyDetailController extends GetxController {
       final gasHelpline = gas?['helpline']?.toString() ?? '08000480202';
       final gasNotes =
           gas?['notes']?.toString() ?? 'Annual inspection due next month';
-      final gasPhoto =
-          gas?['meterPhoto']?.toString() ?? 'assets/images/service_gas.png';
+      final gasPhotos = _extractPhotos(gas, 'meterPhoto', 'assets/images/service_gas.png');
       final gasSummary =
           '$gasSupplier (Smart Meter: $gasMprn) · MPRN $gasMprn';
 
       list.add(
         ServiceModel(
           type: ServiceType.gas,
-          photoPath: gasPhoto,
+          photos: gasPhotos,
           summaryLine: gasSummary,
           fields: [
             ServiceFieldModel(
@@ -1612,14 +1665,13 @@ class PropertyDetailController extends GetxController {
           'High on wall next to entrance';
       final elecHelpline = elec?['helpline']?.toString() ?? '03332005100';
       final elecNotes = elec?['notes']?.toString() ?? 'Smart meter installed';
-      final elecPhoto = elec?['meterPhoto']?.toString() ??
-          'assets/images/service_electricity.png';
+      final elecPhotos = _extractPhotos(elec, 'meterPhoto', 'assets/images/service_electricity.png');
       final elecSummary = '$elecSupplier (MPAN: $elecMpan)';
 
       list.add(
         ServiceModel(
           type: ServiceType.electricity,
-          photoPath: elecPhoto,
+          photos: elecPhotos,
           summaryLine: elecSummary,
           fields: [
             ServiceFieldModel(
@@ -1654,15 +1706,14 @@ class PropertyDetailController extends GetxController {
           water?['streetValve']?.toString() ?? 'Outside pavement cover #14';
       final waterHelpline = water?['helpline']?.toString() ?? '08003169800';
       final waterNotes = water?['notes']?.toString() ?? 'Stopcock turns freely';
-      final waterPhoto =
-          water?['meterPhoto']?.toString() ?? 'assets/images/service_water.png';
+      final waterPhotos = _extractPhotos(water, 'meterPhoto', 'assets/images/service_water.png');
       final waterSummary =
           '$waterSupplier (Account: $waterMeter) · Meter $waterMeter';
 
       list.add(
         ServiceModel(
           type: ServiceType.water,
-          photoPath: waterPhoto,
+          photos: waterPhotos,
           summaryLine: waterSummary,
           fields: [
             ServiceFieldModel(
@@ -1699,14 +1750,13 @@ class PropertyDetailController extends GetxController {
           wifi?['supportNumber']?.toString() ?? '03454541111';
       final wifiNotes =
           wifi?['notes']?.toString() ?? 'Hub 5 with 1Gbps connection';
-      final wifiPhoto =
-          wifi?['routerPhoto']?.toString() ?? 'assets/images/service_wifi.png';
+      final wifiPhotos = _extractPhotos(wifi, 'routerPhoto', 'assets/images/service_wifi.png');
       final wifiSummary = '$wifiProvider · $wifiNotes';
 
       list.add(
         ServiceModel(
           type: ServiceType.wifi,
-          photoPath: wifiPhoto,
+          photos: wifiPhotos,
           summaryLine: wifiSummary,
           fields: [
             ServiceFieldModel(
@@ -1750,14 +1800,13 @@ class PropertyDetailController extends GetxController {
     final councilContact = council?['contact']?.toString() ?? '020 7641 6000';
     final councilBins =
         council?['bins']?.toString() ?? 'Waste Tue · Recycling Fri';
-    final councilPhoto = council?['councilPhoto']?.toString() ??
-        'assets/images/service_council.png';
+    final councilPhotos = _extractPhotos(council, 'councilPhoto', 'assets/images/service_council.png');
     final councilSummary = '$councilTaxBand · $councilAuthority';
 
     list.add(
       ServiceModel(
         type: ServiceType.council,
-        photoPath: councilPhoto,
+        photos: councilPhotos,
         summaryLine: councilSummary,
         fields: [
           ServiceFieldModel(
@@ -1796,15 +1845,14 @@ class PropertyDetailController extends GetxController {
     final parkingPermit = parking?['permit']?.toString() ?? 'PL-BAY-01 to 04';
     final parkingNotes = parking?['notes']?.toString() ??
         'Automated fob gate, EV charge points';
-    final parkingPhoto = parking?['parkingPhoto']?.toString() ??
-        'assets/images/service_parking.png';
+    final parkingPhotos = _extractPhotos(parking, 'parkingPhoto', 'assets/images/service_parking.png');
     final parkingSummary =
         '$parkingType · $parkingAllocated Allocated Bay(s)';
 
     list.add(
       ServiceModel(
         type: ServiceType.parking,
-        photoPath: parkingPhoto,
+        photos: parkingPhotos,
         summaryLine: parkingSummary,
         fields: [
           ServiceFieldModel(
@@ -1876,21 +1924,43 @@ class PropertyDetailController extends GetxController {
     final service = selectedService.value;
     if (service == null) return;
     editingFields.value = service.fields.map((f) => f.copy()).toList();
-    editingPhotoPath.value = service.photoPath;
+    editingPhotoPaths.value = service.photos
+        .where((p) => !p.startsWith('assets/'))
+        .toList();
+    editingPhotoPath.value = editingPhotoPaths.isNotEmpty ? editingPhotoPaths.first : null;
     Get.toNamed(AppRoutes.serviceEditScreen);
   }
 
-  Future<void> pickServicePhoto() async {
+  Future<void> pickServicePhoto() => pickServicePhotos();
+
+  Future<void> pickServicePhotos() async {
     await MediaPickerBottomSheet.show(
       onCamera: () async {
         final file = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 80);
-        if (file != null) editingPhotoPath.value = file.path;
+        if (file != null) {
+          editingPhotoPaths.add(file.path);
+          editingPhotoPath.value = editingPhotoPaths.first;
+        }
       },
       onGallery: () async {
-        final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80);
-        if (file != null) editingPhotoPath.value = file.path;
+        final files = await ImagePicker().pickMultiImage(imageQuality: 80);
+        if (files.isNotEmpty) {
+          for (final f in files) {
+            if (!editingPhotoPaths.contains(f.path)) {
+              editingPhotoPaths.add(f.path);
+            }
+          }
+          editingPhotoPath.value = editingPhotoPaths.first;
+        }
       },
     );
+  }
+
+  void removeEditingPhoto(int index) {
+    if (index >= 0 && index < editingPhotoPaths.length) {
+      editingPhotoPaths.removeAt(index);
+      editingPhotoPath.value = editingPhotoPaths.isNotEmpty ? editingPhotoPaths.first : null;
+    }
   }
 
   Future<void> saveServiceEdit() async {
@@ -1982,17 +2052,25 @@ class PropertyDetailController extends GetxController {
       }
 
       final List<Map<String, String>> files = [];
-      final pickedPhoto = editingPhotoPath.value;
-      if (pickedPhoto != null &&
-          pickedPhoto.isNotEmpty &&
-          !pickedPhoto.startsWith('http://') &&
-          !pickedPhoto.startsWith('https://') &&
-          !pickedPhoto.startsWith('/uploads') &&
-          !pickedPhoto.startsWith('assets/')) {
-        files.add({
-          'name': imageFieldKey,
-          'image': pickedPhoto,
-        });
+      for (final pickedPhoto in editingPhotoPaths) {
+        if (pickedPhoto.isNotEmpty &&
+            !pickedPhoto.startsWith('http://') &&
+            !pickedPhoto.startsWith('https://') &&
+            !pickedPhoto.startsWith('/uploads') &&
+            !pickedPhoto.startsWith('assets/')) {
+          files.add({
+            'name': imageFieldKey,
+            'image': pickedPhoto,
+          });
+        }
+      }
+
+      final existingPhotos = editingPhotoPaths
+          .where((p) => p.startsWith('http') || p.startsWith('/uploads'))
+          .toList();
+      if (existingPhotos.isNotEmpty) {
+        bodyData['existingPhotos'] = existingPhotos;
+        bodyData[imageFieldKey] = existingPhotos.first;
       }
 
       final Map<String, dynamic> body = {
@@ -2014,29 +2092,36 @@ class PropertyDetailController extends GetxController {
             '${current.type.label} updated successfully';
 
         // 1. Immediately update selectedService & services list with the changes
-        String newPhoto = editingPhotoPath.value ?? current.photoPath ?? '';
+        final List<String> newPhotos = [];
         if (response['data'] is Map<String, dynamic>) {
           final resData = response['data'] as Map<String, dynamic>;
+          Map<String, dynamic>? targetMap;
           if (current.type == ServiceType.council &&
               resData['council'] is Map<String, dynamic>) {
-            final cMap = resData['council'] as Map<String, dynamic>;
-            final serverPhoto = cMap['councilPhoto']?.toString();
-            if (serverPhoto != null && serverPhoto.isNotEmpty) {
-              newPhoto = serverPhoto;
-            }
+            targetMap = resData['council'] as Map<String, dynamic>;
           } else if (current.type == ServiceType.parking &&
               resData['parking'] is Map<String, dynamic>) {
-            final pMap = resData['parking'] as Map<String, dynamic>;
-            final serverPhoto = pMap['parkingPhoto']?.toString();
-            if (serverPhoto != null && serverPhoto.isNotEmpty) {
-              newPhoto = serverPhoto;
-            }
+            targetMap = resData['parking'] as Map<String, dynamic>;
           } else {
-            final serverPhoto = resData[imageFieldKey]?.toString();
-            if (serverPhoto != null && serverPhoto.isNotEmpty) {
-              newPhoto = serverPhoto;
+            targetMap = resData;
+          }
+          final serverPhotos = _extractPhotos(targetMap, imageFieldKey, '');
+          if (serverPhotos.isNotEmpty) {
+            newPhotos.addAll(serverPhotos);
+          }
+        }
+
+        if (newPhotos.isEmpty) {
+          newPhotos.addAll(editingPhotoPaths);
+        } else {
+          for (final p in editingPhotoPaths) {
+            if (!newPhotos.contains(p)) {
+              newPhotos.add(p);
             }
           }
+        }
+        if (newPhotos.isEmpty && current.photos.isNotEmpty) {
+          newPhotos.addAll(current.photos);
         }
 
         String newSummary = current.summaryLine;
@@ -2064,12 +2149,16 @@ class PropertyDetailController extends GetxController {
 
         final updated = ServiceModel(
           type: current.type,
-          photoPath: newPhoto,
+          photos: newPhotos,
           fields: editingFields.map((f) => f.copy()).toList(),
           summaryLine: newSummary,
         );
 
         final index = services.indexWhere((s) => s.type == current.type);
+        if (index != -1) {
+          services[index] = updated;
+        }
+        selectedService.value = updated;
         if (index != -1) {
           services[index] = updated;
         }

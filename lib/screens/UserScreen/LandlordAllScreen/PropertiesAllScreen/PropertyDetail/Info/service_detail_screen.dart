@@ -66,29 +66,111 @@ class ServiceDetailScreen extends GetView<PropertyDetailController> {
           child: ListView(
             padding: EdgeInsets.all(16.r),
             children: [
-              if (data.photoPath != null && data.photoPath!.isNotEmpty) ...[
-                GestureDetector(
-                  onTap: () => FullScreenImageViewer.show(
-                    data.photoPath!,
-                    title: data.type.label,
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16.r),
-                    child: AppImage(
-                      url: (data.photoPath!.startsWith('http') ||
-                              data.photoPath!.startsWith('/'))
-                          ? data.photoPath
-                          : null,
-                      filePath: (!data.photoPath!.startsWith('http') &&
-                              !data.photoPath!.startsWith('/'))
-                          ? data.photoPath
-                          : null,
-                      width: double.infinity,
-                      height: 150.h,
-                      fit: BoxFit.cover,
+              if (data.photos.isNotEmpty) ...[
+                if (data.photos.length == 1)
+                  GestureDetector(
+                    onTap: () => FullScreenImageViewer.show(
+                      data.photos.first,
+                      title: data.type.label,
+                      gallery: data.photos,
+                      initialIndex: 0,
                     ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(16.r),
+                      child: AppImage(
+                        url: (data.photos.first.startsWith('http') ||
+                                data.photos.first.startsWith('/'))
+                            ? data.photos.first
+                            : null,
+                        filePath: (!data.photos.first.startsWith('http') &&
+                                !data.photos.first.startsWith('/'))
+                            ? data.photos.first
+                            : null,
+                        width: double.infinity,
+                        height: 160.h,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  )
+                else
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          CustomText(
+                            title: 'Photos (${data.photos.length})',
+                            textSize: 13.sp,
+                            fontWeight: FontWeight.w600,
+                            textColor: ConstColor.titleColor,
+                          ),
+                          CustomText(
+                            title: 'Tap to view',
+                            textSize: 11.sp,
+                            textColor: ConstColor.bodyColor,
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 8.h),
+                      SizedBox(
+                        height: 150.h,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: data.photos.length,
+                          separatorBuilder: (context, index) => SizedBox(width: 10.w),
+                          itemBuilder: (context, index) {
+                            final photo = data.photos[index];
+                            final isNetwork =
+                                photo.startsWith('http') || photo.startsWith('/');
+                            return GestureDetector(
+                              onTap: () => FullScreenImageViewer.show(
+                                photo,
+                                title:
+                                    '${data.type.label} (${index + 1}/${data.photos.length})',
+                                gallery: data.photos,
+                                initialIndex: index,
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(14.r),
+                                child: Stack(
+                                  children: [
+                                    AppImage(
+                                      url: isNetwork ? photo : null,
+                                      filePath: !isNetwork ? photo : null,
+                                      width: 190.w,
+                                      height: 150.h,
+                                      fit: BoxFit.cover,
+                                    ),
+                                    Positioned(
+                                      bottom: 6.h,
+                                      right: 6.w,
+                                      child: Container(
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 6.w, vertical: 2.h),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withAlpha(160),
+                                          borderRadius:
+                                              BorderRadius.circular(6.r),
+                                        ),
+                                        child: CustomText(
+                                          title:
+                                              '${index + 1}/${data.photos.length}',
+                                          textSize: 10.sp,
+                                          textColor: Colors.white,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                ),
                 SizedBox(height: 14.h),
               ],
               Container(

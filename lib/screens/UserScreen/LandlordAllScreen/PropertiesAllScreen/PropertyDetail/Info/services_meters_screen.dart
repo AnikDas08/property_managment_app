@@ -10,7 +10,6 @@ import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/app_snack_bar/app_snack_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import '../controller/property_detail_controller.dart';
-import '../model/property_detail_model.dart';
 import '../model/service_model.dart';
 
 class ServicesMetersScreen extends GetView<PropertyDetailController> {
@@ -232,7 +231,7 @@ class _SelectFlatCard extends StatelessWidget {
                 child: ListView.separated(
                   shrinkWrap: true,
                   itemCount: controller.flats.length,
-                  separatorBuilder: (_, __) => Divider(
+                  separatorBuilder: (context, index) => Divider(
                     color: ConstColor.dividerColor,
                     height: 1,
                   ),
@@ -318,6 +317,8 @@ class _ServiceCard extends StatelessWidget {
                             onTap: () => FullScreenImageViewer.show(
                               photo,
                               title: data.type.label,
+                              gallery: data.photos,
+                              initialIndex: 0,
                             ),
                             child: AppImage(
                               url: isNetwork ? photo : null,
@@ -335,6 +336,33 @@ class _ServiceCard extends StatelessWidget {
                               ),
                             ),
                           ),
+                    if (data.photos.length > 1)
+                      Positioned(
+                        bottom: 6.h,
+                        right: 6.w,
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                              horizontal: 6.w, vertical: 2.h),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withAlpha(160),
+                            borderRadius: BorderRadius.circular(6.r),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.photo_library_outlined,
+                                  size: 10.sp, color: Colors.white),
+                              SizedBox(width: 3.w),
+                              CustomText(
+                                title: '${data.photos.length}',
+                                textSize: 10.sp,
+                                textColor: Colors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     Positioned(
                       top: 6.h,
                       left: 6.w,

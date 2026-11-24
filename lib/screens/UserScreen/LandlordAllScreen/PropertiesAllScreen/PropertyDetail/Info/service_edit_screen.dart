@@ -8,6 +8,7 @@ import '../../../../../../widget/AppImage/app_image.dart';
 import '../../../../../../widget/CustomDropdownField/custom_dropdown_field.dart';
 import '../../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
 import '../../../../../../widget/CustomTextFormField/custom_text_form_field.dart';
+import '../../../../../../widget/FullScreenImageViewer/full_screen_image_viewer.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import '../controller/property_detail_controller.dart';
@@ -140,44 +141,100 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    CustomText(
-                      title: ConstString.changePhoto,
-                      textSize: 14.sp,
-                      fontWeight: FontWeight.w600,
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        CustomText(
+                          title: 'Photos',
+                          textSize: 14.sp,
+                          fontWeight: FontWeight.w600,
+                          textColor: ConstColor.titleColor,
+                        ),
+                        if (controller.editingPhotoPaths.isNotEmpty)
+                          CustomText(
+                            title:
+                                '${controller.editingPhotoPaths.length} selected',
+                            textSize: 12.sp,
+                            fontWeight: FontWeight.w500,
+                            textColor: ConstColor.primaryColor,
+                          ),
+                      ],
                     ),
-                    SizedBox(height: 8.h),
-                    if (controller.editingPhotoPath.value != null &&
-                        controller.editingPhotoPath.value!.isNotEmpty) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12.r),
-                        child: Builder(
-                          builder: (context) {
-                            final photo = controller.editingPhotoPath.value!;
+                    SizedBox(height: 10.h),
+                    if (controller.editingPhotoPaths.isNotEmpty) ...[
+                      SizedBox(
+                        height: 96.h,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: controller.editingPhotoPaths.length,
+                          separatorBuilder: (context, index) => SizedBox(width: 8.w),
+                          itemBuilder: (context, index) {
+                            final photo = controller.editingPhotoPaths[index];
                             final isNetwork =
                                 photo.startsWith('http') || photo.startsWith('/');
-                            return AppImage(
-                              url: isNetwork ? photo : null,
-                              filePath: !isNetwork ? photo : null,
-                              width: double.infinity,
-                              height: 140.h,
-                              fit: BoxFit.cover,
+
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                GestureDetector(
+                                  onTap: () => FullScreenImageViewer.show(
+                                    photo,
+                                    title:
+                                        '${service.type.label} (${index + 1}/${controller.editingPhotoPaths.length})',
+                                    gallery: controller.editingPhotoPaths,
+                                    initialIndex: index,
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(12.r),
+                                    child: AppImage(
+                                      url: isNetwork ? photo : null,
+                                      filePath: !isNetwork ? photo : null,
+                                      width: 96.w,
+                                      height: 96.h,
+                                      fit: BoxFit.cover,
+                                    ),
+                                  ),
+                                ),
+                                Positioned(
+                                  top: 4.h,
+                                  right: 4.w,
+                                  child: GestureDetector(
+                                    onTap: () =>
+                                        controller.removeEditingPhoto(index),
+                                    child: Container(
+                                      padding: EdgeInsets.all(3.r),
+                                      decoration: BoxDecoration(
+                                        color: Colors.black.withAlpha(170),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        Icons.close,
+                                        size: 13.sp,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             );
                           },
                         ),
                       ),
-                      SizedBox(height: 8.h),
+                      SizedBox(height: 12.h),
                     ],
                     CustomElevatedButton(
-                      onPressed: controller.pickServicePhoto,
+                      onPressed: controller.pickServicePhotos,
                       color: ConstColor.infoBg,
                       elevation: 0,
                       icon: Icon(
-                        Icons.edit_outlined,
+                        Icons.add_photo_alternate_outlined,
                         color: ConstColor.primaryColor,
                         size: 18.sp,
                       ),
                       child: CustomText(
-                        title: ConstString.changePhoto,
+                        title: controller.editingPhotoPaths.isEmpty
+                            ? 'Upload Photos'
+                            : 'Add More Photos',
                         textColor: ConstColor.primaryColor,
                         textSize: 13.sp,
                         fontWeight: FontWeight.w600,
@@ -185,10 +242,12 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
                     ),
                     SizedBox(height: 6.h),
                     CustomText(
-                      title: ConstString.uploadPhotoHint,
+                      title:
+                          'Upload multiple photos (meters, readings, serial numbers, valves, etc.)',
                       textSize: 11.sp,
                       textColor: ConstColor.bodyColor,
                       textAlign: TextAlign.center,
+                      maxLine: 2,
                     ),
                   ],
                 ),
