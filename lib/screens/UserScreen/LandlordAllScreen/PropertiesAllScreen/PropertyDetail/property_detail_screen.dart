@@ -993,6 +993,14 @@ class _RecordsTab extends StatelessWidget {
         title: ConstString.documentVault,
         subtitle: ConstString.documentVaultSubtitle,
       ),
+      RecordCategoryModel(
+        id: 'smart_reminders',
+        icon: Icons.alarm_on_outlined,
+        iconColor: ConstColor.tenantIconColor,
+        iconBg: ConstColor.tenantIconBg,
+        title: ConstString.smartReminders,
+        subtitle: ConstString.smartRemindersSubtitle,
+      ),
     ];
 
     return SafeArea(
@@ -1030,6 +1038,9 @@ class _RecordsTab extends StatelessWidget {
                   break;
                 case 'vault':
                   controller.openCertificateList(ComplianceType.otherDocuments);
+                  break;
+                case 'smart_reminders':
+                  Get.toNamed(AppRoutes.smartRemindersScreen);
                   break;
               }
             },

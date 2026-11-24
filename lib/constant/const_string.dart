@@ -326,6 +326,7 @@ class ConstString {
   static const houseRulesSubtitle = 'Tenant Policies';
   static const documentVault = 'Document Vault';
   static const documentVaultSubtitle = 'Leases, Insurance & Files';
+  static const smartRemindersSubtitle = 'Certificates, Rent & Tasks';
   static const certificatesAndCompliance = 'Certificates & Compliance';
   static const uploadDocumentTitle = 'Upload document';
   static const currentCertificate = 'CURRENT CERTIFICATE';
