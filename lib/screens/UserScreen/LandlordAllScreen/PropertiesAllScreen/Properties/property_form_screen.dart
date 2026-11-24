@@ -6,8 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../../constant/const_color.dart';
 import '../../../../../constant/const_string.dart';
 import '../../../../../models/property_model.dart';
+import '../../../../../utils/date_input_formatter.dart';
 import '../../../../../widget/AppImage/app_image.dart';
-import '../../../../../widget/CustomDateField/custom_date_field.dart';
 import '../../../../../widget/CustomDropdownField/custom_dropdown_field.dart';
 import '../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
 import '../../../../../widget/CustomTextFormField/custom_text_form_field.dart';
@@ -205,7 +205,17 @@ class PropertyFormScreen extends GetView<PropertiesController> {
                   ),
                 ),
                 SizedBox(width: 12.w),
-                Expanded(child: CustomDateField(label: ConstString.datePurchased, date: controller.formDatePurchased.value, onTap: () => controller.pickFormDate(context, controller.formDatePurchased))),
+                Expanded(
+                  child: CustomTextFormField(
+                    fromTitle: ConstString.datePurchased,
+                    textController: controller.datePurchasedController,
+                    keyboardType: TextInputType.datetime,
+                    numeric: true,
+                    inputFormatters: [DateInputFormatter()],
+                    onChanged: controller.onDatePurchasedChanged,
+                    hintText: CustomText(title: 'YYYY-MM-DD', textColor: ConstColor.bodyColor, textSize: 14.sp),
+                  ),
+                ),
               ],
             ),
             SizedBox(height: 14.h),
@@ -221,7 +231,17 @@ class PropertyFormScreen extends GetView<PropertiesController> {
                   ),
                 ),
                 SizedBox(width: 12.w),
-                Expanded(child: CustomDateField(label: ConstString.valuationDate, date: controller.formValuationDate.value, onTap: () => controller.pickFormDate(context, controller.formValuationDate))),
+                Expanded(
+                  child: CustomTextFormField(
+                    fromTitle: ConstString.valuationDate,
+                    textController: controller.valuationDateController,
+                    keyboardType: TextInputType.datetime,
+                    numeric: true,
+                    inputFormatters: [DateInputFormatter()],
+                    onChanged: controller.onValuationDateChanged,
+                    hintText: CustomText(title: 'YYYY-MM-DD', textColor: ConstColor.bodyColor, textSize: 14.sp),
+                  ),
+                ),
               ],
             ),
             SizedBox(height: 14.h),
@@ -237,17 +257,31 @@ class PropertyFormScreen extends GetView<PropertiesController> {
                   ),
                 ),
                 SizedBox(width: 12.w),
-                Expanded(child: CustomDateField(label: ConstString.epcExpiry, date: controller.formEpcExpiry.value, onTap: () => controller.pickFormDate(context, controller.formEpcExpiry))),
+                Expanded(
+                  child: CustomTextFormField(
+                    fromTitle: ConstString.epcExpiry,
+                    textController: controller.epcExpiryController,
+                    keyboardType: TextInputType.datetime,
+                    numeric: true,
+                    inputFormatters: [DateInputFormatter()],
+                    onChanged: controller.onEpcExpiryChanged,
+                    hintText: CustomText(title: 'YYYY-MM-DD', textColor: ConstColor.bodyColor, textSize: 14.sp),
+                  ),
+                ),
               ],
             ),
             SizedBox(height: 14.h),
             Row(
               children: [
                 Expanded(
-                  child: CustomDateField(
-                    label: ConstString.insuranceRenewal,
-                    date: controller.formInsuranceRenewal.value,
-                    onTap: () => controller.pickFormDate(context, controller.formInsuranceRenewal),
+                  child: CustomTextFormField(
+                    fromTitle: ConstString.insuranceRenewal,
+                    textController: controller.insuranceRenewalController,
+                    keyboardType: TextInputType.datetime,
+                    numeric: true,
+                    inputFormatters: [DateInputFormatter()],
+                    onChanged: controller.onInsuranceRenewalChanged,
+                    hintText: CustomText(title: 'YYYY-MM-DD', textColor: ConstColor.bodyColor, textSize: 14.sp),
                   ),
                 ),
                 SizedBox(width: 12.w),

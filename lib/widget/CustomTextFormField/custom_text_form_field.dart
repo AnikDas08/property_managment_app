@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../constant/const_color.dart';
 import '../text/custom_text.dart';
@@ -30,6 +31,7 @@ class CustomTextFormField extends StatelessWidget {
   final bool readOnly;
   final VoidCallback? onTap;
   final bool? enabled;
+  final List<TextInputFormatter>? inputFormatters;
 
   const CustomTextFormField({
     super.key,
@@ -59,6 +61,7 @@ class CustomTextFormField extends StatelessWidget {
     this.readOnly = false,
     this.onTap,
     this.enabled,
+    this.inputFormatters,
   });
 
   @override
@@ -115,6 +118,7 @@ class CustomTextFormField extends StatelessWidget {
             maxLines: maxLine,
             textInputAction: textInputAction ?? TextInputAction.done,
             keyboardType: keyboardType ?? (numeric ? TextInputType.number : null),
+            inputFormatters: inputFormatters,
             cursorColor: ConstColor.primaryColor,
             onChanged: onChanged,
             obscureText: obscureText,
