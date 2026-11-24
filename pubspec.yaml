@@ -39,6 +39,7 @@ dependencies:
   app_links: 7.0.0
 dependency_overrides:
   html: 0.15.6
+  path_provider_foundation: 2.4.0
 
 dev_dependencies:
   flutter_test:
