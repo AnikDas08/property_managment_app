@@ -24,13 +24,32 @@ class PropertiesController extends GetxController {
   final Rx<int?> statsTotalUnits = Rx<int?>(null);
   final Rx<String?> statsOverallOccupancy = Rx<String?>(null);
 
-  // ── Property Types (from /app-options?type=property_type) ──
-  final RxList<PropertyTypeModel> propertyTypes = <PropertyTypeModel>[].obs;
+  // ── Property Types (ordered: Semi Detached / Detached / Terrace / Flat / Bungalows) ──
+  static const List<String> clientPropertyTypeOrder = [
+    'Semi Detached',
+    'Detached',
+    'Terrace',
+    'Flat',
+    'Bungalows',
+  ];
+
+  final RxList<PropertyTypeModel> propertyTypes = <PropertyTypeModel>[
+    const PropertyTypeModel(id: 'Semi Detached', name: 'Semi Detached', type: 'property_type'),
+    const PropertyTypeModel(id: 'Detached', name: 'Detached', type: 'property_type'),
+    const PropertyTypeModel(id: 'Terrace', name: 'Terrace', type: 'property_type'),
+    const PropertyTypeModel(id: 'Flat', name: 'Flat', type: 'property_type'),
+    const PropertyTypeModel(id: 'Bungalows', name: 'Bungalows', type: 'property_type'),
+  ].obs;
   final isLoadingPropertyTypes = false.obs;
 
   PropertyTypeModel? get selectedFormPropertyType {
     if (formPropertyType.value == null) return null;
-    return propertyTypes.firstWhereOrNull((t) => t.id == formPropertyType.value!.id);
+    return propertyTypes.firstWhereOrNull(
+      (t) =>
+          (formPropertyType.value!.id.isNotEmpty && t.id == formPropertyType.value!.id) ||
+          (t.name.isNotEmpty &&
+              t.name.trim().toLowerCase() == formPropertyType.value!.name.trim().toLowerCase()),
+    );
   }
 
   // ── Form (shared by Add & Edit) ──
@@ -114,13 +133,36 @@ class PropertiesController extends GetxController {
         queryParameters: {'type': 'property_type'},
       );
 
+      final List<PropertyTypeModel> backendTypes = [];
       if (response != null && response['success'] == true) {
         final list = response['data'] as List<dynamic>? ?? [];
-        propertyTypes.value = list
+        backendTypes.addAll(list
             .whereType<Map<String, dynamic>>()
-            .map((item) => PropertyTypeModel.fromJson(item))
-            .toList();
+            .map((item) => PropertyTypeModel.fromJson(item)));
       }
+
+      // Preserve exact client order:
+      // Semi Detached / Detached / Terrace / Flat / Bungalows
+      final List<PropertyTypeModel> ordered = [];
+      for (final name in clientPropertyTypeOrder) {
+        final match = backendTypes.firstWhereOrNull(
+          (b) => b.name.trim().toLowerCase() == name.toLowerCase(),
+        );
+        if (match != null) {
+          ordered.add(match);
+        } else {
+          ordered.add(PropertyTypeModel(id: name, name: name, type: 'property_type'));
+        }
+      }
+
+      // Any additional property types from backend not in predefined list
+      for (final b in backendTypes) {
+        if (!ordered.any((o) => o.id == b.id || o.name.toLowerCase() == b.name.toLowerCase())) {
+          ordered.add(b);
+        }
+      }
+
+      propertyTypes.value = ordered;
     } catch (e) {
       errorLog("fetchPropertyTypes", e);
     } finally {
@@ -175,7 +217,13 @@ class PropertiesController extends GetxController {
     addressController.text = property.streetAddress ?? property.address ?? '';
     postcodeController.text = property.postcode ?? '';
     floorsController.text = property.floorsInBuilding ?? '';
-    formPropertyType.value = propertyTypes.firstWhereOrNull((t) => t.id == property.propertyType?.id) ?? property.propertyType;
+    final propType = property.propertyType;
+    formPropertyType.value = propertyTypes.firstWhereOrNull(
+      (t) =>
+          (propType?.id.isNotEmpty == true && t.id == propType!.id) ||
+          (propType?.name.isNotEmpty == true &&
+              t.name.trim().toLowerCase() == propType!.name.trim().toLowerCase()),
+    ) ?? propType;
     isHmo.value = property.isHmo;
     yearBuiltController.text = property.yearBuilt ?? '';
     formDatePurchased.value = property.datePurchased;
