@@ -24,7 +24,7 @@ class PropertiesController extends GetxController {
   final Rx<int?> statsTotalUnits = Rx<int?>(null);
   final Rx<String?> statsOverallOccupancy = Rx<String?>(null);
 
-  // ── Property Types (ordered: Semi Detached / Detached / Terrace / Flat / Bungalows) ──
+  // ── Property Types (from /app-options?type=property_type, ordered per client spec) ──
   static const List<String> clientPropertyTypeOrder = [
     'Semi Detached',
     'Detached',
@@ -33,13 +33,7 @@ class PropertiesController extends GetxController {
     'Bungalows',
   ];
 
-  final RxList<PropertyTypeModel> propertyTypes = <PropertyTypeModel>[
-    const PropertyTypeModel(id: 'Semi Detached', name: 'Semi Detached', type: 'property_type'),
-    const PropertyTypeModel(id: 'Detached', name: 'Detached', type: 'property_type'),
-    const PropertyTypeModel(id: 'Terrace', name: 'Terrace', type: 'property_type'),
-    const PropertyTypeModel(id: 'Flat', name: 'Flat', type: 'property_type'),
-    const PropertyTypeModel(id: 'Bungalows', name: 'Bungalows', type: 'property_type'),
-  ].obs;
+  final RxList<PropertyTypeModel> propertyTypes = <PropertyTypeModel>[].obs;
   final isLoadingPropertyTypes = false.obs;
 
   PropertyTypeModel? get selectedFormPropertyType {
@@ -145,7 +139,7 @@ class PropertiesController extends GetxController {
             .map((item) => PropertyTypeModel.fromJson(item)));
       }
 
-      // Preserve exact client order:
+      // Preserve client order for types returned by backend:
       // Semi Detached / Detached / Terrace / Flat / Bungalows
       final List<PropertyTypeModel> ordered = [];
       for (final name in clientPropertyTypeOrder) {
@@ -154,8 +148,6 @@ class PropertiesController extends GetxController {
         );
         if (match != null) {
           ordered.add(match);
-        } else {
-          ordered.add(PropertyTypeModel(id: name, name: name, type: 'property_type'));
         }
       }
 
