@@ -22,6 +22,8 @@ class MySubscriptionModel {
   final int flatsCount;
   final int propertiesRemaining;
   final int flatsRemaining;
+  final bool isPropertiesUnlimited;
+  final bool isFlatsUnlimited;
   final String description;
 
   const MySubscriptionModel({
@@ -42,6 +44,8 @@ class MySubscriptionModel {
     this.flatsCount = 0,
     this.propertiesRemaining = 0,
     this.flatsRemaining = 0,
+    this.isPropertiesUnlimited = false,
+    this.isFlatsUnlimited = false,
     this.description = '',
   });
 
@@ -95,6 +99,20 @@ class MySubscriptionModel {
       }
     }
 
+    final maxProps = (limits['maxProperties'] as num?)?.toInt() ??
+        (package['maxProperties'] as num?)?.toInt() ??
+        0;
+    final maxFlatsVal = (limits['maxFlats'] as num?)?.toInt() ??
+        (package['maxFlats'] as num?)?.toInt() ??
+        0;
+
+    final propsRemRaw = usage['propertiesRemaining'];
+    final flatsRemRaw = usage['flatsRemaining'];
+    final propsUnlimited = maxProps < 0 ||
+        propsRemRaw?.toString().trim().toLowerCase() == 'unlimited';
+    final flatsUnlimited = maxFlatsVal < 0 ||
+        flatsRemRaw?.toString().trim().toLowerCase() == 'unlimited';
+
     return MySubscriptionModel(
       hasActiveSubscription: hasActive,
       planName: package['name']?.toString() ?? 'No plan',
@@ -111,19 +129,22 @@ class MySubscriptionModel {
       isTrial: sub['isTrial'] == true,
       cancelAtPeriodEnd: sub['cancelAtPeriodEnd'] == true,
       features: features,
-      maxProperties: (limits['maxProperties'] as num?)?.toInt() ??
-          (package['maxProperties'] as num?)?.toInt() ??
-          0,
-      maxFlats: (limits['maxFlats'] as num?)?.toInt() ??
-          (package['maxFlats'] as num?)?.toInt() ??
-          0,
+      maxProperties: maxProps,
+      maxFlats: maxFlatsVal,
       propertiesCount: (usage['propertiesCount'] as num?)?.toInt() ?? 0,
       flatsCount: (usage['flatsCount'] as num?)?.toInt() ?? 0,
-      propertiesRemaining:
-          (usage['propertiesRemaining'] as num?)?.toInt() ?? 0,
-      flatsRemaining: (usage['flatsRemaining'] as num?)?.toInt() ?? 0,
+      propertiesRemaining: _parseIntOrZero(propsRemRaw),
+      flatsRemaining: _parseIntOrZero(flatsRemRaw),
+      isPropertiesUnlimited: propsUnlimited,
+      isFlatsUnlimited: flatsUnlimited,
       description: package['description']?.toString() ?? '',
     );
+  }
+
+  static int _parseIntOrZero(dynamic value) {
+    if (value is num) return value.toInt();
+    if (value is String) return int.tryParse(value.trim()) ?? 0;
+    return 0;
   }
 }
 

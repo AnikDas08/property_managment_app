@@ -159,6 +159,7 @@ class LandlordSubscriptionScreen extends StatelessWidget {
                               used: sub.propertiesCount,
                               max: sub.maxProperties,
                               remaining: sub.propertiesRemaining,
+                              isUnlimited: sub.isPropertiesUnlimited,
                             ),
                             SizedBox(height: 12.h),
                             _UsageRow(
@@ -166,6 +167,7 @@ class LandlordSubscriptionScreen extends StatelessWidget {
                               used: sub.flatsCount,
                               max: sub.maxFlats,
                               remaining: sub.flatsRemaining,
+                              isUnlimited: sub.isFlatsUnlimited,
                             ),
                           ],
                         ),
@@ -246,16 +248,19 @@ class _UsageRow extends StatelessWidget {
     required this.used,
     required this.max,
     required this.remaining,
+    this.isUnlimited = false,
   });
 
   final String label;
   final int used;
   final int max;
   final int remaining;
+  final bool isUnlimited;
 
   @override
   Widget build(BuildContext context) {
-    final progress = max <= 0 ? 0.0 : (used / max).clamp(0.0, 1.0);
+    final unlimited = isUnlimited || max < 0;
+    final progress = unlimited || max <= 0 ? 0.0 : (used / max).clamp(0.0, 1.0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -269,7 +274,7 @@ class _UsageRow extends StatelessWidget {
             ),
             const Spacer(),
             CustomText(
-              title: '$used / $max',
+              title: unlimited ? '$used / Unlimited' : '$used / $max',
               textSize: 12.sp,
               textColor: ConstColor.bodyColor,
             ),
@@ -282,14 +287,14 @@ class _UsageRow extends StatelessWidget {
             value: progress,
             minHeight: 6.h,
             backgroundColor: ConstColor.dividerColor,
-            color: remaining <= 0
+            color: (!unlimited && remaining <= 0)
                 ? ConstColor.errorColor
                 : ConstColor.primaryColor,
           ),
         ),
         SizedBox(height: 4.h),
         CustomText(
-          title: '$remaining remaining',
+          title: unlimited ? 'Unlimited remaining' : '$remaining remaining',
           textSize: 11.sp,
           textColor: ConstColor.bodyColor,
         ),
