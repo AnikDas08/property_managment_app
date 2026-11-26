@@ -25,7 +25,7 @@ class AssetRecordsController extends GetxController {
   final nameController = TextEditingController();
   final secondaryController = TextEditingController();
   final modelTypeController = TextEditingController();
-  final warrantyController = TextEditingController();
+  final noteController = TextEditingController();
   final Rx<DateTime?> formExpiryDate = Rx<DateTime?>(null);
   final Rx<String?> formPhotoPath = Rx<String?>(null);
   final Rx<AssetRecordModel?> editingRecord = Rx<AssetRecordModel?>(null);
@@ -175,16 +175,27 @@ class AssetRecordsController extends GetxController {
     Map<String, dynamic> json,
     FlatFilterModel flat,
   ) {
-    final warranty = json['warranty']?.toString() ?? '';
+    final warrantyExpiryRaw = json['warrantyExpiry']?.toString();
+    final warrantyExpiry = warrantyExpiryRaw != null && warrantyExpiryRaw.isNotEmpty
+        ? DateTime.tryParse(warrantyExpiryRaw)?.toLocal()
+        : null;
+    final legacyWarranty = json['warranty']?.toString() ?? '';
+    final note = json['note']?.toString() ?? '';
+    final label = warrantyExpiry != null
+        ? 'Exp: ${_fmtDisplay(warrantyExpiry)}'
+        : legacyWarranty;
+
     return AssetRecordModel(
       id: json['_id']?.toString() ?? json['id']?.toString() ?? '',
       flatGroupId: flat.id,
       flatGroupLabel: flat.label,
       name: json['applianceName']?.toString() ?? '',
       secondaryLabel: json['brand']?.toString() ?? '',
-      expiryOrWarrantyLabel: warranty,
+      expiryOrWarrantyLabel: label,
+      expiryDate: warrantyExpiry,
       modelType: json['modelNote']?.toString() ?? '',
-      warranty: warranty,
+      warranty: legacyWarranty,
+      note: note,
       photoPath: json['appliancePhoto']?.toString(),
     );
   }
@@ -199,7 +210,7 @@ class AssetRecordsController extends GetxController {
     nameController.clear();
     secondaryController.clear();
     modelTypeController.clear();
-    warrantyController.clear();
+    noteController.clear();
     formExpiryDate.value = null;
     formPhotoPath.value = null;
     formSelectedFlat.value = selectedFlatFilter.value;
@@ -210,7 +221,7 @@ class AssetRecordsController extends GetxController {
     nameController.text = r.name;
     secondaryController.text = r.secondaryLabel;
     modelTypeController.text = r.modelType;
-    warrantyController.text = r.warranty;
+    noteController.text = r.note;
     formExpiryDate.value = r.expiryDate;
     formPhotoPath.value = r.photoPath;
     formSelectedFlat.value = selectableFlats.firstWhereOrNull(
@@ -272,7 +283,10 @@ class AssetRecordsController extends GetxController {
         'applianceName': nameController.text.trim(),
         'brand': secondaryController.text.trim(),
         'modelNote': modelTypeController.text.trim(),
-        'warranty': warrantyController.text.trim(),
+        if (formExpiryDate.value != null)
+          'warrantyExpiry': _fmtApi(formExpiryDate.value!),
+        if (noteController.text.trim().isNotEmpty)
+          'note': noteController.text.trim(),
       };
 
       final List<Map<String, String>> files = [];
@@ -479,7 +493,7 @@ class AssetRecordsController extends GetxController {
     nameController.dispose();
     secondaryController.dispose();
     modelTypeController.dispose();
-    warrantyController.dispose();
+    noteController.dispose();
     super.onClose();
   }
 }

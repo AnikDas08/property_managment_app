@@ -84,8 +84,14 @@ class AssetRecordDialogs {
               if (controller.type.isAppliance) ...[
                 DetailRow(label: 'Brand & Model', value: record.secondaryLabel),
                 DetailRow(
-                  label: 'Warranty',
-                  value: record.warranty.isEmpty ? '-' : record.warranty,
+                  label: 'Warranty Expiry',
+                  value: record.expiryOrWarrantyLabel.isEmpty
+                      ? '-'
+                      : record.expiryOrWarrantyLabel.replaceFirst('Exp: ', ''),
+                ),
+                DetailRow(
+                  label: 'Note',
+                  value: record.note.isEmpty ? '-' : record.note,
                   isLast: true,
                 ),
               ] else ...[
@@ -264,9 +270,32 @@ class _AssetFormDialog extends StatelessWidget {
                   fromTitle: 'Model / Type',
                   textController: controller.modelTypeController,
                 ),
+                CustomDateField(
+                  label: 'Warranty Expiry',
+                  date: controller.formExpiryDate.value,
+                  onTap: () async {
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: controller.formExpiryDate.value ?? DateTime.now(),
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(2100),
+                    );
+                    if (picked != null) {
+                      controller.formExpiryDate.value = picked;
+                    }
+                  },
+                ),
+                SizedBox(height: 8.h),
                 CustomTextFormField(
-                  fromTitle: 'Warranty / Cover Details',
-                  textController: controller.warrantyController,
+                  fromTitle: 'Note',
+                  textController: controller.noteController,
+                  maxLine: 3,
+                  minLines: 2,
+                  hintText: CustomText(
+                    title: 'Add note...',
+                    textColor: ConstColor.bodyColor,
+                    textSize: 14.sp,
+                  ),
                 ),
               ] else ...[
                 CustomTextFormField(

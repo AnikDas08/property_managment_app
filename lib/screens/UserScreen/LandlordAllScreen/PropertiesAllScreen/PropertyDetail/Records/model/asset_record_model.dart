@@ -42,7 +42,8 @@ class AssetRecordModel {
   String expiryOrWarrantyLabel;
   DateTime? expiryDate;
   String modelType; // appliance only
-  String warranty; // appliance only
+  String warranty; // appliance only (legacy)
+  String note; // appliance note
   bool isRecorded;
 
   AssetRecordModel({
@@ -56,6 +57,7 @@ class AssetRecordModel {
     this.expiryDate,
     this.modelType = '',
     this.warranty = '',
+    this.note = '',
     this.isRecorded = true,
   });
 }
