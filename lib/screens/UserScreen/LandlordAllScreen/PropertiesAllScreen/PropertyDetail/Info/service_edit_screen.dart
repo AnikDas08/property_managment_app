@@ -131,127 +131,203 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
                 );
               }),
               SizedBox(height: 12.h),
-              Container(
-                padding: EdgeInsets.all(12.r),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16.r),
-                  border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        CustomText(
-                          title: 'Photos',
-                          textSize: 14.sp,
-                          fontWeight: FontWeight.w600,
-                          textColor: ConstColor.titleColor,
-                        ),
-                        if (controller.editingPhotoPaths.isNotEmpty)
+              if (service.type == ServiceType.gas)
+                Container(
+                  padding: EdgeInsets.all(12.r),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16.r),
+                    border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
                           CustomText(
-                            title:
-                                '${controller.editingPhotoPaths.length} selected',
-                            textSize: 12.sp,
-                            fontWeight: FontWeight.w500,
-                            textColor: ConstColor.primaryColor,
+                            title: 'Photos',
+                            textSize: 14.sp,
+                            fontWeight: FontWeight.w600,
+                            textColor: ConstColor.titleColor,
                           ),
-                      ],
-                    ),
-                    SizedBox(height: 10.h),
-                    if (controller.editingPhotoPaths.isNotEmpty) ...[
-                      SizedBox(
-                        height: 96.h,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: controller.editingPhotoPaths.length,
-                          separatorBuilder: (context, index) => SizedBox(width: 8.w),
-                          itemBuilder: (context, index) {
-                            final photo = controller.editingPhotoPaths[index];
-                            final isNetwork =
-                                photo.startsWith('http') || photo.startsWith('/');
+                          if (controller.isDeletingServicePhoto.value)
+                            SizedBox(
+                              width: 16.r,
+                              height: 16.r,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: ConstColor.primaryColor,
+                              ),
+                            )
+                          else if (controller.editingPhotoPaths.isNotEmpty)
+                            CustomText(
+                              title:
+                                  '${controller.editingPhotoPaths.length} selected',
+                              textSize: 12.sp,
+                              fontWeight: FontWeight.w500,
+                              textColor: ConstColor.primaryColor,
+                            ),
+                        ],
+                      ),
+                      SizedBox(height: 10.h),
+                      if (controller.editingPhotoPaths.isNotEmpty) ...[
+                        SizedBox(
+                          height: 96.h,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: controller.editingPhotoPaths.length,
+                            separatorBuilder: (context, index) =>
+                                SizedBox(width: 8.w),
+                            itemBuilder: (context, index) {
+                              final photo = controller.editingPhotoPaths[index];
+                              final isNetwork =
+                                  photo.startsWith('http') || photo.startsWith('/');
 
-                            return Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                GestureDetector(
-                                  onTap: () => FullScreenImageViewer.show(
-                                    photo,
-                                    title:
-                                        '${service.type.label} (${index + 1}/${controller.editingPhotoPaths.length})',
-                                    gallery: controller.editingPhotoPaths,
-                                    initialIndex: index,
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(12.r),
-                                    child: AppImage(
-                                      url: isNetwork ? photo : null,
-                                      filePath: !isNetwork ? photo : null,
-                                      width: 96.w,
-                                      height: 96.h,
-                                      fit: BoxFit.cover,
+                              return Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  GestureDetector(
+                                    onTap: () => FullScreenImageViewer.show(
+                                      photo,
+                                      title:
+                                          '${service.type.label} (${index + 1}/${controller.editingPhotoPaths.length})',
+                                      gallery: controller.editingPhotoPaths,
+                                      initialIndex: index,
                                     ),
-                                  ),
-                                ),
-                                Positioned(
-                                  top: 4.h,
-                                  right: 4.w,
-                                  child: GestureDetector(
-                                    onTap: () =>
-                                        controller.removeEditingPhoto(index),
-                                    child: Container(
-                                      padding: EdgeInsets.all(3.r),
-                                      decoration: BoxDecoration(
-                                        color: Colors.black.withAlpha(170),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: Icon(
-                                        Icons.close,
-                                        size: 13.sp,
-                                        color: Colors.white,
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(12.r),
+                                      child: AppImage(
+                                        url: isNetwork ? photo : null,
+                                        filePath: !isNetwork ? photo : null,
+                                        width: 96.w,
+                                        height: 96.h,
+                                        fit: BoxFit.cover,
                                       ),
                                     ),
                                   ),
-                                ),
-                              ],
-                            );
-                          },
+                                  Positioned(
+                                    top: 4.h,
+                                    right: 4.w,
+                                    child: GestureDetector(
+                                      onTap: controller.isDeletingServicePhoto.value
+                                          ? null
+                                          : () => controller.removeEditingPhoto(index),
+                                      child: Container(
+                                        padding: EdgeInsets.all(3.r),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withAlpha(170),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: Icon(
+                                          Icons.close,
+                                          size: 13.sp,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                        SizedBox(height: 12.h),
+                      ],
+                      CustomElevatedButton(
+                        onPressed: controller.pickServicePhotos,
+                        color: ConstColor.infoBg,
+                        elevation: 0,
+                        icon: Icon(
+                          Icons.add_photo_alternate_outlined,
+                          color: ConstColor.primaryColor,
+                          size: 18.sp,
+                        ),
+                        child: CustomText(
+                          title: controller.editingPhotoPaths.isEmpty
+                              ? 'Upload Photos'
+                              : 'Add More Photos',
+                          textColor: ConstColor.primaryColor,
+                          textSize: 13.sp,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      SizedBox(height: 12.h),
-                    ],
-                    CustomElevatedButton(
-                      onPressed: controller.pickServicePhotos,
-                      color: ConstColor.infoBg,
-                      elevation: 0,
-                      icon: Icon(
-                        Icons.add_photo_alternate_outlined,
-                        color: ConstColor.primaryColor,
-                        size: 18.sp,
+                      SizedBox(height: 6.h),
+                      CustomText(
+                        title:
+                            'Upload multiple photos (meters, readings, serial numbers, valves, etc.)',
+                        textSize: 11.sp,
+                        textColor: ConstColor.bodyColor,
+                        textAlign: TextAlign.center,
+                        maxLine: 2,
                       ),
-                      child: CustomText(
-                        title: controller.editingPhotoPaths.isEmpty
-                            ? 'Upload Photos'
-                            : 'Add More Photos',
-                        textColor: ConstColor.primaryColor,
-                        textSize: 13.sp,
+                    ],
+                  ),
+                )
+              else
+                Container(
+                  padding: EdgeInsets.all(12.r),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16.r),
+                    border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CustomText(
+                        title: ConstString.changePhoto,
+                        textSize: 14.sp,
                         fontWeight: FontWeight.w600,
                       ),
-                    ),
-                    SizedBox(height: 6.h),
-                    CustomText(
-                      title:
-                          'Upload multiple photos (meters, readings, serial numbers, valves, etc.)',
-                      textSize: 11.sp,
-                      textColor: ConstColor.bodyColor,
-                      textAlign: TextAlign.center,
-                      maxLine: 2,
-                    ),
-                  ],
+                      SizedBox(height: 8.h),
+                      if (controller.editingPhotoPath.value != null &&
+                          controller.editingPhotoPath.value!.isNotEmpty) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12.r),
+                          child: Builder(
+                            builder: (context) {
+                              final photo = controller.editingPhotoPath.value!;
+                              final isNetwork =
+                                  photo.startsWith('http') || photo.startsWith('/');
+                              return AppImage(
+                                url: isNetwork ? photo : null,
+                                filePath: !isNetwork ? photo : null,
+                                width: double.infinity,
+                                height: 140.h,
+                                fit: BoxFit.cover,
+                              );
+                            },
+                          ),
+                        ),
+                        SizedBox(height: 8.h),
+                      ],
+                      CustomElevatedButton(
+                        onPressed: controller.pickServicePhoto,
+                        color: ConstColor.infoBg,
+                        elevation: 0,
+                        icon: Icon(
+                          Icons.edit_outlined,
+                          color: ConstColor.primaryColor,
+                          size: 18.sp,
+                        ),
+                        child: CustomText(
+                          title: ConstString.changePhoto,
+                          textColor: ConstColor.primaryColor,
+                          textSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      SizedBox(height: 6.h),
+                      CustomText(
+                        title: ConstString.uploadPhotoHint,
+                        textSize: 11.sp,
+                        textColor: ConstColor.bodyColor,
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               SizedBox(height: 20.h),
               CustomElevatedButton(
                 onPressed: controller.isSavingService.value ? null : _onSave,

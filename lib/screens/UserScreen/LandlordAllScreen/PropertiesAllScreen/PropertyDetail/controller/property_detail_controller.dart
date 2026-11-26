@@ -63,6 +63,7 @@ class PropertyDetailController extends GetxController {
   final Rx<String?> editingPhotoPath = Rx<String?>(null);
   final RxList<String> editingPhotoPaths = <String>[].obs;
   final isSavingService = false.obs;
+  final isDeletingServicePhoto = false.obs;
 
   final RxList<KeySetModel> editingKeySets = <KeySetModel>[].obs;
   final RxBool isLoadingTenantKeys = false.obs;
@@ -1936,8 +1937,30 @@ class PropertyDetailController extends GetxController {
     Get.toNamed(AppRoutes.serviceEditScreen);
   }
 
-  Future<void> pickServicePhoto() => pickServicePhotos();
+  /// Single-image picker for Electricity, Water, Wi-Fi, Council, and Parking.
+  Future<void> pickServicePhoto() async {
+    if (selectedService.value?.type == ServiceType.gas) {
+      return pickServicePhotos();
+    }
+    await MediaPickerBottomSheet.show(
+      onCamera: () async {
+        final file = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 80);
+        if (file != null) {
+          editingPhotoPath.value = file.path;
+          editingPhotoPaths.value = [file.path];
+        }
+      },
+      onGallery: () async {
+        final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 80);
+        if (file != null) {
+          editingPhotoPath.value = file.path;
+          editingPhotoPaths.value = [file.path];
+        }
+      },
+    );
+  }
 
+  /// Multi-image picker (Gas only).
   Future<void> pickServicePhotos() async {
     await MediaPickerBottomSheet.show(
       onCamera: () async {
@@ -1962,9 +1985,89 @@ class PropertyDetailController extends GetxController {
   }
 
   void removeEditingPhoto(int index) {
-    if (index >= 0 && index < editingPhotoPaths.length) {
+    if (selectedService.value?.type != ServiceType.gas) return;
+    if (index < 0 || index >= editingPhotoPaths.length) return;
+
+    final photo = editingPhotoPaths[index];
+    final isServerImage = photo.startsWith('http://') ||
+        photo.startsWith('https://') ||
+        photo.startsWith('/uploads') ||
+        photo.startsWith('uploads/');
+
+    if (!isServerImage) {
       editingPhotoPaths.removeAt(index);
-      editingPhotoPath.value = editingPhotoPaths.isNotEmpty ? editingPhotoPaths.first : null;
+      editingPhotoPath.value =
+          editingPhotoPaths.isNotEmpty ? editingPhotoPaths.first : null;
+      return;
+    }
+
+    ConfirmActionDialog.show(
+      title: 'Delete Image',
+      message: 'Are you sure you want to delete this image?',
+      confirmLabel: ConstString.delete,
+      onConfirm: () => _deleteGasPhotoApi(photo),
+    );
+  }
+
+  Future<void> _deleteGasPhotoApi(String photo) async {
+    final flat = selectedServicesFlat.value;
+    if (flat == null || flat.id.isEmpty) {
+      AppSnackBar.error('Flat details not found');
+      return;
+    }
+    if (isDeletingServicePhoto.value) return;
+
+    String cleanUrl = photo.trim();
+    if (cleanUrl.startsWith('http://') || cleanUrl.startsWith('https://')) {
+      final uri = Uri.tryParse(cleanUrl);
+      if (uri != null && uri.path.isNotEmpty) {
+        cleanUrl = uri.path;
+      }
+    }
+    if (!cleanUrl.startsWith('/') && cleanUrl.startsWith('uploads/')) {
+      cleanUrl = '/$cleanUrl';
+    }
+
+    isDeletingServicePhoto.value = true;
+    try {
+      final url = "${AppApiUrl.instance.flats}/${flat.id}/gas";
+      final response = await ApiServices.instance.deleteServices(
+        url: url,
+        body: {'imageUrl': cleanUrl},
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 204)) {
+        AppSnackBar.success(
+            response['message']?.toString() ?? 'Image deleted successfully');
+
+        // Refresh full utilities data from backend to reflect deletion everywhere
+        await fetchFlatUtilities(flat.id);
+        final refreshedGas =
+            services.firstWhereOrNull((s) => s.type == ServiceType.gas);
+        if (refreshedGas != null) {
+          selectedService.value = refreshedGas;
+          editingPhotoPaths.value = refreshedGas.photos
+              .where((p) => !p.startsWith('assets/'))
+              .toList();
+          editingPhotoPath.value =
+              editingPhotoPaths.isNotEmpty ? editingPhotoPaths.first : null;
+        }
+        final propId = property.value?.id;
+        if (propId != null && propId.isNotEmpty) {
+          fetchPropertyDetails(propId);
+        }
+      } else {
+        AppSnackBar.error(
+            response?['message']?.toString() ?? 'Failed to delete image');
+      }
+    } catch (e) {
+      errorLog('_deleteGasPhotoApi', e);
+      AppSnackBar.error('Failed to delete image: $e');
+    } finally {
+      isDeletingServicePhoto.value = false;
     }
   }
 
