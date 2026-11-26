@@ -1618,16 +1618,17 @@ class PropertyDetailController extends GetxController {
       final gas = utilData['gas'] is Map<String, dynamic>
           ? utilData['gas'] as Map<String, dynamic>
           : null;
-      final gasSupplier = gas?['supplier']?.toString() ?? 'British Gas';
-      final gasMprn = gas?['mprn']?.toString() ?? '1234567890';
-      final gasLocation = gas?['location']?.toString() ?? 'Kitchen under sink';
-      final gasShutOff = gas?['shutOff']?.toString() ?? 'Red lever switch';
-      final gasHelpline = gas?['helpline']?.toString() ?? '08000480202';
-      final gasNotes =
-          gas?['notes']?.toString() ?? 'Annual inspection due next month';
-      final gasPhotos = _extractPhotos(gas, 'meterPhoto', 'assets/images/service_gas.png');
-      final gasSummary =
-          '$gasSupplier (Smart Meter: $gasMprn) · MPRN $gasMprn';
+      final gasSupplier = gas?['supplier']?.toString() ?? '';
+      final gasMprn = gas?['mprn']?.toString() ?? '';
+      final gasLocation = gas?['location']?.toString() ?? '';
+      final gasShutOff = gas?['shutOff']?.toString() ?? '';
+      final gasHelpline = gas?['helpline']?.toString() ?? '';
+      final gasNotes = gas?['notes']?.toString() ?? '';
+      final gasPhotos = _extractPhotos(gas, 'meterPhoto', '');
+      final gasSummary = [
+        if (gasSupplier.isNotEmpty) gasSupplier,
+        if (gasMprn.isNotEmpty) 'MPRN $gasMprn',
+      ].join(' · ');
 
       list.add(
         ServiceModel(
@@ -1657,16 +1658,17 @@ class PropertyDetailController extends GetxController {
       final elec = utilData['electricity'] is Map<String, dynamic>
           ? utilData['electricity'] as Map<String, dynamic>
           : null;
-      final elecSupplier = elec?['supplier']?.toString() ?? 'EDF Energy';
-      final elecMpan = elec?['mprn']?.toString() ?? '8877665544';
-      final elecLocation =
-          elec?['location']?.toString() ?? 'Hallway meter cupboard';
-      final elecConsumer = elec?['consumerUnit']?.toString() ??
-          'High on wall next to entrance';
-      final elecHelpline = elec?['helpline']?.toString() ?? '03332005100';
-      final elecNotes = elec?['notes']?.toString() ?? 'Smart meter installed';
-      final elecPhotos = _extractPhotos(elec, 'meterPhoto', 'assets/images/service_electricity.png');
-      final elecSummary = '$elecSupplier (MPAN: $elecMpan)';
+      final elecSupplier = elec?['supplier']?.toString() ?? '';
+      final elecMpan = elec?['mprn']?.toString() ?? '';
+      final elecLocation = elec?['location']?.toString() ?? '';
+      final elecConsumer = elec?['consumerUnit']?.toString() ?? '';
+      final elecHelpline = elec?['helpline']?.toString() ?? '';
+      final elecNotes = elec?['notes']?.toString() ?? '';
+      final elecPhotos = _extractPhotos(elec, 'meterPhoto', '');
+      final elecSummary = [
+        if (elecSupplier.isNotEmpty) elecSupplier,
+        if (elecMpan.isNotEmpty) 'MPAN: $elecMpan',
+      ].join(' · ');
 
       list.add(
         ServiceModel(
@@ -1698,17 +1700,17 @@ class PropertyDetailController extends GetxController {
       final water = utilData['water'] is Map<String, dynamic>
           ? utilData['water'] as Map<String, dynamic>
           : null;
-      final waterSupplier = water?['supplier']?.toString() ?? 'Thames Water';
-      final waterMeter = water?['meterNumber']?.toString() ?? 'WTR-445566';
-      final waterStopcock = water?['stopcock']?.toString() ??
-          'Under kitchen sink on right wall';
-      final waterValve =
-          water?['streetValve']?.toString() ?? 'Outside pavement cover #14';
-      final waterHelpline = water?['helpline']?.toString() ?? '08003169800';
-      final waterNotes = water?['notes']?.toString() ?? 'Stopcock turns freely';
-      final waterPhotos = _extractPhotos(water, 'meterPhoto', 'assets/images/service_water.png');
-      final waterSummary =
-          '$waterSupplier (Account: $waterMeter) · Meter $waterMeter';
+      final waterSupplier = water?['supplier']?.toString() ?? '';
+      final waterMeter = water?['meterNumber']?.toString() ?? '';
+      final waterStopcock = water?['stopcock']?.toString() ?? '';
+      final waterValve = water?['streetValve']?.toString() ?? '';
+      final waterHelpline = water?['helpline']?.toString() ?? '';
+      final waterNotes = water?['notes']?.toString() ?? '';
+      final waterPhotos = _extractPhotos(water, 'meterPhoto', '');
+      final waterSummary = [
+        if (waterSupplier.isNotEmpty) waterSupplier,
+        if (waterMeter.isNotEmpty) 'Meter $waterMeter',
+      ].join(' · ');
 
       list.add(
         ServiceModel(
@@ -1741,17 +1743,17 @@ class PropertyDetailController extends GetxController {
       final wifi = utilData['wifi'] is Map<String, dynamic>
           ? utilData['wifi'] as Map<String, dynamic>
           : null;
-      final wifiProvider = wifi?['provider']?.toString() ?? 'Virgin Media';
-      final wifiNetwork = wifi?['network']?.toString() ?? 'VM483920_5G';
-      final wifiPassword = wifi?['password']?.toString() ?? 'MyWifiPassword99';
-      final wifiRouter =
-          wifi?['router']?.toString() ?? 'Living room TV console';
-      final wifiHelpline =
-          wifi?['supportNumber']?.toString() ?? '03454541111';
-      final wifiNotes =
-          wifi?['notes']?.toString() ?? 'Hub 5 with 1Gbps connection';
-      final wifiPhotos = _extractPhotos(wifi, 'routerPhoto', 'assets/images/service_wifi.png');
-      final wifiSummary = '$wifiProvider · $wifiNotes';
+      final wifiProvider = wifi?['provider']?.toString() ?? '';
+      final wifiNetwork = wifi?['network']?.toString() ?? '';
+      final wifiPassword = wifi?['password']?.toString() ?? '';
+      final wifiRouter = wifi?['router']?.toString() ?? '';
+      final wifiHelpline = wifi?['supportNumber']?.toString() ?? '';
+      final wifiNotes = wifi?['notes']?.toString() ?? '';
+      final wifiPhotos = _extractPhotos(wifi, 'routerPhoto', '');
+      final wifiSummary = [
+        if (wifiProvider.isNotEmpty) wifiProvider,
+        if (wifiNotes.isNotEmpty) wifiNotes,
+      ].join(' · ');
 
       list.add(
         ServiceModel(
@@ -1785,23 +1787,26 @@ class PropertyDetailController extends GetxController {
     final council = propData['council'] is Map<String, dynamic>
         ? propData['council'] as Map<String, dynamic>
         : null;
-    final councilAuthority =
-        council?['authority']?.toString() ?? 'Westminster City Council';
+    final councilAuthority = council?['authority']?.toString() ?? '';
     String councilTaxBand = council?['taxBand']?.toString() ??
         property.value?.councilTaxBand?.label ??
-        'Band D';
-    if (councilTaxBand.toLowerCase().startsWith('band_')) {
-      councilTaxBand =
-          'Band ${councilTaxBand.substring(5).toUpperCase()}';
-    } else if (!councilTaxBand.toLowerCase().contains('band')) {
-      councilTaxBand = 'Band ${councilTaxBand.toUpperCase()}';
+        '';
+    if (councilTaxBand.isNotEmpty) {
+      if (councilTaxBand.toLowerCase().startsWith('band_')) {
+        councilTaxBand =
+            'Band ${councilTaxBand.substring(5).toUpperCase()}';
+      } else if (!councilTaxBand.toLowerCase().contains('band')) {
+        councilTaxBand = 'Band ${councilTaxBand.toUpperCase()}';
+      }
     }
-    final councilRef = council?['reference']?.toString() ?? 'WCC-8941029';
-    final councilContact = council?['contact']?.toString() ?? '020 7641 6000';
-    final councilBins =
-        council?['bins']?.toString() ?? 'Waste Tue · Recycling Fri';
-    final councilPhotos = _extractPhotos(council, 'councilPhoto', 'assets/images/service_council.png');
-    final councilSummary = '$councilTaxBand · $councilAuthority';
+    final councilRef = council?['reference']?.toString() ?? '';
+    final councilContact = council?['contact']?.toString() ?? '';
+    final councilBins = council?['bins']?.toString() ?? '';
+    final councilPhotos = _extractPhotos(council, 'councilPhoto', '');
+    final councilSummary = [
+      if (councilTaxBand.isNotEmpty) councilTaxBand,
+      if (councilAuthority.isNotEmpty) councilAuthority,
+    ].join(' · ');
 
     list.add(
       ServiceModel(
@@ -1838,16 +1843,16 @@ class PropertyDetailController extends GetxController {
     final parking = propData['parking'] is Map<String, dynamic>
         ? propData['parking'] as Map<String, dynamic>
         : null;
-    final parkingType =
-        parking?['parkingType']?.toString() ?? 'Secure underground';
-    final parkingAllocated = parking?['allocatedCount']?.toString() ?? '4';
-    final parkingSpace = parking?['space']?.toString() ?? 'Bays 1 to 4';
-    final parkingPermit = parking?['permit']?.toString() ?? 'PL-BAY-01 to 04';
-    final parkingNotes = parking?['notes']?.toString() ??
-        'Automated fob gate, EV charge points';
-    final parkingPhotos = _extractPhotos(parking, 'parkingPhoto', 'assets/images/service_parking.png');
-    final parkingSummary =
-        '$parkingType · $parkingAllocated Allocated Bay(s)';
+    final parkingType = parking?['parkingType']?.toString() ?? '';
+    final parkingAllocated = parking?['allocatedCount']?.toString() ?? '';
+    final parkingSpace = parking?['space']?.toString() ?? '';
+    final parkingPermit = parking?['permit']?.toString() ?? '';
+    final parkingNotes = parking?['notes']?.toString() ?? '';
+    final parkingPhotos = _extractPhotos(parking, 'parkingPhoto', '');
+    final parkingSummary = [
+      if (parkingType.isNotEmpty) parkingType,
+      if (parkingAllocated.isNotEmpty) '$parkingAllocated Allocated Bay(s)',
+    ].join(' · ');
 
     list.add(
       ServiceModel(
