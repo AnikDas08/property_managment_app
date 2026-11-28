@@ -84,6 +84,7 @@ class SignInScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    /*
                     SizedBox(height: 20.h),
                     Row(
                       children: [
@@ -117,6 +118,7 @@ class SignInScreen extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
+                    */
                     SizedBox(height: 20.h),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
