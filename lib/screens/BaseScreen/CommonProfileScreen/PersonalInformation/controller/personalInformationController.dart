@@ -83,7 +83,6 @@ class PersonalInformationController extends GetxController {
         return const [
           ProfileFieldModel('fullName', 'Full Name'),
           _dob,
-          _nid,
           _idDocument,
           _email,
           _phone,
