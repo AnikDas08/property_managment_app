@@ -66,7 +66,7 @@ class PersonalInformationController extends GetxController {
   );
   static const _emergencyPhone = ProfileFieldModel(
     'emergencyPhone',
-    'Emergency phone',
+    'Emergency Contact',
     type: ProfileFieldType.phone,
   );
 
