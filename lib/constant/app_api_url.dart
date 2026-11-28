@@ -208,15 +208,15 @@ class AppApiUrl {
 }
 
 String _getDomain() {
-  // ignore: unused_local_variable
   const String liveServer = "http://2.25.113.130:8000"; // 🔴live URL
+  // ignore: unused_local_variable
   const String localServer = "http://10.10.26.185:5000"; // 🟡 local Server
 
   try {
-    return localServer; // switch to liveServer when needed
+    return liveServer; // switch to localServer when needed
   } catch (e) {
     errorLog("_getDomain", e);
-    return localServer;
+    return liveServer;
   }
 }
 
