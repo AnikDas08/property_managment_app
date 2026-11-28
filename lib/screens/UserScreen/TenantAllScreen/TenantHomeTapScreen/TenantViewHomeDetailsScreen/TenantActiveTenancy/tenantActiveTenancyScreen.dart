@@ -90,7 +90,7 @@ class TenantActiveTenancyScreen extends GetView<TenantActiveTenancyController> {
                         Icon(
                           Icons.location_on_outlined,
                           size: 13.sp,
-                          color: ConstColor.bodyColor,
+                          color: ConstColor.primaryColor,
                         ),
                         SizedBox(width: 4.w),
                         CustomText(
@@ -184,26 +184,36 @@ class TenantActiveTenancyScreen extends GetView<TenantActiveTenancyController> {
           //=========Item Rows=========//
           _buildItemRow(
             icon: Icons.king_bed_outlined,
+            iconColor: ConstColor.primaryColor,
+            iconBg: ConstColor.infoBg,
             label: ConstString.flatLayout,
             value: controller.flatLayoutDetail.value,
           ),
           _buildItemRow(
             icon: Icons.weekend_outlined,
+            iconColor: ConstColor.purpleColor,
+            iconBg: ConstColor.purpleBg,
             label: ConstString.furnishing,
             value: controller.furnishingDetail.value,
           ),
           _buildItemRow(
             icon: Icons.credit_card_outlined,
+            iconColor: ConstColor.tenantIconColor,
+            iconBg: ConstColor.tenantIconBg,
             label: ConstString.monthlyRent,
             value: controller.monthlyRentDetail.value,
           ),
           _buildItemRow(
             icon: Icons.calendar_today_outlined,
+            iconColor: ConstColor.contractorIconColor,
+            iconBg: ConstColor.contractorIconBg,
             label: ConstString.tenancyPeriod,
             value: controller.tenancyPeriodDetail.value,
           ),
           _buildItemRow(
             icon: Icons.shield_outlined,
+            iconColor: const Color(0xFF0891B2),
+            iconBg: const Color(0xFFCFFAFE),
             label: ConstString.tenancyDeposit,
             value: controller.tenancyDepositDetail.value,
             isLast: true,
@@ -215,23 +225,33 @@ class TenantActiveTenancyScreen extends GetView<TenantActiveTenancyController> {
 
   Widget _buildItemRow({
     required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
     required String label,
     required String value,
     bool isLast = false,
   }) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 8.h),
+      padding: EdgeInsets.symmetric(vertical: 7.h),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
             children: [
-              Icon(
-                icon,
-                size: 15.sp,
-                color: ConstColor.bodyColor,
+              Container(
+                width: 26.r,
+                height: 26.r,
+                decoration: BoxDecoration(
+                  color: iconBg,
+                  borderRadius: BorderRadius.circular(8.r),
+                ),
+                child: Icon(
+                  icon,
+                  size: 14.sp,
+                  color: iconColor,
+                ),
               ),
-              SizedBox(width: 8.w),
+              SizedBox(width: 10.w),
               CustomText(
                 title: label,
                 textSize: 12.sp,
@@ -263,36 +283,48 @@ class TenantActiveTenancyScreen extends GetView<TenantActiveTenancyController> {
         children: [
           _buildNavItemTile(
             icon: Icons.assignment_outlined,
+            iconColor: ConstColor.primaryColor,
+            iconBg: ConstColor.infoBg,
             title: ConstString.houseRules,
             onTap: controller.onHouseRulesTap,
           ),
           const Divider(color: Color(0xFFF1F5F9), height: 1),
           _buildNavItemTile(
             icon: Icons.description_outlined,
+            iconColor: ConstColor.tenantIconColor,
+            iconBg: ConstColor.tenantIconBg,
             title: ConstString.documents,
             onTap: controller.onDocumentsTap,
           ),
           const Divider(color: Color(0xFFF1F5F9), height: 1),
           _buildNavItemTile(
             icon: Icons.inventory_2_outlined,
+            iconColor: ConstColor.purpleColor,
+            iconBg: ConstColor.purpleBg,
             title: ConstString.inventory,
             onTap: controller.onInventoryTap,
           ),
           const Divider(color: Color(0xFFF1F5F9), height: 1),
           _buildNavItemTile(
-            icon: Icons.notifications_none_rounded,
+            icon: Icons.notifications_active_outlined,
+            iconColor: ConstColor.errorColor,
+            iconBg: ConstColor.errorBg,
             title: ConstString.safetyAlarms,
             onTap: controller.onSafetyAlarmsTap,
           ),
           const Divider(color: Color(0xFFF1F5F9), height: 1),
           _buildNavItemTile(
             icon: Icons.bolt_rounded,
+            iconColor: ConstColor.contractorIconColor,
+            iconBg: ConstColor.contractorIconBg,
             title: ConstString.servicesAndMetersLabel,
             onTap: controller.onServicesMetersTap,
           ),
           const Divider(color: Color(0xFFF1F5F9), height: 1),
           _buildNavItemTile(
             icon: Icons.photo_library_outlined,
+            iconColor: const Color(0xFF0891B2),
+            iconBg: const Color(0xFFCFFAFE),
             title: ConstString.gallery,
             onTap: controller.onGalleryTap,
           ),
@@ -303,6 +335,8 @@ class TenantActiveTenancyScreen extends GetView<TenantActiveTenancyController> {
 
   Widget _buildNavItemTile({
     required IconData icon,
+    required Color iconColor,
+    required Color iconBg,
     required String title,
     required VoidCallback onTap,
   }) {
@@ -310,16 +344,16 @@ class TenantActiveTenancyScreen extends GetView<TenantActiveTenancyController> {
       onTap: onTap,
       contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
       leading: Container(
-        width: 36.r,
-        height: 36.r,
-        decoration: const BoxDecoration(
-          color: Color(0xFFEFF6FF),
+        width: 38.r,
+        height: 38.r,
+        decoration: BoxDecoration(
+          color: iconBg,
           shape: BoxShape.circle,
         ),
         child: Icon(
           icon,
-          color: ConstColor.primaryColor,
-          size: 18.sp,
+          color: iconColor,
+          size: 19.sp,
         ),
       ),
       title: CustomText(
