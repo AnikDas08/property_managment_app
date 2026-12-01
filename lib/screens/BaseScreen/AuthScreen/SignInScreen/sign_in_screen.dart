@@ -3,6 +3,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../constant/const_color.dart';
 import '../../../../constant/const_string.dart';
+import '../../../../utils/app_role.dart';
 import '../../../../widget/AppImage/app_image.dart';
 import '../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
 import '../../../../widget/CustomPasswordField/custom_password_field.dart';
@@ -120,26 +121,28 @@ class SignInScreen extends StatelessWidget {
                     ),
                     */
                     SizedBox(height: 20.h),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        CustomText(
-                          title: ConstString.dontHaveAccount,
-                          textColor: ConstColor.bodyColor,
-                          textSize: 13.sp,
-                        ),
-                        TextButton(
-                          onPressed: controller.goToSignUp,
-                          child: CustomText(
-                            title: ConstString.signUp,
-                            textColor: ConstColor.primaryColor,
+                    if (selectedUserRole == AppUserType.landlord) ...[
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          CustomText(
+                            title: ConstString.dontHaveAccount,
+                            textColor: ConstColor.bodyColor,
                             textSize: 13.sp,
-                            fontWeight: FontWeight.w700,
                           ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 20.h),
+                          TextButton(
+                            onPressed: controller.goToSignUp,
+                            child: CustomText(
+                              title: ConstString.signUp,
+                              textColor: ConstColor.primaryColor,
+                              textSize: 13.sp,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 20.h),
+                    ],
                   ],
                 ),
               ),
