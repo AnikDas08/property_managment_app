@@ -172,7 +172,9 @@ class SmartRemindersController extends GetxController {
     editingReminder.value = null;
     titleController.clear();
     noteController.clear();
-    formProperty.value = null;
+    formProperty.value = isPropertyScoped.value
+        ? selectedPropertyFilter.value
+        : null;
     formDueDate.value = null;
     fetchProperties();
     Get.toNamed(AppRoutes.addSmartReminderScreen);

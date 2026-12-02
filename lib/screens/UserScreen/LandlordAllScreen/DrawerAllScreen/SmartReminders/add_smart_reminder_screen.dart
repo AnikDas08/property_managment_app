@@ -41,19 +41,30 @@ class AddSmartReminderScreen extends GetView<SmartRemindersController> {
                   textSize: 14.sp,
                 ),
               ),
-              CustomDropdownField<PropertyModel>(
-                label: ConstString.property,
-                value: controller.formProperty.value,
-                hintText: ConstString.selectProperty,
-                items: controller.propertyList
-                    .map(
-                      (p) => DropdownMenuItem(
-                        value: p,
-                        child: CustomText(title: p.name, textSize: 14.sp),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) => controller.formProperty.value = v,
+              Builder(
+                builder: (context) {
+                  final selected = controller.formProperty.value;
+                  final dropdownValue = (selected != null &&
+                          controller.propertyList
+                              .any((p) => p.id == selected.id))
+                      ? controller.propertyList
+                          .firstWhere((p) => p.id == selected.id)
+                      : null;
+                  return CustomDropdownField<PropertyModel>(
+                    label: ConstString.property,
+                    value: dropdownValue,
+                    hintText: ConstString.selectProperty,
+                    items: controller.propertyList
+                        .map(
+                          (p) => DropdownMenuItem(
+                            value: p,
+                            child: CustomText(title: p.name, textSize: 14.sp),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) => controller.formProperty.value = v,
+                  );
+                },
               ),
               SizedBox(height: 10.h),
               CustomDateField(
