@@ -273,17 +273,7 @@ class _AssetFormDialog extends StatelessWidget {
                 CustomDateField(
                   label: 'Warranty Expiry',
                   date: controller.formExpiryDate.value,
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: controller.formExpiryDate.value ?? DateTime.now(),
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2100),
-                    );
-                    if (picked != null) {
-                      controller.formExpiryDate.value = picked;
-                    }
-                  },
+                  onDateChanged: (d) => controller.formExpiryDate.value = d,
                 ),
                 SizedBox(height: 8.h),
                 CustomTextFormField(
@@ -310,16 +300,7 @@ class _AssetFormDialog extends StatelessWidget {
                 CustomDateField(
                   label: 'Expiry Date / Battery Due',
                   date: controller.formExpiryDate.value,
-                  onTap: () async {
-                    final picked = await showDatePicker(
-                      context: context,
-                      initialDate: DateTime.now(),
-                      firstDate: DateTime(2020),
-                      lastDate: DateTime(2100),
-                    );
-                    if (picked != null)
-                      controller.formExpiryDate.value = picked;
-                  },
+                  onDateChanged: (d) => controller.formExpiryDate.value = d,
                 ),
               ],
               SizedBox(height: 16.h),

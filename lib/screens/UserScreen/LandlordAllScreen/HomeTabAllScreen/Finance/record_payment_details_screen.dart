@@ -90,7 +90,7 @@ class RecordPaymentDetailsScreen extends GetView<FinanceController> {
             SizedBox(height: 10.h),
             Row(
               children: [
-                Expanded(child: CustomDateField(label: ConstString.paymentReceivedOn, date: controller.paymentReceivedOn.value, backgroundColor: Colors.white, onTap: () => controller.pickPaymentReceivedDate(context))),
+                Expanded(child: CustomDateField(label: ConstString.paymentReceivedOn, date: controller.paymentReceivedOn.value, backgroundColor: Colors.white, onDateChanged: (d) => controller.paymentReceivedOn.value = d)),
                 SizedBox(width: 12.w),
                 Expanded(
                   child: CustomDropdownField<PaymentMethod>(

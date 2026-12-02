@@ -178,8 +178,8 @@ class RecordPaymentSelectScreen extends GetView<FinanceController> {
                               label: ConstString.paymentReceivedOn,
                               date: controller.paymentReceivedOn.value,
                               backgroundColor: Colors.white,
-                              onTap: () =>
-                                  controller.pickPaymentReceivedDate(context),
+                              onDateChanged: (d) =>
+                                  controller.paymentReceivedOn.value = d,
                             ),
                           ),
                           SizedBox(width: 12.w),

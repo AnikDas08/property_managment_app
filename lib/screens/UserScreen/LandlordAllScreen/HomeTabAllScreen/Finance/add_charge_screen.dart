@@ -147,7 +147,7 @@ class AddChargeScreen extends GetView<FinanceController> {
                 label: ConstString.dueDate,
                 date: controller.chargeDueDate.value,
                 backgroundColor: Colors.white,
-                onTap: () => controller.pickChargeDueDate(context),
+                onDateChanged: (d) => controller.chargeDueDate.value = d,
               ),
               SizedBox(height: 14.h),
               CustomTextFormField(

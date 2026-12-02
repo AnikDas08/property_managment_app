@@ -67,9 +67,9 @@ class InviteTenantStep2Screen extends GetView<PropertyDetailController> {
               ),
               Row(
                 children: [
-                  Expanded(child: CustomDateField(label: ConstString.leaseStart, date: controller.leaseStartDate.value, onTap: () => controller.pickLeaseDate(context, controller.leaseStartDate))),
+                  Expanded(child: CustomDateField(label: ConstString.leaseStart, date: controller.leaseStartDate.value, onDateChanged: (d) => controller.leaseStartDate.value = d)),
                   SizedBox(width: 12.w),
-                  Expanded(child: CustomDateField(label: ConstString.leaseEnd, date: controller.leaseEndDate.value, onTap: () => controller.pickLeaseDate(context, controller.leaseEndDate))),
+                  Expanded(child: CustomDateField(label: ConstString.leaseEnd, date: controller.leaseEndDate.value, onDateChanged: (d) => controller.leaseEndDate.value = d)),
                 ],
               ),
               SizedBox(height: 10.h),

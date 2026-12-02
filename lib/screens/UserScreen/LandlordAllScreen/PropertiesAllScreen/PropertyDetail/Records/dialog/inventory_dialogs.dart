@@ -248,19 +248,13 @@ class InventoryDialogs {
                   CustomDateField(
                     label: ConstString.datePurchased,
                     date: controller.itemPurchasedDate.value,
-                    onTap: () => controller.pickItemDate(
-                      Get.context!,
-                      controller.itemPurchasedDate,
-                    ),
+                    onDateChanged: (d) => controller.itemPurchasedDate.value = d,
                   ),
                   SizedBox(height: 12.h),
                   CustomDateField(
                     label: 'Warranty Expiry',
                     date: controller.itemWarrantyExpiry.value,
-                    onTap: () => controller.pickItemDate(
-                      Get.context!,
-                      controller.itemWarrantyExpiry,
-                    ),
+                    onDateChanged: (d) => controller.itemWarrantyExpiry.value = d,
                   ),
                   SizedBox(height: 12.h),
                   CustomText(

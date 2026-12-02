@@ -59,7 +59,7 @@ class AddSmartReminderScreen extends GetView<SmartRemindersController> {
               CustomDateField(
                 label: ConstString.dueDateField,
                 date: controller.formDueDate.value,
-                onTap: () => controller.pickDueDate(context),
+                onDateChanged: (d) => controller.formDueDate.value = d,
               ),
               SizedBox(height: 10.h),
               CustomTextFormField(
