@@ -62,8 +62,16 @@ class SmartRemindersController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    if (Get.arguments is PropertyModel) {
+      selectedPropertyFilter.value = Get.arguments as PropertyModel;
+    }
     fetchProperties();
     fetchReminders();
+  }
+
+  void applyInitialPropertyFilter(PropertyModel? property) {
+    selectedPropertyFilter.value = property;
+    fetchReminders(propertyId: property?.id);
   }
 
   Future<void> fetchProperties() async {

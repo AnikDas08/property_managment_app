@@ -49,32 +49,44 @@ class SmartRemindersScreen extends GetView<SmartRemindersController> {
             children: [
               Padding(
                 padding: EdgeInsets.all(16.r),
-                child: CustomDropdownField<PropertyModel>(
-                  value: controller.selectedPropertyFilter.value,
-                  hintText:
-                      '${ConstString.allProperties} (${controller.allCount})',
-                  items: [
-                    DropdownMenuItem(
-                      value: const PropertyModel(id: '', name: 'All properties'),
-                      child: CustomText(
-                        title:
-                            '${ConstString.allProperties} (${controller.allCount})',
-                        textSize: 14.sp,
-                      ),
-                    ),
-                    ...controller.propertyList.map(
-                      (p) => DropdownMenuItem(
-                        value: p,
-                        child: CustomText(title: p.name, textSize: 14.sp),
-                      ),
-                    ),
-                  ],
-                  onChanged: (p) {
-                    if (p == null || p.id.isEmpty) {
-                      controller.selectProperty(null);
-                    } else {
-                      controller.selectProperty(p);
-                    }
+                child: Builder(
+                  builder: (context) {
+                    final selectedProp = controller.selectedPropertyFilter.value;
+                    final dropdownValue = (selectedProp != null &&
+                            controller.propertyList
+                                .any((p) => p.id == selectedProp.id))
+                        ? controller.propertyList
+                            .firstWhere((p) => p.id == selectedProp.id)
+                        : null;
+                    return CustomDropdownField<PropertyModel>(
+                      value: dropdownValue,
+                      hintText:
+                          '${ConstString.allProperties} (${controller.allCount})',
+                      items: [
+                        DropdownMenuItem(
+                          value:
+                              const PropertyModel(id: '', name: 'All properties'),
+                          child: CustomText(
+                            title:
+                                '${ConstString.allProperties} (${controller.allCount})',
+                            textSize: 14.sp,
+                          ),
+                        ),
+                        ...controller.propertyList.map(
+                          (p) => DropdownMenuItem(
+                            value: p,
+                            child: CustomText(title: p.name, textSize: 14.sp),
+                          ),
+                        ),
+                      ],
+                      onChanged: (p) {
+                        if (p == null || p.id.isEmpty) {
+                          controller.selectProperty(null);
+                        } else {
+                          controller.selectProperty(p);
+                        }
+                      },
+                    );
                   },
                 ),
               ),

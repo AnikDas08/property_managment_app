@@ -7,6 +7,7 @@ import '../../../../../../service/storage/storage_services.dart';
 import '../../../../../../utils/log_print.dart';
 import '../../../../../../widget/ConfirmActionDialog/confirm_action_dialog.dart';
 import '../model/drawer_profile_model.dart';
+import '../../SmartReminders/controller/smart_reminders_controller.dart';
 
 class AppDrawerController extends GetxController {
   final Rx<DrawerProfileModel> profile = const DrawerProfileModel(
@@ -50,6 +51,9 @@ class AppDrawerController extends GetxController {
 
   void openSmartReminders() {
     Get.back();
+    if (Get.isRegistered<SmartRemindersController>()) {
+      Get.find<SmartRemindersController>().applyInitialPropertyFilter(null);
+    }
     Get.toNamed(AppRoutes.smartRemindersScreen);
   }
 

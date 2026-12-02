@@ -18,6 +18,7 @@ import '../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../widget/text/custom_text.dart';
 import '../Properties/controller/properties_controller.dart';
 import '../Properties/model/properties_filter.dart';
+import '../../DrawerAllScreen/SmartReminders/controller/smart_reminders_controller.dart';
 import 'Records/controller/records_controller.dart';
 import 'Records/model/records_model.dart';
 import 'controller/property_detail_controller.dart';
@@ -1048,7 +1049,14 @@ class _RecordsTab extends StatelessWidget {
                   controller.openCertificateList(ComplianceType.otherDocuments);
                   break;
                 case 'smart_reminders':
-                  Get.toNamed(AppRoutes.smartRemindersScreen);
+                  final prop = Get.isRegistered<PropertyDetailController>()
+                      ? Get.find<PropertyDetailController>().property.value
+                      : null;
+                  if (Get.isRegistered<SmartRemindersController>()) {
+                    Get.find<SmartRemindersController>()
+                        .applyInitialPropertyFilter(prop);
+                  }
+                  Get.toNamed(AppRoutes.smartRemindersScreen, arguments: prop);
                   break;
                 case 'bins':
                   if (Get.isRegistered<PropertyDetailController>()) {
