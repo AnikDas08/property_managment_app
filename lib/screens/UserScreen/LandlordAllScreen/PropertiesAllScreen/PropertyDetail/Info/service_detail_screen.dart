@@ -11,7 +11,9 @@ import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import '../../../HomeTabAllScreen/Finance/payment_record_detail_screen.dart';
 import '../controller/property_detail_controller.dart';
+import '../model/bin_schedule_model.dart';
 import '../model/service_model.dart';
+import '../widget/bin_schedule_section.dart';
 
 class ServiceDetailScreen extends GetView<PropertyDetailController> {
   const ServiceDetailScreen({super.key});
@@ -181,15 +183,26 @@ class ServiceDetailScreen extends GetView<PropertyDetailController> {
                   border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
                 ),
                 child: Column(
-                  children: data.fields.asMap().entries.map((e) {
-                    return DetailRow(
-                      label: e.value.label,
-                      value: e.value.value.isEmpty ? '-' : e.value.value,
-                      isLast: e.key == data.fields.length - 1,
-                    );
-                  }).toList(),
+                  children: () {
+                    final visibleFields = data.type == ServiceType.council
+                        ? data.fields.where((f) => f.key != 'bins').toList()
+                        : data.fields;
+                    return visibleFields.asMap().entries.map((e) {
+                      return DetailRow(
+                        label: e.value.label,
+                        value: e.value.value.isEmpty ? '-' : e.value.value,
+                        isLast: e.key == visibleFields.length - 1,
+                      );
+                    }).toList();
+                  }(),
                 ),
               ),
+              if (data.type == ServiceType.council) ...[
+                SizedBox(height: 14.h),
+                BinScheduleViewSection(
+                  bins: BinScheduleModel.parse(data.fieldValue('bins')),
+                ),
+              ],
             ],
           ),
         ),

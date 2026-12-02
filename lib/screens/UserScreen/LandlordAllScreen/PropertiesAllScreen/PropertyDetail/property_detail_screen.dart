@@ -1001,6 +1001,14 @@ class _RecordsTab extends StatelessWidget {
         title: ConstString.smartReminders,
         subtitle: ConstString.smartRemindersSubtitle,
       ),
+      RecordCategoryModel(
+        id: 'bins',
+        icon: Icons.delete_outline_rounded,
+        iconColor: ConstColor.primaryColor,
+        iconBg: ConstColor.infoBg,
+        title: 'Bins Collection',
+        subtitle: 'Blue, Brown, Grey & Green',
+      ),
     ];
 
     return SafeArea(
@@ -1041,6 +1049,11 @@ class _RecordsTab extends StatelessWidget {
                   break;
                 case 'smart_reminders':
                   Get.toNamed(AppRoutes.smartRemindersScreen);
+                  break;
+                case 'bins':
+                  if (Get.isRegistered<PropertyDetailController>()) {
+                    Get.find<PropertyDetailController>().openBinsFromRecords();
+                  }
                   break;
               }
             },

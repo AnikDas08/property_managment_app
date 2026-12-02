@@ -13,6 +13,7 @@ import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import '../controller/property_detail_controller.dart';
 import '../model/service_model.dart';
+import '../widget/bin_schedule_section.dart';
 
 class ServiceEditScreen extends StatefulWidget {
   const ServiceEditScreen({super.key});
@@ -84,6 +85,16 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
               ),
               SizedBox(height: 16.h),
               ...controller.editingFields.map((field) {
+                if (service.type == ServiceType.council && field.key == 'bins') {
+                  return Padding(
+                    padding: EdgeInsets.only(top: 6.h),
+                    child: BinScheduleEditSection(
+                      bins: controller.editingBins,
+                      onChanged: () => controller.editingBins.refresh(),
+                    ),
+                  );
+                }
+
                 if (field.dropdownOptions != null) {
                   final matching = field.dropdownOptions!.firstWhereOrNull(
                     (o) =>

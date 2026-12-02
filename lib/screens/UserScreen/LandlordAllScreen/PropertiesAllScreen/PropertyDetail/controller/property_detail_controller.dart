@@ -28,6 +28,7 @@ import '../../Properties/model/properties_filter.dart';
 import '../Records/controller/records_controller.dart';
 import '../Tenant/widget/upload_document_bottom_sheet.dart';
 import '../UnitDetail/controller/unit_detail_controller.dart';
+import '../model/bin_schedule_model.dart';
 import '../model/property_detail_model.dart';
 import '../model/service_model.dart';
 
@@ -60,6 +61,7 @@ class PropertyDetailController extends GetxController {
   final RxBool isLoadingUtilities = false.obs;
   final Rx<Map<String, dynamic>?> flatUtilitiesData = Rx<Map<String, dynamic>?>(null);
   final RxList<ServiceFieldModel> editingFields = <ServiceFieldModel>[].obs;
+  final RxList<BinScheduleModel> editingBins = BinScheduleModel.defaults().obs;
   final Rx<String?> editingPhotoPath = Rx<String?>(null);
   final RxList<String> editingPhotoPaths = <String>[].obs;
   final isSavingService = false.obs;
@@ -1930,11 +1932,37 @@ class PropertyDetailController extends GetxController {
     final service = selectedService.value;
     if (service == null) return;
     editingFields.value = service.fields.map((f) => f.copy()).toList();
+    if (service.type == ServiceType.council) {
+      editingBins.value = BinScheduleModel.parse(service.fieldValue('bins'));
+    }
     editingPhotoPaths.value = service.photos
         .where((p) => !p.startsWith('assets/'))
         .toList();
     editingPhotoPath.value = editingPhotoPaths.isNotEmpty ? editingPhotoPaths.first : null;
     Get.toNamed(AppRoutes.serviceEditScreen);
+  }
+
+  /// Open Bins schedule screen from the Records tab.
+  void openBinsFromRecords() {
+    final councilService = services.firstWhereOrNull((s) => s.type == ServiceType.council);
+    editingBins.value = BinScheduleModel.parse(councilService?.fieldValue('bins'));
+    Get.toNamed(AppRoutes.binsScheduleScreen);
+  }
+
+  /// Save Bins from the Records -> Bins screen using the existing Council endpoint.
+  Future<void> saveBinsFromRecords() async {
+    final councilService = services.firstWhereOrNull((s) => s.type == ServiceType.council);
+    if (councilService == null) {
+      AppSnackBar.error('Council details not loaded yet');
+      return;
+    }
+    selectedService.value = councilService;
+    editingFields.value = councilService.fields.map((f) => f.copy()).toList();
+    editingPhotoPaths.value = councilService.photos
+        .where((p) => !p.startsWith('assets/'))
+        .toList();
+    editingPhotoPath.value = editingPhotoPaths.isNotEmpty ? editingPhotoPaths.first : null;
+    await saveServiceEdit();
   }
 
   /// Single-image picker for Electricity, Water, Wi-Fi, Council, and Parking.
@@ -2132,6 +2160,14 @@ class PropertyDetailController extends GetxController {
       }
 
       if (current.type == ServiceType.council) {
+        final encodedBins = BinScheduleModel.encodeToString(editingBins);
+        for (final f in editingFields) {
+          if (f.key == 'bins') {
+            f.value = encodedBins;
+          }
+        }
+        bodyData['bins'] = encodedBins;
+
         if (bodyData['taxBand'] != null) {
           final tb = bodyData['taxBand']
               .toString()

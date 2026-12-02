@@ -68,6 +68,7 @@ class AppRoutes {
   static const appliancesScreen = '/appliancesScreen';
   static const inspectionsScreen = '/inspectionsScreen';
   static const houseRulesScreen = '/houseRulesScreen';
+  static const binsScheduleScreen = '/binsScheduleScreen';
   static const nidDocumentScreen = '/nidDocumentScreen';
   static const leaseAgreementScreen = '/leaseAgreementScreen';
   static const tenantDepositScreen = '/tenantDepositScreen';

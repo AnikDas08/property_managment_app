@@ -107,6 +107,7 @@ import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyD
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Records/controller/inventory_controller.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Records/edit_house_rules_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Records/gas_certificate_detail_screen.dart';
+import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Records/bins_schedule_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Records/house_rules_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Records/inspection_report_screen.dart';
 import '../../screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/Records/inspections_screen.dart';
@@ -381,6 +382,7 @@ List<GetPage> appRouteFile = <GetPage>[
   GetPage(name: AppRoutes.appliancesScreen, page: () => const AppliancesScreen()),
   GetPage(name: AppRoutes.inspectionsScreen, page: () => const InspectionsScreen()),
   GetPage(name: AppRoutes.houseRulesScreen, page: () => const HouseRulesScreen()),
+  GetPage(name: AppRoutes.binsScheduleScreen, page: () => const BinsScheduleScreen()),
   // app_routes_file.dart
   GetPage(name: AppRoutes.nidDocumentScreen, page: () => const NidDocumentScreen()),
   GetPage(name: AppRoutes.leaseAgreementScreen, page: () => const LeaseAgreementScreen()),
