@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
 
-/// Formats numeric input as YYYY-MM-DD as the user types.
+/// Formats numeric input as DD/MM/YYYY as the user types.
 class DateInputFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
@@ -22,15 +22,15 @@ class DateInputFormatter extends TextInputFormatter {
     final maxDigits = digits.length > 8 ? 8 : digits.length;
 
     for (int i = 0; i < maxDigits; i++) {
-      if (i == 4 || i == 6) {
-        buffer.write('-');
+      if (i == 2 || i == 4) {
+        buffer.write('/');
       }
       buffer.write(digits[i]);
     }
 
-    // Preserve hyphen if user explicitly typed it right after 4 or 6 digits
-    if ((digits.length == 4 || digits.length == 6) && text.endsWith('-')) {
-      buffer.write('-');
+    // Preserve slash if user explicitly typed it right after 2 or 4 digits
+    if ((digits.length == 2 || digits.length == 4) && text.endsWith('/')) {
+      buffer.write('/');
     }
 
     final formatted = buffer.toString();

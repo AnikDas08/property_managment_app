@@ -223,17 +223,17 @@ class PropertiesController extends GetxController {
     isHmo.value = property.isHmo;
     yearBuiltController.text = property.yearBuilt ?? '';
     formDatePurchased.value = property.datePurchased;
-    datePurchasedController.text = property.datePurchased != null ? _formatDateForApi(property.datePurchased!) : '';
+    datePurchasedController.text = property.datePurchased != null ? _formatDateForDisplay(property.datePurchased!) : '';
     valuationController.text = property.valuation != null ? property.valuation!.toStringAsFixed(0) : '';
     formValuationDate.value = property.valuationDate;
-    valuationDateController.text = property.valuationDate != null ? _formatDateForApi(property.valuationDate!) : '';
+    valuationDateController.text = property.valuationDate != null ? _formatDateForDisplay(property.valuationDate!) : '';
     totalSizeController.text = property.totalSizeSqft ?? '';
     alarmCodeController.text = property.alarmCode ?? '';
     formEpcRating.value = property.epcRating;
     formEpcExpiry.value = property.epcExpiry;
-    epcExpiryController.text = property.epcExpiry != null ? _formatDateForApi(property.epcExpiry!) : '';
+    epcExpiryController.text = property.epcExpiry != null ? _formatDateForDisplay(property.epcExpiry!) : '';
     formInsuranceRenewal.value = property.insuranceRenewal;
-    insuranceRenewalController.text = property.insuranceRenewal != null ? _formatDateForApi(property.insuranceRenewal!) : '';
+    insuranceRenewalController.text = property.insuranceRenewal != null ? _formatDateForDisplay(property.insuranceRenewal!) : '';
     formMortgageRenewal.value = property.mortgageRenewal;
     formCouncilTaxBand.value = property.councilTaxBand;
     notesController.text = property.notes ?? '';
@@ -292,18 +292,42 @@ class PropertiesController extends GetxController {
     final clean = text.trim();
     if (clean.length == 10) {
       try {
-        final parts = clean.split('-');
-        if (parts.length == 3) {
-          final year = int.parse(parts[0]);
-          final month = int.parse(parts[1]);
-          final day = int.parse(parts[2]);
-          if (year >= 1900 && year <= 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
-            return DateTime(year, month, day);
+        if (clean.contains('/')) {
+          final parts = clean.split('/');
+          if (parts.length == 3) {
+            final day = int.parse(parts[0]);
+            final month = int.parse(parts[1]);
+            final year = int.parse(parts[2]);
+            if (year >= 1900 && year <= 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+              return DateTime(year, month, day);
+            }
+          }
+        } else if (clean.contains('-')) {
+          final parts = clean.split('-');
+          if (parts.length == 3) {
+            final year = int.parse(parts[0]);
+            final month = int.parse(parts[1]);
+            final day = int.parse(parts[2]);
+            if (year >= 1900 && year <= 2100 && month >= 1 && month <= 12 && day >= 1 && day <= 31) {
+              return DateTime(year, month, day);
+            }
           }
         }
       } catch (_) {}
     }
     return null;
+  }
+
+  String _formatDateForDisplay(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    final year = date.year.toString().padLeft(4, '0');
+    return '$day/$month/$year';
+  }
+
+  String? _resolveDateForApi(Rx<DateTime?> rxDate, TextEditingController ctrl) {
+    final dt = rxDate.value ?? tryParseDate(ctrl.text);
+    return dt != null ? _formatDateForApi(dt) : null;
   }
 
   void onDatePurchasedChanged(String v) {
@@ -395,11 +419,7 @@ class PropertiesController extends GetxController {
         }
 
         // 8. datePurchased
-        final currPurchased = formDatePurchased.value != null
-            ? _formatDateForApi(formDatePurchased.value!)
-            : (tryParseDate(datePurchasedController.text) != null
-                ? datePurchasedController.text.trim()
-                : null);
+        final currPurchased = _resolveDateForApi(formDatePurchased, datePurchasedController);
         final origPurchased = orig.datePurchased != null
             ? _formatDateForApi(orig.datePurchased!)
             : null;
@@ -416,11 +436,7 @@ class PropertiesController extends GetxController {
         }
 
         // 10. valuationDate
-        final currValDate = formValuationDate.value != null
-            ? _formatDateForApi(formValuationDate.value!)
-            : (tryParseDate(valuationDateController.text) != null
-                ? valuationDateController.text.trim()
-                : null);
+        final currValDate = _resolveDateForApi(formValuationDate, valuationDateController);
         final origValDate = orig.valuationDate != null
             ? _formatDateForApi(orig.valuationDate!)
             : null;
@@ -436,11 +452,7 @@ class PropertiesController extends GetxController {
         }
 
         // 12. epcExpireDate
-        final currEpcExp = formEpcExpiry.value != null
-            ? _formatDateForApi(formEpcExpiry.value!)
-            : (tryParseDate(epcExpiryController.text) != null
-                ? epcExpiryController.text.trim()
-                : null);
+        final currEpcExp = _resolveDateForApi(formEpcExpiry, epcExpiryController);
         final origEpcExp = orig.epcExpiry != null
             ? _formatDateForApi(orig.epcExpiry!)
             : null;
@@ -449,11 +461,7 @@ class PropertiesController extends GetxController {
         }
 
         // 13. insuranceRenewal
-        final currIns = formInsuranceRenewal.value != null
-            ? _formatDateForApi(formInsuranceRenewal.value!)
-            : (tryParseDate(insuranceRenewalController.text) != null
-                ? insuranceRenewalController.text.trim()
-                : null);
+        final currIns = _resolveDateForApi(formInsuranceRenewal, insuranceRenewalController);
         final origIns = orig.insuranceRenewal != null
             ? _formatDateForApi(orig.insuranceRenewal!)
             : null;
@@ -488,26 +496,18 @@ class PropertiesController extends GetxController {
           "isHmo": isHmo.value,
           if (yearBuiltController.text.trim().isNotEmpty)
             "yearBuilt": yearBuiltController.text.trim(),
-          if (formDatePurchased.value != null || tryParseDate(datePurchasedController.text) != null)
-            "datePurchased": formDatePurchased.value != null
-                ? _formatDateForApi(formDatePurchased.value!)
-                : datePurchasedController.text.trim(),
+          if (_resolveDateForApi(formDatePurchased, datePurchasedController) != null)
+            "datePurchased": _resolveDateForApi(formDatePurchased, datePurchasedController)!,
           if (valuationController.text.trim().isNotEmpty)
             "valuation": num.tryParse(valuationController.text.trim()) ?? 0,
-          if (formValuationDate.value != null || tryParseDate(valuationDateController.text) != null)
-            "valuationDate": formValuationDate.value != null
-                ? _formatDateForApi(formValuationDate.value!)
-                : valuationDateController.text.trim(),
+          if (_resolveDateForApi(formValuationDate, valuationDateController) != null)
+            "valuationDate": _resolveDateForApi(formValuationDate, valuationDateController)!,
           if (formEpcRating.value != null)
             "epcRating": formEpcRating.value!.value,
-          if (formEpcExpiry.value != null || tryParseDate(epcExpiryController.text) != null)
-            "epcExpireDate": formEpcExpiry.value != null
-                ? _formatDateForApi(formEpcExpiry.value!)
-                : epcExpiryController.text.trim(),
-          if (formInsuranceRenewal.value != null || tryParseDate(insuranceRenewalController.text) != null)
-            "insuranceRenewal": formInsuranceRenewal.value != null
-                ? _formatDateForApi(formInsuranceRenewal.value!)
-                : insuranceRenewalController.text.trim(),
+          if (_resolveDateForApi(formEpcExpiry, epcExpiryController) != null)
+            "epcExpireDate": _resolveDateForApi(formEpcExpiry, epcExpiryController)!,
+          if (_resolveDateForApi(formInsuranceRenewal, insuranceRenewalController) != null)
+            "insuranceRenewal": _resolveDateForApi(formInsuranceRenewal, insuranceRenewalController)!,
           if (formCouncilTaxBand.value != null)
             "councilTax": formCouncilTaxBand.value!.value,
           if (notesController.text.trim().isNotEmpty)
