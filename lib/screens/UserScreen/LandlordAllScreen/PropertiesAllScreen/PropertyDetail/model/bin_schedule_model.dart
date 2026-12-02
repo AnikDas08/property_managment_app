@@ -144,3 +144,4 @@ class BinScheduleModel {
     return result;
   }
 }
+
