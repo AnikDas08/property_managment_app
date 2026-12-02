@@ -15,6 +15,7 @@ class SmartRemindersController extends GetxController {
   final RxList<SmartReminderModel> reminders = <SmartReminderModel>[].obs;
   final RxList<PropertyModel> propertyList = <PropertyModel>[].obs;
   final Rx<PropertyModel?> selectedPropertyFilter = Rx<PropertyModel?>(null);
+  final RxBool isPropertyScoped = false.obs;
   final RxInt selectedTabIndex = 0.obs; // 0=All 1=Overdue 2=Due Soon
   final Rx<SmartReminderModel?> selectedReminder = Rx<SmartReminderModel?>(null);
 
@@ -63,13 +64,15 @@ class SmartRemindersController extends GetxController {
   void onInit() {
     super.onInit();
     if (Get.arguments is PropertyModel) {
+      isPropertyScoped.value = true;
       selectedPropertyFilter.value = Get.arguments as PropertyModel;
     }
     fetchProperties();
     fetchReminders();
   }
 
-  void applyInitialPropertyFilter(PropertyModel? property) {
+  void applyInitialPropertyFilter(PropertyModel? property, {bool scoped = false}) {
+    isPropertyScoped.value = scoped && property != null;
     selectedPropertyFilter.value = property;
     fetchReminders(propertyId: property?.id);
   }

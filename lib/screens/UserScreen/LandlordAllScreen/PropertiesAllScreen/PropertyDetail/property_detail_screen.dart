@@ -1054,7 +1054,7 @@ class _RecordsTab extends StatelessWidget {
                       : null;
                   if (Get.isRegistered<SmartRemindersController>()) {
                     Get.find<SmartRemindersController>()
-                        .applyInitialPropertyFilter(prop);
+                        .applyInitialPropertyFilter(prop, scoped: true);
                   }
                   Get.toNamed(AppRoutes.smartRemindersScreen, arguments: prop);
                   break;

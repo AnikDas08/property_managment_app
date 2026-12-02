@@ -52,7 +52,8 @@ class AppDrawerController extends GetxController {
   void openSmartReminders() {
     Get.back();
     if (Get.isRegistered<SmartRemindersController>()) {
-      Get.find<SmartRemindersController>().applyInitialPropertyFilter(null);
+      Get.find<SmartRemindersController>()
+          .applyInitialPropertyFilter(null, scoped: false);
     }
     Get.toNamed(AppRoutes.smartRemindersScreen);
   }

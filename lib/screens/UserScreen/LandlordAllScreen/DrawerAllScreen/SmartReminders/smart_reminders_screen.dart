@@ -47,49 +47,52 @@ class SmartRemindersScreen extends GetView<SmartRemindersController> {
         child: Obx(
           () => Column(
             children: [
-              Padding(
-                padding: EdgeInsets.all(16.r),
-                child: Builder(
-                  builder: (context) {
-                    final selectedProp = controller.selectedPropertyFilter.value;
-                    final dropdownValue = (selectedProp != null &&
-                            controller.propertyList
-                                .any((p) => p.id == selectedProp.id))
-                        ? controller.propertyList
-                            .firstWhere((p) => p.id == selectedProp.id)
-                        : null;
-                    return CustomDropdownField<PropertyModel>(
-                      value: dropdownValue,
-                      hintText:
-                          '${ConstString.allProperties} (${controller.allCount})',
-                      items: [
-                        DropdownMenuItem(
-                          value:
-                              const PropertyModel(id: '', name: 'All properties'),
-                          child: CustomText(
-                            title:
-                                '${ConstString.allProperties} (${controller.allCount})',
-                            textSize: 14.sp,
+              if (!controller.isPropertyScoped.value)
+                Padding(
+                  padding: EdgeInsets.all(16.r),
+                  child: Builder(
+                    builder: (context) {
+                      final selectedProp = controller.selectedPropertyFilter.value;
+                      final dropdownValue = (selectedProp != null &&
+                              controller.propertyList
+                                  .any((p) => p.id == selectedProp.id))
+                          ? controller.propertyList
+                              .firstWhere((p) => p.id == selectedProp.id)
+                          : null;
+                      return CustomDropdownField<PropertyModel>(
+                        value: dropdownValue,
+                        hintText:
+                            '${ConstString.allProperties} (${controller.allCount})',
+                        items: [
+                          DropdownMenuItem(
+                            value:
+                                const PropertyModel(id: '', name: 'All properties'),
+                            child: CustomText(
+                              title:
+                                  '${ConstString.allProperties} (${controller.allCount})',
+                              textSize: 14.sp,
+                            ),
                           ),
-                        ),
-                        ...controller.propertyList.map(
-                          (p) => DropdownMenuItem(
-                            value: p,
-                            child: CustomText(title: p.name, textSize: 14.sp),
+                          ...controller.propertyList.map(
+                            (p) => DropdownMenuItem(
+                              value: p,
+                              child: CustomText(title: p.name, textSize: 14.sp),
+                            ),
                           ),
-                        ),
-                      ],
-                      onChanged: (p) {
-                        if (p == null || p.id.isEmpty) {
-                          controller.selectProperty(null);
-                        } else {
-                          controller.selectProperty(p);
-                        }
-                      },
-                    );
-                  },
-                ),
-              ),
+                        ],
+                        onChanged: (p) {
+                          if (p == null || p.id.isEmpty) {
+                            controller.selectProperty(null);
+                          } else {
+                            controller.selectProperty(p);
+                          }
+                        },
+                      );
+                    },
+                  ),
+                )
+              else
+                SizedBox(height: 14.h),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16.w),
                 child: Row(
