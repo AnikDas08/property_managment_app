@@ -277,9 +277,9 @@ class _ReminderTile extends StatelessWidget {
         child: Row(
           children: [
             CustomIconBadge(
-              icon: Icons.notifications_none_rounded,
-              iconColor: ConstColor.primaryColor,
-              backgroundColor: ConstColor.infoBg,
+              icon: data.visual.icon,
+              iconColor: data.visual.iconColor,
+              backgroundColor: data.visual.bgColor,
               size: 36,
             ),
             SizedBox(width: 10.w),

@@ -4,19 +4,25 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
 import '../../../../../../../constant/app_api_url.dart';
+import '../../../../../../../constant/const_color.dart';
 import '../../../../../../../constant/const_string.dart';
 import '../../../../../../../models/property_model.dart';
 import '../../../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../../../service/api/api_service.dart';
 import '../../../../../../../service/storage/storage_services.dart';
+import '../../../../../../../utils/date_input_formatter.dart';
 import '../../../../../../../utils/log_print.dart';
 import '../../../../../../../widget/AppImage/app_image.dart';
 import '../../../../../../../widget/ConfirmActionDialog/confirm_action_dialog.dart';
+import '../../../../../../../widget/CustomDateField/custom_date_field.dart';
+import '../../../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
 import '../../../../../../../widget/app_snack_bar/app_snack_bar.dart';
+import '../../../../../../../widget/text/custom_text.dart';
 import '../../controller/property_detail_controller.dart';
 import '../model/records_model.dart';
 
@@ -413,6 +419,153 @@ class RecordsController extends GetxController {
     Get.toNamed(AppRoutes.certificateListScreen);
   }
 
+  Future<({DateTime? expiryDate})?> _promptComplianceExpiryDate(
+    ComplianceType type,
+    String fileName,
+  ) async {
+    final Rx<DateTime?> pickedExpiry = Rx<DateTime?>(null);
+
+    return Get.dialog<({DateTime? expiryDate})>(
+      Dialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18.r),
+        ),
+        child: Padding(
+          padding: EdgeInsets.all(18.r),
+          child: Obx(() {
+            final exp = pickedExpiry.value;
+            final reminderDate = exp != null
+                ? DateTime(exp.year, exp.month - 1, exp.day)
+                : null;
+
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 34.r,
+                      height: 34.r,
+                      decoration: BoxDecoration(
+                        color: type.iconColor.withAlpha(28),
+                        borderRadius: BorderRadius.circular(10.r),
+                      ),
+                      child: Icon(type.icon, color: type.iconColor, size: 18.sp),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          CustomText(
+                            title: type.label,
+                            textSize: 14.sp,
+                            fontWeight: FontWeight.w700,
+                            textColor: ConstColor.titleColor,
+                          ),
+                          CustomText(
+                            title: fileName,
+                            textSize: 11.sp,
+                            textColor: ConstColor.bodyColor,
+                            maxLine: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    GestureDetector(
+                      onTap: () => Get.back(),
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 20.sp,
+                        color: ConstColor.bodyColor,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 14.h),
+                CustomDateField(
+                  label: 'Certificate Expiry Date',
+                  date: exp,
+                  onDateChanged: (d) => pickedExpiry.value = d,
+                ),
+                SizedBox(height: 8.h),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
+                  decoration: BoxDecoration(
+                    color: ConstColor.infoBg,
+                    borderRadius: BorderRadius.circular(10.r),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.alarm_on_outlined,
+                        size: 15.sp,
+                        color: ConstColor.primaryColor,
+                      ),
+                      SizedBox(width: 8.w),
+                      Expanded(
+                        child: CustomText(
+                          title: reminderDate != null
+                              ? 'Smart Reminder: 1 month before (${DateInputFormatter.formatDisplay(reminderDate)})'
+                              : 'Smart Reminder will alert 1 month before expiry.',
+                          textSize: 11.sp,
+                          fontWeight: FontWeight.w500,
+                          textColor: ConstColor.primaryColor,
+                          maxLine: 2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: 16.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: CustomElevatedButton(
+                        onPressed: () => Get.back(),
+                        color: Colors.white,
+                        elevation: 0,
+                        isOutLined: true,
+                        outLineColour: ConstColor.dividerColor,
+                        child: CustomText(
+                          title: ConstString.cancel,
+                          textColor: ConstColor.titleColor,
+                          textSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: CustomElevatedButton(
+                        onPressed: () {
+                          if (pickedExpiry.value == null) {
+                            AppSnackBar.error('Please enter expiry date (DD/MM/YYYY)');
+                            return;
+                          }
+                          Get.back(result: (expiryDate: pickedExpiry.value));
+                        },
+                        child: CustomText(
+                          title: 'Upload',
+                          textColor: Colors.white,
+                          textSize: 13.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          }),
+        ),
+      ),
+    );
+  }
+
   void openCertificateDetail(CertificateFileModel cert) {
     selectedCertificate.value = cert;
     Get.toNamed(AppRoutes.gasCertificateDetailScreen);
@@ -439,15 +592,27 @@ class RecordsController extends GetxController {
         return;
       }
 
+      DateTime? expiryDate;
+      if (type != ComplianceType.otherDocuments) {
+        final result = await _promptComplianceExpiryDate(type, file.name);
+        if (result == null) return; // user cancelled
+        expiryDate = result.expiryDate;
+      }
+
       if (isUploadingCompliance.value) return;
       isUploadingCompliance.value = true;
 
       final url = "${AppApiUrl.instance.properties}/$propId/compliance";
 
+      final Map<String, dynamic> payload = {
+        'complianceType': type.apiKey,
+        if (expiryDate != null)
+          'expiryDate':
+              '${expiryDate.year.toString().padLeft(4, '0')}-${expiryDate.month.toString().padLeft(2, '0')}-${expiryDate.day.toString().padLeft(2, '0')}',
+      };
+
       final body = {
-        'data': jsonEncode({
-          'complianceType': type.apiKey,
-        }),
+        'data': jsonEncode(payload),
       };
 
       final files = [
