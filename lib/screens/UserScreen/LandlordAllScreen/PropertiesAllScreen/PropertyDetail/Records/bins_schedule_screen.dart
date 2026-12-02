@@ -32,7 +32,7 @@ class BinsScheduleScreen extends GetView<PropertyDetailController> {
               BinScheduleViewSection(bins: parsedBins),
               SizedBox(height: 18.h),
               BinScheduleEditSection(
-                bins: controller.editingBins,
+                bins: controller.editingBins.toList(),
                 onChanged: () => controller.editingBins.refresh(),
               ),
               SizedBox(height: 12.h),
@@ -66,3 +66,4 @@ class BinsScheduleScreen extends GetView<PropertyDetailController> {
     );
   }
 }
+

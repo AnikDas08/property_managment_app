@@ -5,7 +5,7 @@ import '../../../../../../widget/CustomDropdownField/custom_dropdown_field.dart'
 import '../../../../../../widget/text/custom_text.dart';
 import '../model/bin_schedule_model.dart';
 
-class BinScheduleEditSection extends StatelessWidget {
+class BinScheduleEditSection extends StatefulWidget {
   const BinScheduleEditSection({
     super.key,
     required this.bins,
@@ -14,6 +14,16 @@ class BinScheduleEditSection extends StatelessWidget {
 
   final List<BinScheduleModel> bins;
   final VoidCallback onChanged;
+
+  @override
+  State<BinScheduleEditSection> createState() => _BinScheduleEditSectionState();
+}
+
+class _BinScheduleEditSectionState extends State<BinScheduleEditSection> {
+  void _handleChanged() {
+    setState(() {});
+    widget.onChanged();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +55,7 @@ class BinScheduleEditSection extends StatelessWidget {
           maxLine: 2,
         ),
         SizedBox(height: 10.h),
-        ...bins.map((bin) => _BinEditCard(bin: bin, onChanged: onChanged)),
+        ...widget.bins.map((bin) => _BinEditCard(bin: bin, onChanged: _handleChanged)),
       ],
     );
   }
@@ -196,110 +206,142 @@ class _BinEditCard extends StatelessWidget {
 }
 
 class BinScheduleViewSection extends StatelessWidget {
-  const BinScheduleViewSection({super.key, required this.bins});
+  const BinScheduleViewSection({
+    super.key,
+    required this.bins,
+    this.onTap,
+  });
 
   final List<BinScheduleModel> bins;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(14.r),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CustomText(
-            title: 'Bin Collection Schedule',
-            textSize: 14.sp,
-            fontWeight: FontWeight.w700,
-            textColor: ConstColor.titleColor,
-          ),
-          SizedBox(height: 10.h),
-          ...bins.asMap().entries.map((entry) {
-            final bin = entry.value;
-            final isLast = entry.key == bins.length - 1;
-            final c = bin.type.color;
-            final bg = bin.type.bgColor;
-            final scheduleText = bin.isConfigured
-                ? '${bin.frequency} · ${bin.day}'
-                : 'Not configured';
-            final remDay = bin.reminderDayLabel;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: EdgeInsets.all(14.r),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                CustomText(
+                  title: 'Bin Collection Schedule',
+                  textSize: 14.sp,
+                  fontWeight: FontWeight.w700,
+                  textColor: ConstColor.titleColor,
+                ),
+                if (onTap != null)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.edit_outlined,
+                        size: 14.sp,
+                        color: ConstColor.primaryColor,
+                      ),
+                      SizedBox(width: 4.w),
+                      CustomText(
+                        title: 'Edit',
+                        textSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        textColor: ConstColor.primaryColor,
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            SizedBox(height: 10.h),
+            ...bins.asMap().entries.map((entry) {
+              final bin = entry.value;
+              final isLast = entry.key == bins.length - 1;
+              final c = bin.type.color;
+              final bg = bin.type.bgColor;
+              final scheduleText = bin.isConfigured
+                  ? '${bin.frequency} · ${bin.day}'
+                  : 'Not configured';
+              final remDay = bin.reminderDayLabel;
 
-            return Container(
-              margin: EdgeInsets.only(bottom: isLast ? 0 : 8.h),
-              padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(12.r),
-                border: Border.all(color: bin.type.borderColor),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 30.r,
-                    height: 30.r,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: c.withAlpha(90)),
-                    ),
-                    child: Icon(Icons.delete_rounded, size: 16.sp, color: c),
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        CustomText(
-                          title: bin.type.label,
-                          textSize: 13.sp,
-                          fontWeight: FontWeight.w700,
-                          textColor: c,
-                        ),
-                        SizedBox(height: 2.h),
-                        CustomText(
-                          title: scheduleText,
-                          textSize: 12.sp,
-                          fontWeight: FontWeight.w500,
-                          textColor: ConstColor.titleColor,
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (bin.isConfigured &&
-                      bin.reminderEnabled &&
-                      remDay.isNotEmpty)
+              return Container(
+                margin: EdgeInsets.only(bottom: isLast ? 0 : 8.h),
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(12.r),
+                  border: Border.all(color: bin.type.borderColor),
+                ),
+                child: Row(
+                  children: [
                     Container(
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                      width: 30.r,
+                      height: 30.r,
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(20.r),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: c.withAlpha(90)),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                      child: Icon(Icons.delete_rounded, size: 16.sp, color: c),
+                    ),
+                    SizedBox(width: 10.w),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.alarm_on_rounded, size: 12.sp, color: c),
-                          SizedBox(width: 4.w),
                           CustomText(
-                            title: remDay,
-                            textSize: 10.sp,
-                            fontWeight: FontWeight.w600,
+                            title: bin.type.label,
+                            textSize: 13.sp,
+                            fontWeight: FontWeight.w700,
                             textColor: c,
+                          ),
+                          SizedBox(height: 2.h),
+                          CustomText(
+                            title: scheduleText,
+                            textSize: 12.sp,
+                            fontWeight: FontWeight.w500,
+                            textColor: ConstColor.titleColor,
                           ),
                         ],
                       ),
                     ),
-                ],
-              ),
-            );
-          }),
-        ],
+                    if (bin.isConfigured &&
+                        bin.reminderEnabled &&
+                        remDay.isNotEmpty)
+                      Container(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 8.w, vertical: 4.h),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(20.r),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.alarm_on_rounded, size: 12.sp, color: c),
+                            SizedBox(width: 4.w),
+                            CustomText(
+                              title: remDay,
+                              textSize: 10.sp,
+                              fontWeight: FontWeight.w600,
+                              textColor: c,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
       ),
     );
   }
 }
+

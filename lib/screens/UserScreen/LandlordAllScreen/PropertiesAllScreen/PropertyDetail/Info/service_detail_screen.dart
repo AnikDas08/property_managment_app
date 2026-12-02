@@ -201,6 +201,7 @@ class ServiceDetailScreen extends GetView<PropertyDetailController> {
                 SizedBox(height: 14.h),
                 BinScheduleViewSection(
                   bins: BinScheduleModel.parse(data.fieldValue('bins')),
+                  onTap: controller.openServiceEdit,
                 ),
               ],
             ],

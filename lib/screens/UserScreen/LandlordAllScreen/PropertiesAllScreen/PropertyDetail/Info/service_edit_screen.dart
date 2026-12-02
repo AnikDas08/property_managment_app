@@ -86,13 +86,16 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
               SizedBox(height: 16.h),
               ...controller.editingFields.map((field) {
                 if (service.type == ServiceType.council && field.key == 'bins') {
-                  return Padding(
-                    padding: EdgeInsets.only(top: 6.h),
-                    child: BinScheduleEditSection(
-                      bins: controller.editingBins,
-                      onChanged: () => controller.editingBins.refresh(),
-                    ),
-                  );
+                  return Obx(() {
+                    final bins = controller.editingBins.toList();
+                    return Padding(
+                      padding: EdgeInsets.only(top: 6.h),
+                      child: BinScheduleEditSection(
+                        bins: bins,
+                        onChanged: () => controller.editingBins.refresh(),
+                      ),
+                    );
+                  });
                 }
 
                 if (field.dropdownOptions != null) {
