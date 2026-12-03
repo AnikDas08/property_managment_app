@@ -5,7 +5,6 @@ import 'package:get/get.dart';
 import '../../../../../../constant/const_color.dart';
 import '../../../../../../constant/const_string.dart';
 import '../../../../../../utils/date_input_formatter.dart';
-import '../../../../../../widget/CustomDateField/custom_date_field.dart';
 import '../../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
 import '../../../../../../widget/CustomIconBadge/custom_icon_badge.dart';
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
@@ -214,64 +213,90 @@ class CertificateListScreen extends StatelessWidget {
                                   ),
                               ],
                             ),
+                            if (type != ComplianceType.otherDocuments &&
+                                current.smartReminderEnabled) ...[
+                              SizedBox(height: 8.h),
+                              Container(
+                                width: double.infinity,
+                                padding: EdgeInsets.symmetric(
+                                    horizontal: 12.w, vertical: 10.h),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12.r),
+                                  border: Border.all(
+                                      color: ConstColor.primaryColor
+                                          .withAlpha(50)),
+                                ),
+                                child: Builder(
+                                  builder: (context) {
+                                    final rawExpiry =
+                                        current.expiryDateLabel?.trim();
+                                    final hasExpiry = rawExpiry != null &&
+                                        rawExpiry.isNotEmpty;
+                                    final exp = hasExpiry
+                                        ? DateInputFormatter.tryParse(rawExpiry)
+                                        : null;
+                                    final rem = exp != null
+                                        ? DateTime(
+                                            exp.year, exp.month - 1, exp.day)
+                                        : null;
+                                    return Row(
+                                      children: [
+                                        Icon(
+                                          Icons.event_available_rounded,
+                                          size: 18.sp,
+                                          color: ConstColor.primaryColor,
+                                        ),
+                                        SizedBox(width: 10.w),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              CustomText(
+                                                title:
+                                                    'Certificate Expiry Date',
+                                                textSize: 11.sp,
+                                                fontWeight: FontWeight.w500,
+                                                textColor: ConstColor.bodyColor,
+                                              ),
+                                              SizedBox(height: 2.h),
+                                              CustomText(
+                                                title: hasExpiry
+                                                    ? rawExpiry
+                                                    : 'Not set (tap Edit on card)',
+                                                textSize: 13.sp,
+                                                fontWeight: FontWeight.w600,
+                                                textColor: hasExpiry
+                                                    ? ConstColor.titleColor
+                                                    : ConstColor.bodyColor,
+                                              ),
+                                              if (rem != null) ...[
+                                                SizedBox(height: 2.h),
+                                                CustomText(
+                                                  title:
+                                                      'Reminder: 1 month before (${DateInputFormatter.formatDisplay(rem)})',
+                                                  textSize: 11.sp,
+                                                  fontWeight: FontWeight.w500,
+                                                  textColor:
+                                                      ConstColor.primaryColor,
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
                             SizedBox(height: 8.h),
                             _CertTile(
                               cert: current,
                               type: type,
                               controller: controller,
                             ),
-                            if (type != ComplianceType.otherDocuments &&
-                                current.smartReminderEnabled) ...[
-                              SizedBox(height: 8.h),
-                              Container(
-                                padding: EdgeInsets.all(12.r),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(14.r),
-                                  border: Border.all(
-                                      color: ConstColor.primaryColor
-                                          .withAlpha(50)),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    CustomDateField(
-                                      label: 'Certificate Expiry Date',
-                                      date: current.expiryDateLabel != null
-                                          ? DateInputFormatter.tryParse(
-                                              current.expiryDateLabel!)
-                                          : null,
-                                      onDateChanged: (d) =>
-                                          controller.updateCurrentCertExpiry(
-                                              type, current, d),
-                                    ),
-                                    SizedBox(height: 6.h),
-                                    Builder(
-                                      builder: (context) {
-                                        final exp = current.expiryDateLabel !=
-                                                null
-                                            ? DateInputFormatter.tryParse(
-                                                current.expiryDateLabel!)
-                                            : null;
-                                        final rem = exp != null
-                                            ? DateTime(
-                                                exp.year, exp.month - 1, exp.day)
-                                            : null;
-                                        return CustomText(
-                                          title: rem != null
-                                              ? 'Smart Reminder: 1 month before (${DateInputFormatter.formatDisplay(rem)})'
-                                              : 'Enter expiry date (DD/MM/YYYY) for 1 month before reminder.',
-                                          textSize: 11.sp,
-                                          fontWeight: FontWeight.w500,
-                                          textColor: ConstColor.primaryColor,
-                                          maxLine: 2,
-                                        );
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
                           ],
                           if (history.isNotEmpty) ...[
                             SizedBox(height: current != null ? 16.h : 0),
