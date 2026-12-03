@@ -315,10 +315,48 @@ class _CertTile extends StatelessWidget {
                           ],
                         ],
                       ),
+                      if (cert.expiryDateLabel != null &&
+                          cert.expiryDateLabel!.isNotEmpty) ...[
+                        SizedBox(height: 4.h),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              cert.smartReminderEnabled
+                                  ? Icons.alarm_on_outlined
+                                  : Icons.event_outlined,
+                              size: 12.sp,
+                              color: ConstColor.primaryColor,
+                            ),
+                            SizedBox(width: 4.w),
+                            CustomText(
+                              title: 'Exp: ${cert.expiryDateLabel}',
+                              textSize: 11.sp,
+                              fontWeight: FontWeight.w500,
+                              textColor: ConstColor.primaryColor,
+                              maxLine: 1,
+                            ),
+                          ],
+                        ),
+                      ],
                     ],
                   ),
                 ),
                 SizedBox(width: 4.w),
+                IconButton(
+                  tooltip: 'Edit',
+                  visualDensity: VisualDensity.compact,
+                  constraints: const BoxConstraints(),
+                  padding: EdgeInsets.all(6.r),
+                  icon: Icon(
+                    Icons.edit_outlined,
+                    size: 19.sp,
+                    color: ConstColor.titleColor,
+                  ),
+                  onPressed: () =>
+                      controller.editCertificateDetails(type, cert),
+                ),
+                SizedBox(width: 2.w),
                 IconButton(
                   tooltip: 'Download',
                   visualDensity: VisualDensity.compact,

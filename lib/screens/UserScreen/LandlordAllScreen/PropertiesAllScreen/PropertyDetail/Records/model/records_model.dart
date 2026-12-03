@@ -97,6 +97,8 @@ class CertificateFileModel {
   final String dateLabel;
   final bool isCurrent;
   final String? fileUrl;
+  final String? expiryDateLabel;
+  final bool smartReminderEnabled;
 
   // Extended fields — only populated for Gas Safety certificates.
   final String? refCertNo;
@@ -116,6 +118,8 @@ class CertificateFileModel {
     required this.dateLabel,
     this.isCurrent = false,
     this.fileUrl,
+    this.expiryDateLabel,
+    this.smartReminderEnabled = false,
     this.refCertNo,
     this.propertyAddress,
     this.landlordOwner,
@@ -126,6 +130,33 @@ class CertificateFileModel {
     this.applianceChecks,
     this.overallOutcome,
   });
+
+  CertificateFileModel copyWith({
+    String? fileName,
+    bool? isCurrent,
+    String? expiryDateLabel,
+    bool? smartReminderEnabled,
+  }) {
+    return CertificateFileModel(
+      id: id,
+      fileName: fileName ?? this.fileName,
+      sizeLabel: sizeLabel,
+      dateLabel: dateLabel,
+      isCurrent: isCurrent ?? this.isCurrent,
+      fileUrl: fileUrl,
+      expiryDateLabel: expiryDateLabel ?? this.expiryDateLabel,
+      smartReminderEnabled: smartReminderEnabled ?? this.smartReminderEnabled,
+      refCertNo: refCertNo,
+      propertyAddress: propertyAddress,
+      landlordOwner: landlordOwner,
+      inspectionDate: inspectionDate,
+      nextDueDate: nextDueDate,
+      engineerName: engineerName,
+      engineerNotes: engineerNotes,
+      applianceChecks: applianceChecks,
+      overallOutcome: overallOutcome,
+    );
+  }
 
   bool get isGasExtended => applianceChecks != null;
 }

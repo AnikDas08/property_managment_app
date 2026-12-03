@@ -21,6 +21,7 @@ import '../../../../../../../widget/AppImage/app_image.dart';
 import '../../../../../../../widget/ConfirmActionDialog/confirm_action_dialog.dart';
 import '../../../../../../../widget/CustomDateField/custom_date_field.dart';
 import '../../../../../../../widget/CustomElevatedButton/custom_elevated_button.dart';
+import '../../../../../../../widget/CustomTextFormField/custom_text_form_field.dart';
 import '../../../../../../../widget/app_snack_bar/app_snack_bar.dart';
 import '../../../../../../../widget/text/custom_text.dart';
 import '../../controller/property_detail_controller.dart';
@@ -42,6 +43,8 @@ class RecordsController extends GetxController {
   final RxBool isDeletingCompliance = false.obs;
   final RxMap<ComplianceType, List<CertificateFileModel>> complianceCerts =
       <ComplianceType, List<CertificateFileModel>>{}.obs;
+  final Map<String, ({String? fileName, String? expiryDateLabel, bool? smartReminderEnabled})>
+      _localCertMeta = {};
   final RxList<OtherDocumentModel> otherDocuments = <OtherDocumentModel>[].obs;
   final Rx<ComplianceType?> selectedComplianceType = Rx<ComplianceType?>(null);
   final Rx<CertificateFileModel?> selectedCertificate =
@@ -216,24 +219,7 @@ class RecordsController extends GetxController {
 
     // If items exist but none is marked current, mark the first one as current
     if (certList.isNotEmpty && !certList.any((c) => c.isCurrent)) {
-      final first = certList.first;
-      certList[0] = CertificateFileModel(
-        id: first.id,
-        fileName: first.fileName,
-        sizeLabel: first.sizeLabel,
-        dateLabel: first.dateLabel,
-        isCurrent: true,
-        fileUrl: first.fileUrl,
-        refCertNo: first.refCertNo,
-        propertyAddress: first.propertyAddress,
-        landlordOwner: first.landlordOwner,
-        inspectionDate: first.inspectionDate,
-        nextDueDate: first.nextDueDate,
-        engineerName: first.engineerName,
-        engineerNotes: first.engineerNotes,
-        overallOutcome: first.overallOutcome,
-        applianceChecks: first.applianceChecks,
-      );
+      certList[0] = certList.first.copyWith(isCurrent: true);
     }
 
     complianceCerts[type] = certList;
@@ -312,6 +298,32 @@ class RecordsController extends GetxController {
       sizeLabel = 'Image Certificate';
     }
 
+    final serverDocName = mapData?['documentName']?.toString().trim() ??
+        mapData?['fileName']?.toString().trim();
+    if (serverDocName != null && serverDocName.isNotEmpty) {
+      displayFileName = serverDocName;
+    }
+
+    String? expiryDateLabel;
+    final serverExpiry = mapData?['expiryDate']?.toString().trim();
+    if (serverExpiry != null && serverExpiry.isNotEmpty) {
+      final dt = DateTime.tryParse(serverExpiry);
+      expiryDateLabel = dt != null
+          ? DateInputFormatter.formatDisplay(dt.toLocal())
+          : serverExpiry;
+    }
+
+    final localMeta = _localCertMeta[fileUrl] ?? _localCertMeta[id ?? ''];
+    if (localMeta?.fileName != null && localMeta!.fileName!.isNotEmpty) {
+      displayFileName = localMeta.fileName!;
+    }
+    if (localMeta?.expiryDateLabel != null) {
+      expiryDateLabel = localMeta!.expiryDateLabel;
+    }
+    final reminderEnabled = localMeta?.smartReminderEnabled ??
+        (mapData?['smartReminder'] == true ||
+            (expiryDateLabel != null && expiryDateLabel.isNotEmpty));
+
     return CertificateFileModel(
       id: id ?? fileUrl,
       fileName: displayFileName,
@@ -319,6 +331,8 @@ class RecordsController extends GetxController {
       dateLabel: dateLabel,
       isCurrent: isCurrent,
       fileUrl: fileUrl,
+      expiryDateLabel: expiryDateLabel,
+      smartReminderEnabled: reminderEnabled,
       refCertNo: mapData?['refCertNo']?.toString(),
       propertyAddress: mapData?['propertyAddress']?.toString(),
       landlordOwner: mapData?['landlordOwner']?.toString(),
@@ -419,151 +433,264 @@ class RecordsController extends GetxController {
     Get.toNamed(AppRoutes.certificateListScreen);
   }
 
-  Future<({DateTime? expiryDate})?> _promptComplianceExpiryDate(
-    ComplianceType type,
-    String fileName,
-  ) async {
-    final Rx<DateTime?> pickedExpiry = Rx<DateTime?>(null);
+  Future<({String fileName, DateTime? expiryDate, bool reminderEnabled})?>
+      _promptComplianceDialog(
+    ComplianceType type, {
+    required String initialFileName,
+    DateTime? initialExpiryDate,
+    bool initialReminderEnabled = true,
+    bool isEdit = false,
+  }) async {
+    final nameCtrl = TextEditingController(text: initialFileName);
+    final Rx<DateTime?> pickedExpiry = Rx<DateTime?>(initialExpiryDate);
+    final RxBool reminderEnabled =
+        (type != ComplianceType.otherDocuments && initialReminderEnabled).obs;
 
-    return Get.dialog<({DateTime? expiryDate})>(
+    final res = await Get.dialog<
+        ({String fileName, DateTime? expiryDate, bool reminderEnabled})>(
       Dialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18.r),
         ),
-        child: Padding(
-          padding: EdgeInsets.all(18.r),
-          child: Obx(() {
-            final exp = pickedExpiry.value;
-            final reminderDate = exp != null
-                ? DateTime(exp.year, exp.month - 1, exp.day)
-                : null;
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: EdgeInsets.all(18.r),
+            child: Obx(() {
+              final exp = pickedExpiry.value;
+              final reminderOn = reminderEnabled.value;
+              final reminderDate = (exp != null && reminderOn)
+                  ? DateTime(exp.year, exp.month - 1, exp.day)
+                  : null;
 
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 34.r,
-                      height: 34.r,
-                      decoration: BoxDecoration(
-                        color: type.iconColor.withAlpha(28),
-                        borderRadius: BorderRadius.circular(10.r),
-                      ),
-                      child: Icon(type.icon, color: type.iconColor, size: 18.sp),
-                    ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          CustomText(
-                            title: type.label,
-                            textSize: 14.sp,
-                            fontWeight: FontWeight.w700,
-                            textColor: ConstColor.titleColor,
-                          ),
-                          CustomText(
-                            title: fileName,
-                            textSize: 11.sp,
-                            textColor: ConstColor.bodyColor,
-                            maxLine: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    GestureDetector(
-                      onTap: () => Get.back(),
-                      child: Icon(
-                        Icons.close_rounded,
-                        size: 20.sp,
-                        color: ConstColor.bodyColor,
-                      ),
-                    ),
-                  ],
-                ),
-                SizedBox(height: 14.h),
-                CustomDateField(
-                  label: 'Certificate Expiry Date',
-                  date: exp,
-                  onDateChanged: (d) => pickedExpiry.value = d,
-                ),
-                SizedBox(height: 8.h),
-                Container(
-                  padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 8.h),
-                  decoration: BoxDecoration(
-                    color: ConstColor.infoBg,
-                    borderRadius: BorderRadius.circular(10.r),
-                  ),
-                  child: Row(
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Icon(
-                        Icons.alarm_on_outlined,
-                        size: 15.sp,
-                        color: ConstColor.primaryColor,
+                      Container(
+                        width: 34.r,
+                        height: 34.r,
+                        decoration: BoxDecoration(
+                          color: type.iconColor.withAlpha(28),
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                        child: Icon(type.icon, color: type.iconColor, size: 18.sp),
                       ),
-                      SizedBox(width: 8.w),
+                      SizedBox(width: 10.w),
                       Expanded(
                         child: CustomText(
-                          title: reminderDate != null
-                              ? 'Smart Reminder: 1 month before (${DateInputFormatter.formatDisplay(reminderDate)})'
-                              : 'Smart Reminder will alert 1 month before expiry.',
-                          textSize: 11.sp,
-                          fontWeight: FontWeight.w500,
-                          textColor: ConstColor.primaryColor,
-                          maxLine: 2,
+                          title: isEdit ? 'Edit ${type.label}' : type.label,
+                          textSize: 14.sp,
+                          fontWeight: FontWeight.w700,
+                          textColor: ConstColor.titleColor,
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => Get.back(),
+                        child: Icon(
+                          Icons.close_rounded,
+                          size: 20.sp,
+                          color: ConstColor.bodyColor,
                         ),
                       ),
                     ],
                   ),
-                ),
-                SizedBox(height: 16.h),
-                Row(
-                  children: [
-                    Expanded(
-                      child: CustomElevatedButton(
-                        onPressed: () => Get.back(),
-                        color: Colors.white,
-                        elevation: 0,
-                        isOutLined: true,
-                        outLineColour: ConstColor.dividerColor,
-                        child: CustomText(
-                          title: ConstString.cancel,
-                          textColor: ConstColor.titleColor,
-                          textSize: 13.sp,
-                          fontWeight: FontWeight.w600,
-                        ),
+                  SizedBox(height: 14.h),
+                  CustomTextFormField(
+                    fromTitle: 'Document / PDF Name',
+                    textController: nameCtrl,
+                    hintText: CustomText(
+                      title: 'Enter document name',
+                      textColor: ConstColor.bodyColor,
+                      textSize: 14.sp,
+                    ),
+                  ),
+                  if (type != ComplianceType.otherDocuments) ...[
+                    SizedBox(height: 10.h),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 12.w,
+                        vertical: 6.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ConstColor.screenBackground,
+                        borderRadius: BorderRadius.circular(12.r),
+                        border: Border.all(color: ConstColor.dividerColor),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                CustomText(
+                                  title: 'Set Smart Reminder',
+                                  textSize: 13.sp,
+                                  fontWeight: FontWeight.w600,
+                                  textColor: ConstColor.titleColor,
+                                ),
+                                CustomText(
+                                  title: 'Alert 1 month before expiry',
+                                  textSize: 11.sp,
+                                  textColor: ConstColor.bodyColor,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Switch.adaptive(
+                            value: reminderOn,
+                            activeTrackColor: ConstColor.primaryColor,
+                            onChanged: (v) => reminderEnabled.value = v,
+                          ),
+                        ],
                       ),
                     ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: CustomElevatedButton(
-                        onPressed: () {
-                          if (pickedExpiry.value == null) {
-                            AppSnackBar.error('Please enter expiry date (DD/MM/YYYY)');
-                            return;
-                          }
-                          Get.back(result: (expiryDate: pickedExpiry.value));
-                        },
-                        child: CustomText(
-                          title: 'Upload',
-                          textColor: Colors.white,
-                          textSize: 13.sp,
-                          fontWeight: FontWeight.w600,
+                    if (reminderOn) ...[
+                      SizedBox(height: 12.h),
+                      CustomDateField(
+                        label: 'Certificate Expiry Date',
+                        date: exp,
+                        onDateChanged: (d) => pickedExpiry.value = d,
+                      ),
+                      SizedBox(height: 8.h),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 10.w, vertical: 8.h),
+                        decoration: BoxDecoration(
+                          color: ConstColor.infoBg,
+                          borderRadius: BorderRadius.circular(10.r),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.alarm_on_outlined,
+                              size: 15.sp,
+                              color: ConstColor.primaryColor,
+                            ),
+                            SizedBox(width: 8.w),
+                            Expanded(
+                              child: CustomText(
+                                title: reminderDate != null
+                                    ? 'Smart Reminder: 1 month before (${DateInputFormatter.formatDisplay(reminderDate)})'
+                                    : 'Enter expiry date to schedule reminder.',
+                                textSize: 11.sp,
+                                fontWeight: FontWeight.w500,
+                                textColor: ConstColor.primaryColor,
+                                maxLine: 2,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ),
+                    ],
                   ],
-                ),
-              ],
-            );
-          }),
+                  SizedBox(height: 16.h),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: CustomElevatedButton(
+                          onPressed: () => Get.back(),
+                          color: Colors.white,
+                          elevation: 0,
+                          isOutLined: true,
+                          outLineColour: ConstColor.dividerColor,
+                          child: CustomText(
+                            title: ConstString.cancel,
+                            textColor: ConstColor.titleColor,
+                            textSize: 13.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 10.w),
+                      Expanded(
+                        child: CustomElevatedButton(
+                          onPressed: () {
+                            final editedName = nameCtrl.text.trim();
+                            if (editedName.isEmpty) {
+                              AppSnackBar.error('Please enter document name');
+                              return;
+                            }
+                            if (reminderEnabled.value &&
+                                pickedExpiry.value == null) {
+                              AppSnackBar.error(
+                                  'Please enter expiry date (DD/MM/YYYY)');
+                              return;
+                            }
+                            Get.back(
+                              result: (
+                                fileName: editedName,
+                                expiryDate: reminderEnabled.value
+                                    ? pickedExpiry.value
+                                    : null,
+                                reminderEnabled: reminderEnabled.value,
+                              ),
+                            );
+                          },
+                          child: CustomText(
+                            title: isEdit ? ConstString.saveChanges : 'Upload',
+                            textColor: Colors.white,
+                            textSize: 13.sp,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            }),
+          ),
         ),
       ),
     );
+    nameCtrl.dispose();
+    return res;
+  }
+
+  Future<void> editCertificateDetails(
+    ComplianceType type,
+    CertificateFileModel cert,
+  ) async {
+    final initialDate = cert.expiryDateLabel != null
+        ? DateInputFormatter.tryParse(cert.expiryDateLabel!)
+        : null;
+    final res = await _promptComplianceDialog(
+      type,
+      initialFileName: cert.fileName,
+      initialExpiryDate: initialDate,
+      initialReminderEnabled:
+          cert.smartReminderEnabled || initialDate != null,
+      isEdit: true,
+    );
+    if (res == null) return;
+
+    final expiryLabel = res.expiryDate != null
+        ? DateInputFormatter.formatDisplay(res.expiryDate!)
+        : '';
+
+    final key = cert.fileUrl ?? cert.id;
+    _localCertMeta[key] = (
+      fileName: res.fileName,
+      expiryDateLabel: expiryLabel,
+      smartReminderEnabled: res.reminderEnabled,
+    );
+
+    final list = List<CertificateFileModel>.of(certsFor(type));
+    final idx = list.indexWhere((c) => c.id == cert.id && c.fileUrl == cert.fileUrl);
+    if (idx != -1) {
+      list[idx] = list[idx].copyWith(
+        fileName: res.fileName,
+        expiryDateLabel: expiryLabel,
+        smartReminderEnabled: res.reminderEnabled,
+      );
+      complianceCerts[type] = list;
+      complianceCerts.refresh();
+    }
+    AppSnackBar.success('Document details updated');
   }
 
   void openCertificateDetail(CertificateFileModel cert) {
@@ -592,12 +719,16 @@ class RecordsController extends GetxController {
         return;
       }
 
-      DateTime? expiryDate;
-      if (type != ComplianceType.otherDocuments) {
-        final result = await _promptComplianceExpiryDate(type, file.name);
-        if (result == null) return; // user cancelled
-        expiryDate = result.expiryDate;
-      }
+      final dialogRes = await _promptComplianceDialog(
+        type,
+        initialFileName: file.name,
+        initialReminderEnabled: type != ComplianceType.otherDocuments,
+      );
+      if (dialogRes == null) return; // user cancelled
+
+      final editedFileName = dialogRes.fileName;
+      final expiryDate = dialogRes.expiryDate;
+      final reminderEnabled = dialogRes.reminderEnabled;
 
       if (isUploadingCompliance.value) return;
       isUploadingCompliance.value = true;
@@ -606,6 +737,8 @@ class RecordsController extends GetxController {
 
       final Map<String, dynamic> payload = {
         'complianceType': type.apiKey,
+        'documentName': editedFileName,
+        'smartReminder': reminderEnabled,
         if (expiryDate != null)
           'expiryDate':
               '${expiryDate.year.toString().padLeft(4, '0')}-${expiryDate.month.toString().padLeft(2, '0')}-${expiryDate.day.toString().padLeft(2, '0')}',
@@ -619,7 +752,7 @@ class RecordsController extends GetxController {
         {
           'name': 'certificateUrl',
           'image': path,
-          'fileName': file.name,
+          'fileName': editedFileName,
         }
       ];
 
@@ -667,6 +800,31 @@ class RecordsController extends GetxController {
 
         // Fetch refreshed current & history certificates directly from GET API
         await fetchComplianceByType(type);
+
+        final uploadedCert = currentCertFor(type);
+        if (uploadedCert != null) {
+          final expiryLabel = expiryDate != null
+              ? DateInputFormatter.formatDisplay(expiryDate)
+              : '';
+          final key = uploadedCert.fileUrl ?? uploadedCert.id;
+          _localCertMeta[key] = (
+            fileName: editedFileName,
+            expiryDateLabel: expiryLabel,
+            smartReminderEnabled: reminderEnabled,
+          );
+          final updated = certsFor(type).map((c) {
+            if (c.id == uploadedCert.id && c.fileUrl == uploadedCert.fileUrl) {
+              return c.copyWith(
+                fileName: editedFileName,
+                expiryDateLabel: expiryLabel,
+                smartReminderEnabled: reminderEnabled,
+              );
+            }
+            return c;
+          }).toList();
+          complianceCerts[type] = updated;
+          complianceCerts.refresh();
+        }
 
         // Refresh property details in background to sync all data
         if (Get.isRegistered<PropertyDetailController>()) {
