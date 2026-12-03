@@ -233,13 +233,20 @@ class CertificateListScreen extends StatelessWidget {
                                         current.expiryDateLabel?.trim();
                                     final hasExpiry = rawExpiry != null &&
                                         rawExpiry.isNotEmpty;
+                                    final now = DateTime.now();
+                                    final fallbackExp = DateTime(
+                                        now.year + 1, now.month, now.day);
+                                    final displayExpiry = hasExpiry
+                                        ? rawExpiry
+                                        : DateInputFormatter.formatDisplay(
+                                            fallbackExp);
                                     final exp = hasExpiry
-                                        ? DateInputFormatter.tryParse(rawExpiry)
-                                        : null;
-                                    final rem = exp != null
-                                        ? DateTime(
-                                            exp.year, exp.month - 1, exp.day)
-                                        : null;
+                                        ? (DateInputFormatter.tryParse(
+                                                rawExpiry) ??
+                                            fallbackExp)
+                                        : fallbackExp;
+                                    final rem = DateTime(
+                                        exp.year, exp.month - 1, exp.day);
                                     return Row(
                                       children: [
                                         Icon(
@@ -262,26 +269,21 @@ class CertificateListScreen extends StatelessWidget {
                                               ),
                                               SizedBox(height: 2.h),
                                               CustomText(
-                                                title: hasExpiry
-                                                    ? rawExpiry
-                                                    : 'Not set (tap Edit on card)',
+                                                title: displayExpiry,
                                                 textSize: 13.sp,
                                                 fontWeight: FontWeight.w600,
-                                                textColor: hasExpiry
-                                                    ? ConstColor.titleColor
-                                                    : ConstColor.bodyColor,
+                                                textColor:
+                                                    ConstColor.titleColor,
                                               ),
-                                              if (rem != null) ...[
-                                                SizedBox(height: 2.h),
-                                                CustomText(
-                                                  title:
-                                                      'Reminder: 1 month before (${DateInputFormatter.formatDisplay(rem)})',
-                                                  textSize: 11.sp,
-                                                  fontWeight: FontWeight.w500,
-                                                  textColor:
-                                                      ConstColor.primaryColor,
-                                                ),
-                                              ],
+                                              SizedBox(height: 2.h),
+                                              CustomText(
+                                                title:
+                                                    'Reminder: 1 month before (${DateInputFormatter.formatDisplay(rem)})',
+                                                textSize: 11.sp,
+                                                fontWeight: FontWeight.w500,
+                                                textColor:
+                                                    ConstColor.primaryColor,
+                                              ),
                                             ],
                                           ),
                                         ),
