@@ -693,6 +693,52 @@ class RecordsController extends GetxController {
     AppSnackBar.success('Document details updated');
   }
 
+  Future<void> toggleCurrentCertReminder(
+    ComplianceType type,
+    CertificateFileModel cert,
+    bool enabled,
+  ) async {
+    final key = cert.fileUrl ?? cert.id;
+    _localCertMeta[key] = (
+      fileName: cert.fileName,
+      expiryDateLabel: cert.expiryDateLabel,
+      smartReminderEnabled: enabled,
+    );
+
+    final list = List<CertificateFileModel>.of(certsFor(type));
+    final idx =
+        list.indexWhere((c) => c.id == cert.id && c.fileUrl == cert.fileUrl);
+    if (idx != -1) {
+      list[idx] = list[idx].copyWith(smartReminderEnabled: enabled);
+      complianceCerts[type] = list;
+      complianceCerts.refresh();
+    }
+  }
+
+  void updateCurrentCertExpiry(
+    ComplianceType type,
+    CertificateFileModel cert,
+    DateTime? expiry,
+  ) {
+    final expiryLabel =
+        expiry != null ? DateInputFormatter.formatDisplay(expiry) : '';
+    final key = cert.fileUrl ?? cert.id;
+    _localCertMeta[key] = (
+      fileName: cert.fileName,
+      expiryDateLabel: expiryLabel,
+      smartReminderEnabled: cert.smartReminderEnabled,
+    );
+
+    final list = List<CertificateFileModel>.of(certsFor(type));
+    final idx =
+        list.indexWhere((c) => c.id == cert.id && c.fileUrl == cert.fileUrl);
+    if (idx != -1) {
+      list[idx] = list[idx].copyWith(expiryDateLabel: expiryLabel);
+      complianceCerts[type] = list;
+      complianceCerts.refresh();
+    }
+  }
+
   void openCertificateDetail(CertificateFileModel cert) {
     selectedCertificate.value = cert;
     Get.toNamed(AppRoutes.gasCertificateDetailScreen);
@@ -719,40 +765,22 @@ class RecordsController extends GetxController {
         return;
       }
 
-      final dialogRes = await _promptComplianceDialog(
-        type,
-        initialFileName: file.name,
-        initialReminderEnabled: type != ComplianceType.otherDocuments,
-      );
-      if (dialogRes == null) return; // user cancelled
-
-      final editedFileName = dialogRes.fileName;
-      final expiryDate = dialogRes.expiryDate;
-      final reminderEnabled = dialogRes.reminderEnabled;
-
       if (isUploadingCompliance.value) return;
       isUploadingCompliance.value = true;
 
       final url = "${AppApiUrl.instance.properties}/$propId/compliance";
 
-      final Map<String, dynamic> payload = {
-        'complianceType': type.apiKey,
-        'documentName': editedFileName,
-        'smartReminder': reminderEnabled,
-        if (expiryDate != null)
-          'expiryDate':
-              '${expiryDate.year.toString().padLeft(4, '0')}-${expiryDate.month.toString().padLeft(2, '0')}-${expiryDate.day.toString().padLeft(2, '0')}',
-      };
-
       final body = {
-        'data': jsonEncode(payload),
+        'data': jsonEncode({
+          'complianceType': type.apiKey,
+        }),
       };
 
       final files = [
         {
           'name': 'certificateUrl',
           'image': path,
-          'fileName': editedFileName,
+          'fileName': file.name,
         }
       ];
 
@@ -800,31 +828,6 @@ class RecordsController extends GetxController {
 
         // Fetch refreshed current & history certificates directly from GET API
         await fetchComplianceByType(type);
-
-        final uploadedCert = currentCertFor(type);
-        if (uploadedCert != null) {
-          final expiryLabel = expiryDate != null
-              ? DateInputFormatter.formatDisplay(expiryDate)
-              : '';
-          final key = uploadedCert.fileUrl ?? uploadedCert.id;
-          _localCertMeta[key] = (
-            fileName: editedFileName,
-            expiryDateLabel: expiryLabel,
-            smartReminderEnabled: reminderEnabled,
-          );
-          final updated = certsFor(type).map((c) {
-            if (c.id == uploadedCert.id && c.fileUrl == uploadedCert.fileUrl) {
-              return c.copyWith(
-                fileName: editedFileName,
-                expiryDateLabel: expiryLabel,
-                smartReminderEnabled: reminderEnabled,
-              );
-            }
-            return c;
-          }).toList();
-          complianceCerts[type] = updated;
-          complianceCerts.refresh();
-        }
 
         // Refresh property details in background to sync all data
         if (Get.isRegistered<PropertyDetailController>()) {
