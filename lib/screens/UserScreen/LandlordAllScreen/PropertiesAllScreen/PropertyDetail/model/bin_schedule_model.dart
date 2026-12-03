@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-enum BinColorType { blue, brown, grey, green }
+enum BinColorType { blue, brown, grey, green, extra }
 
 extension BinColorTypeX on BinColorType {
   String get label => switch (this) {
@@ -8,6 +8,7 @@ extension BinColorTypeX on BinColorType {
     BinColorType.brown => 'Brown Bin',
     BinColorType.grey => 'Grey Bin',
     BinColorType.green => 'Green Bin',
+    BinColorType.extra => 'Extra Bin',
   };
 
   Color get color => switch (this) {
@@ -15,6 +16,7 @@ extension BinColorTypeX on BinColorType {
     BinColorType.brown => const Color(0xFF8B4513),
     BinColorType.grey => const Color(0xFF64748B),
     BinColorType.green => const Color(0xFF16A34A),
+    BinColorType.extra => const Color(0xFF7C3AED),
   };
 
   Color get bgColor => switch (this) {
@@ -22,6 +24,7 @@ extension BinColorTypeX on BinColorType {
     BinColorType.brown => const Color(0xFFFDF4EB),
     BinColorType.grey => const Color(0xFFF1F5F9),
     BinColorType.green => const Color(0xFFECFDF5),
+    BinColorType.extra => const Color(0xFFF5F3FF),
   };
 
   Color get borderColor => color.withAlpha(70);
@@ -93,7 +96,7 @@ class BinScheduleModel {
     return parts.join(' | ');
   }
 
-  /// Parses either a backend string or list into the 4 color-coded bin items.
+  /// Parses either a backend string or list into the 5 bin items.
   static List<BinScheduleModel> parse(dynamic raw) {
     final result = defaults();
     if (raw == null) return result;
