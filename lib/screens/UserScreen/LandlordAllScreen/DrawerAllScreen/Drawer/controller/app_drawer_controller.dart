@@ -81,7 +81,7 @@ class AppDrawerController extends GetxController {
       confirmLabel: 'Log out',
       onConfirm: () async {
         await StorageServices.instance.logout();
-        Get.offAllNamed(AppRoutes.onboardingScreen);
+        Get.offAllNamed(AppRoutes.roleSelectScreen);
       },
     );
   }

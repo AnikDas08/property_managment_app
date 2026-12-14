@@ -16,6 +16,8 @@ import '../../../../../../widget/text/custom_text.dart';
 class MaintenanceIssueContrller extends GetxController {
   final isLoading = false.obs;
   final RxString issueId = ''.obs;
+  /// Flat/property photo, used only for the location header card.
+  final RxString propertyImage = ''.obs;
   late Rx<MaintenanceIssueModel> issue;
 
   final RxList<ContractorModel> suggestedContractors = <ContractorModel>[].obs;
@@ -50,7 +52,7 @@ class MaintenanceIssueContrller extends GetxController {
       ),
       priority: IssuePriority.medium,
       status: IssueStatus.open,
-      photoUrls: ['assets/images/home_screen_property.png'],
+      photoUrls: const [],
       videoCount: 0,
       reportedAgoLabel: '',
       tenantPays: false,
@@ -144,28 +146,23 @@ class MaintenanceIssueContrller extends GetxController {
               }
             }
           }
-          if (photoUrls.isEmpty && json['flat'] is Map) {
-            final fPhotos = json['flat']['flatPhotos'] as List<dynamic>?;
-            if (fPhotos != null) {
-              for (final f in fPhotos) {
-                final resolved = AppApiUrl.resolveImageUrl(f.toString());
-                if (resolved.isNotEmpty && !photoUrls.contains(resolved)) {
-                  photoUrls.add(resolved);
-                }
+          // Flat/property photo is kept separately for the header card only;
+          // the Photos section shows maintenance attachments exclusively.
+          String headerImage = '';
+          for (final raw in [
+            if (json['flat'] is Map) json['flat']['flatPhotos'],
+            if (json['property'] is Map) json['property']['propertyPhotos'],
+          ]) {
+            if (headerImage.isNotEmpty || raw is! List) continue;
+            for (final item in raw) {
+              final resolved = AppApiUrl.resolveImageUrl(item.toString());
+              if (resolved.isNotEmpty) {
+                headerImage = resolved;
+                break;
               }
             }
           }
-          if (photoUrls.isEmpty && json['property'] is Map) {
-            final pPhotos = json['property']['propertyPhotos'] as List<dynamic>?;
-            if (pPhotos != null) {
-              for (final p in pPhotos) {
-                final resolved = AppApiUrl.resolveImageUrl(p.toString());
-                if (resolved.isNotEmpty && !photoUrls.contains(resolved)) {
-                  photoUrls.add(resolved);
-                }
-              }
-            }
-          }
+          propertyImage.value = headerImage;
 
           final timeAgo = json['timeAgo']?.toString() ?? 'Recently';
           final tenantPays = json['paidBy']?.toString() == 'tenant';
@@ -188,7 +185,7 @@ class MaintenanceIssueContrller extends GetxController {
             ),
             priority: priority,
             status: status,
-            photoUrls: photoUrls.isNotEmpty ? photoUrls : ['assets/images/home_screen_property.png'],
+            photoUrls: photoUrls,
             videoCount: 0,
             reportedAgoLabel: timeAgo,
             tenantPays: tenantPays,

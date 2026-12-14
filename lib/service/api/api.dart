@@ -111,7 +111,7 @@ API Error ►
   // ==================== Logout Helper ====================
   Future<void> _logoutAndRedirect() async {
     await _storage.logout();
-    Get.offAllNamed(AppRoutes.onboardingScreen);
+    Get.offAllNamed(AppRoutes.roleSelectScreen);
   }
 
   Dio get sendRequest => _dio;

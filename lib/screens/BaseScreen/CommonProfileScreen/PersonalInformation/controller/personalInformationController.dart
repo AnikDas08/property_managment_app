@@ -22,12 +22,15 @@ class ProfileFieldModel {
   final String label;
   final ProfileFieldType type;
   final bool required;
+  /// When true, the input wraps onto new lines as the user types.
+  final bool multiline;
 
   const ProfileFieldModel(
     this.key,
     this.label, {
     this.type = ProfileFieldType.text,
     this.required = true,
+    this.multiline = false,
   });
 }
 
@@ -87,7 +90,12 @@ class PersonalInformationController extends GetxController {
           _email,
           _phone,
           _emergencyPhone,
-          ProfileFieldModel('address', 'Home address', required: false),
+          ProfileFieldModel(
+            'address',
+            'Forwarding address',
+            required: false,
+            multiline: true,
+          ),
         ];
       case AppUserType.contractor:
         return const [

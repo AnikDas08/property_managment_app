@@ -21,8 +21,11 @@ class SplashScreenController extends GetxController {
 
       if (token.isNotEmpty) {
         Get.offAllNamed(AppRoutes.navBar);
-      } else {
+      } else if (await StorageServices.instance.getAppFirstTime()) {
+        // First launch after install: show onboarding once.
         Get.offAllNamed(AppRoutes.onboardingScreen);
+      } else {
+        Get.offAllNamed(AppRoutes.roleSelectScreen);
       }
     } catch (e) {
       Get.offAllNamed(AppRoutes.onboardingScreen);

@@ -115,6 +115,8 @@ class PersonalInformationScreen extends GetView<PersonalInformationController> {
           fromTitle: field.label,
           textController: controller.textControllers[field.key],
           keyboardType: _keyboardFor(field.type),
+          minLines: 1,
+          maxLine: field.multiline ? 5 : 1,
           textInputAction: isLast ? TextInputAction.done : TextInputAction.next,
           validator: (value) => controller.validate(field, value),
         );

@@ -165,8 +165,8 @@ class MaintenanceIssueScreen extends GetView<MaintenanceIssueContrller> {
           ClipRRect(
             borderRadius: BorderRadius.circular(10.r),
             child: AppImage(
-              path: issue.photoUrls.isNotEmpty
-                  ? issue.photoUrls.first
+              path: controller.propertyImage.value.isNotEmpty
+                  ? controller.propertyImage.value
                   : 'assets/images/home_screen_property.png',
               width: 50.r,
               height: 50.r,
@@ -329,7 +329,35 @@ class MaintenanceIssueScreen extends GetView<MaintenanceIssueContrller> {
           ),
           SizedBox(height: 8.h),
 
-          // Photos Horizontal List
+          // Photos Horizontal List (maintenance attachments only)
+          if (issue.photoUrls.isEmpty && issue.videoCount == 0)
+            Container(
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(vertical: 18.h, horizontal: 12.w),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(10.r),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.photo_library_outlined,
+                    size: 24.sp,
+                    color: ConstColor.bodyColor,
+                  ),
+                  SizedBox(height: 6.h),
+                  CustomText(
+                    title: 'No photos were uploaded for this issue',
+                    textSize: 12.sp,
+                    fontWeight: FontWeight.w500,
+                    textColor: ConstColor.bodyColor,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            )
+          else
           SizedBox(
             height: 70.h,
             child: ListView.separated(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../constant/const_string.dart';
 import '../../../../routes/app_routes/app_routes.dart';
+import '../../../../service/storage/storage_services.dart';
 
 class OnboardingModel {
   final String image;
@@ -54,7 +55,11 @@ class OnboardingScreenController extends GetxController {
 
   void onSkip() => _goToRoleSelect();
 
-  void _goToRoleSelect() => Get.offAllNamed(AppRoutes.roleSelectScreen);
+  /// Marks onboarding as seen so it is shown only on the first launch after install.
+  Future<void> _goToRoleSelect() async {
+    await StorageServices.instance.setAppFirstTime();
+    Get.offAllNamed(AppRoutes.roleSelectScreen);
+  }
 
   @override
   void onClose() {
