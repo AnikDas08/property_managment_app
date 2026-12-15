@@ -298,6 +298,22 @@ class TenantActiveTenancyScreen extends GetView<TenantActiveTenancyController> {
           ),
           const Divider(color: Color(0xFFF1F5F9), height: 1),
           _buildNavItemTile(
+            icon: Icons.shield_outlined,
+            iconColor: ConstColor.primaryColor,
+            iconBg: ConstColor.infoBg,
+            title: ConstString.compliance,
+            onTap: controller.onComplianceTap,
+          ),
+          const Divider(color: Color(0xFFF1F5F9), height: 1),
+          _buildNavItemTile(
+            icon: Icons.delete_outline_rounded,
+            iconColor: const Color(0xFF16A34A),
+            iconBg: const Color(0xFFECFDF5),
+            title: ConstString.binsLabel,
+            onTap: controller.onBinsTap,
+          ),
+          const Divider(color: Color(0xFFF1F5F9), height: 1),
+          _buildNavItemTile(
             icon: Icons.inventory_2_outlined,
             iconColor: ConstColor.purpleColor,
             iconBg: ConstColor.purpleBg,

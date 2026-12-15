@@ -78,7 +78,8 @@ class HomeScreen extends GetView<HomeController> {
                 onActionTap: () => Get.toNamed(AppRoutes.smartRemindersViewAllScreen),
               ),
               SizedBox(height: 10.h),
-              ...controller.reminders.map(
+              // Home shows the first 10; View All shows every reminder.
+              ...controller.reminders.take(10).map(
                 (item) => Padding(
                   padding: EdgeInsets.only(bottom: 10.h),
                   child: _ReminderTile(

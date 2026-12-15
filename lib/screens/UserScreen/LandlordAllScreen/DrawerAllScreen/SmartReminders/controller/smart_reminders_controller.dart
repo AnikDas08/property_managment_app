@@ -9,6 +9,8 @@ import '../../../../../../service/api/api_service.dart';
 import '../../../../../../utils/log_print.dart';
 import '../../../../../../widget/ConfirmActionDialog/confirm_action_dialog.dart';
 import '../../../../../../widget/app_snack_bar/app_snack_bar.dart';
+import '../../../PropertiesAllScreen/PropertyDetail/Records/controller/records_controller.dart';
+import '../../../PropertiesAllScreen/PropertyDetail/Records/model/records_model.dart';
 import '../model/smart_reminder_model.dart';
 
 class SmartRemindersController extends GetxController {
@@ -94,20 +96,29 @@ class SmartRemindersController extends GetxController {
     }
   }
 
+  /// Opened from Property → Records → Smart Reminders:
+  ///   GET /utils-reminders/all?propertyId=...  (only this property's reminders)
+  /// Opened from anywhere else (drawer, notification, home):
+  ///   GET /smart-reminders  (general list, optional propertyId filter)
   Future<void> fetchReminders({String? propertyId}) async {
     isLoadingList.value = true;
     try {
       final id = propertyId ?? selectedPropertyFilter.value?.id;
+      final scoped = isPropertyScoped.value && id != null && id.isNotEmpty;
       final response = await ApiServices.instance.getServices(
-        AppApiUrl.instance.smartReminders,
+        scoped
+            ? AppApiUrl.instance.utilsRemindersAll
+            : AppApiUrl.instance.smartReminders,
         queryParameters:
             (id != null && id.isNotEmpty) ? {'propertyId': id} : null,
       );
 
       if (response != null && response['success'] == true) {
-        final list = response['data'] as List<dynamic>? ?? [];
+        final list = _extractList(response['data']);
         reminders.value = list
             .whereType<Map<String, dynamic>>()
+            // A compliance reminder switched off (isReminder: false) is hidden.
+            .where((m) => m['isReminder'] != false)
             .map(SmartReminderModel.fromJson)
             .toList();
 
@@ -134,6 +145,19 @@ class SmartRemindersController extends GetxController {
     }
   }
 
+  List<dynamic> _extractList(dynamic data) {
+    if (data is List) return data;
+    if (data is Map) {
+      for (final key in const ['items', 'reminders', 'data', 'result']) {
+        if (data[key] is List) return data[key] as List;
+      }
+    }
+    return const [];
+  }
+
+  /// Reset to the general list (used when opened from outside a property).
+  void openGeneral() => applyInitialPropertyFilter(null, scoped: false);
+
   void selectProperty(PropertyModel? p) {
     selectedPropertyFilter.value = p;
     fetchReminders(propertyId: p?.id);
@@ -142,9 +166,30 @@ class SmartRemindersController extends GetxController {
   void selectTab(int index) => selectedTabIndex.value = index;
 
   Future<void> openDetail(SmartReminderModel r) async {
+    // Compliance reminder (gas_safety, electrical, ...) → open that
+    // compliance type's certificate screen instead of the reminder detail.
+    final type = r.complianceType;
+    if (type != null) {
+      _openComplianceScreen(type, r.propertyId ?? selectedPropertyFilter.value?.id);
+      return;
+    }
     selectedReminder.value = r;
     Get.toNamed(AppRoutes.smartReminderDetailScreen);
     await fetchReminderDetail(r.id);
+  }
+
+  void _openComplianceScreen(ComplianceType type, String? propertyId) {
+    final records = Get.isRegistered<RecordsController>(tag: 'records')
+        ? Get.find<RecordsController>(tag: 'records')
+        : Get.put(RecordsController(), tag: 'records');
+    if (propertyId != null && propertyId.isNotEmpty) {
+      records.propertyId = propertyId;
+    }
+    if (records.currentPropertyId == null) {
+      AppSnackBar.error('Property details not found');
+      return;
+    }
+    records.openCertificateList(type);
   }
 
   Future<void> fetchReminderDetail(String id) async {

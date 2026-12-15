@@ -48,6 +48,10 @@ class AppApiUrl {
   final String smartReminders = "/smart-reminders";
 
   String smartReminderById(String id) => "$smartReminders/$id";
+  final String utilsRemindersToggleByType = "/utils-reminders/toggle-by-type";
+  final String utilsRemindersAll = "/utils-reminders/all";
+  final String utilsMyReminders = "/utils-reminders/my-reminders";
+  final String binCollections = "/bin-collections";
 
   // ==================== Contractors ====================
   final String contractors = "/contractors";
@@ -209,11 +213,10 @@ class AppApiUrl {
 
 String _getDomain() {
   const String liveServer = "http://2.25.113.130:8000"; // 🔴live URL
-  // ignore: unused_local_variable
-  const String localServer = "http://10.10.26.185:5000"; // 🟡 local Server
+  const String localServer = "http://10.10.13.21:5000"; // 🟡 local Server
 
   try {
-    return liveServer; // switch to localServer when needed
+    return localServer; // switch to liveServer for production
   } catch (e) {
     errorLog("_getDomain", e);
     return liveServer;

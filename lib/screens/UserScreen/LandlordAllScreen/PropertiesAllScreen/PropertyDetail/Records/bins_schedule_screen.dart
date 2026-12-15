@@ -7,8 +7,6 @@ import '../../../../../../widget/CustomElevatedButton/custom_elevated_button.dar
 import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import '../controller/property_detail_controller.dart';
-import '../model/bin_schedule_model.dart';
-import '../model/service_model.dart';
 import '../widget/bin_schedule_section.dart';
 
 class BinsScheduleScreen extends GetView<PropertyDetailController> {
@@ -21,10 +19,7 @@ class BinsScheduleScreen extends GetView<PropertyDetailController> {
       appBar: const GlobalAppBar(title: 'Bins Collection'),
       body: SafeArea(
         child: Obx(() {
-          final councilService = controller.services
-              .firstWhereOrNull((s) => s.type == ServiceType.council);
-          final parsedBins =
-              BinScheduleModel.parse(councilService?.fieldValue('bins'));
+          final parsedBins = controller.binCollections.toList();
 
           return ListView(
             padding: EdgeInsets.all(16.r),

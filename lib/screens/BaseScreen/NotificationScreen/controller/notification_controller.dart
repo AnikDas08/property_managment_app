@@ -8,6 +8,7 @@ import '../../../../utils/log_print.dart';
 import '../../../../widget/app_snack_bar/app_snack_bar.dart';
 import '../../../UserScreen/ContrutorAllScreen/ContrutorHomeTapScreen/ContractorHomeTap/controller/contractorHomeTapController.dart';
 import '../../../UserScreen/LandlordAllScreen/HomeTabAllScreen/HomeScreen/controller/home_controller.dart';
+import '../../../UserScreen/LandlordAllScreen/DrawerAllScreen/SmartReminders/controller/smart_reminders_controller.dart';
 import '../../../UserScreen/TenantAllScreen/TenantHomeTapScreen/TenantMainHomeScreen/controller/tenantMainHomeController.dart';
 import '../model/notification_model.dart';
 
@@ -47,14 +48,20 @@ class NotificationController extends GetxController {
 
   void selectTab(int index) => selectedTabIndex.value = index;
 
+  /// True only when the controller already exists. `Get.isRegistered` is
+  /// also true for a lazyPut that was never built, and `Get.find` would then
+  /// create it — e.g. the landlord HomeController (dashboard + reminders
+  /// APIs) inside the tenant app.
+  static bool _isAlive<T>() => Get.isRegistered<T>() && !Get.isPrepared<T>();
+
   void _syncHomeBadge() {
-    if (Get.isRegistered<HomeController>()) {
+    if (_isAlive<HomeController>()) {
       Get.find<HomeController>().unreadNotificationCount.value = unreadCount;
     }
-    if (Get.isRegistered<TenantMainHomeController>()) {
+    if (_isAlive<TenantMainHomeController>()) {
       Get.find<TenantMainHomeController>().unreadNotificationsCount.value = unreadCount;
     }
-    if (Get.isRegistered<ContractorHomeTapController>()) {
+    if (_isAlive<ContractorHomeTapController>()) {
       Get.find<ContractorHomeTapController>().unreadNotificationsCount.value = unreadCount;
     }
     metaUnreadCount.value = unreadCount;
@@ -174,6 +181,9 @@ class NotificationController extends GetxController {
         Get.toNamed(AppRoutes.tenantAnnouncementsScreen);
       }
     } else if (type.contains('reminder') || refModel.contains('smartreminder')) {
+      if (_isAlive<SmartRemindersController>()) {
+        Get.find<SmartRemindersController>().openGeneral();
+      }
       Get.toNamed(AppRoutes.smartRemindersScreen);
     } else if (type.contains('invitation') || type.contains('invite')) {
       if (role == 'contractor') {

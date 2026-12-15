@@ -167,6 +167,7 @@ class AssetRecordsController extends GetxController {
       expiryOrWarrantyLabel:
           expiry != null ? 'Exp: ${_fmtDisplay(expiry)}' : '',
       expiryDate: expiry,
+      note: json['note']?.toString() ?? '',
       photoPath: json['alarmPhoto']?.toString(),
     );
   }
@@ -384,6 +385,8 @@ class AssetRecordsController extends GetxController {
         'alarmName': nameController.text.trim(),
         'locationInProperty': secondaryController.text.trim(),
         'expiry': _fmtApi(formExpiryDate.value!),
+        if (noteController.text.trim().isNotEmpty)
+          'note': noteController.text.trim(),
       };
 
       final List<Map<String, String>> files = [];

@@ -41,6 +41,59 @@ class HomeController extends GetxController {
     fetchDashboard();
   }
 
+  /// Smart Reminders section: every reminder of the landlord (general and
+  /// compliance), not tied to one property.
+  /// GET /utils-reminders/my-reminders
+  Future<void> fetchMyReminders() async {
+    try {
+      final response = await ApiServices.instance.getServices(
+        AppApiUrl.instance.utilsMyReminders,
+      );
+      if (response == null || response['success'] != true) return;
+
+      final data = response['data'];
+      List<dynamic> list = const [];
+      if (data is List) {
+        list = data;
+      } else if (data is Map) {
+        for (final key in const ['reminders', 'items', 'data', 'result']) {
+          if (data[key] is List) {
+            list = data[key] as List;
+            break;
+          }
+        }
+      }
+
+      reminders.value = list
+          .whereType<Map<String, dynamic>>()
+          // A compliance reminder switched off (isReminder: false) is hidden.
+          .where((m) => m['isReminder'] != false)
+          .map((m) {
+        final r = SmartReminderModel.fromJson(m);
+        // Compliance / appliance / alarm reminders keep their type colour; general ones turn
+        // red when overdue.
+        final isOverdue = !r.hasTypeVisual &&
+            r.category == ReminderCategory.overdue;
+        final subtitle = [
+          if (r.propertyName.isNotEmpty) r.propertyName,
+          if (r.daysLateLabel.isNotEmpty) r.daysLateLabel,
+        ].join(' · ');
+        return ReminderItemModel(
+          icon: r.visual.icon,
+          iconColor:
+              isOverdue ? ConstColor.errorColor : r.visual.iconColor,
+          iconBg: isOverdue ? ConstColor.errorBg : r.visual.bgColor,
+          title: r.title,
+          subtitle: subtitle,
+          id: r.id,
+          reminder: r,
+        );
+      }).toList();
+    } catch (e) {
+      errorLog("fetchMyReminders", e);
+    }
+  }
+
   void refreshUnreadCount() {
     if (Get.isRegistered<NotificationController>()) {
       unreadNotificationCount.value = Get.find<NotificationController>().unreadCount;
@@ -73,6 +126,13 @@ class HomeController extends GetxController {
         ? Get.find<SmartRemindersController>()
         : Get.put(SmartRemindersController());
 
+    // General reminder → detail page; compliance reminder (gas_safety, ...)
+    // → that property's compliance screen (handled in openDetail).
+    if (item.reminder != null) {
+      await remindersController.openDetail(item.reminder!);
+      return;
+    }
+
     final isOverdue = item.iconColor == ConstColor.errorColor;
     await remindersController.openDetail(
       SmartReminderModel(
@@ -90,6 +150,7 @@ class HomeController extends GetxController {
 
   Future<void> fetchDashboard() async {
     isLoading.value = true;
+    fetchMyReminders();
 
     try {
       final response = await ApiServices.instance.getServices(
@@ -164,38 +225,7 @@ class HomeController extends GetxController {
             attentionItems.value = items;
           }
 
-          // 5. Smart reminders
-          final smartReminders =
-              data['smartReminders'] as Map<String, dynamic>?;
-          if (smartReminders != null) {
-            final reminderList =
-                smartReminders['items'] as List<dynamic>? ?? [];
-            final List<ReminderItemModel> items = [];
-            for (final rem in reminderList) {
-              if (rem is Map<String, dynamic>) {
-                final isOverdue = rem['isOverdue'] == true ||
-                    rem['status'] == 'overdue' ||
-                    rem['urgencyLevel'] == 'overdue';
-                items.add(
-                  ReminderItemModel(
-                    svgPath: ConstIcons.gasCertificateExpiryIcon,
-                    iconColor: isOverdue
-                        ? ConstColor.errorColor
-                        : ConstColor.contractorIconColor,
-                    iconBg: isOverdue
-                        ? ConstColor.errorBg
-                        : ConstColor.contractorIconBg,
-                    title: (rem['title'] ?? 'Certificate Renewal').toString(),
-                    subtitle: (rem['displaySubtitle'] ??
-                            '${rem['propertyName'] ?? ''} · ${rem['statusText'] ?? ''}')
-                        .toString(),
-                    id: rem['_id']?.toString() ?? rem['id']?.toString(),
-                  ),
-                );
-              }
-            }
-            reminders.value = items;
-          }
+          // 5. Smart reminders now come from fetchMyReminders().
         }
       }
     } catch (e) {

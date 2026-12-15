@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../DrawerAllScreen/SmartReminders/model/smart_reminder_model.dart';
 
 class IncomeOverviewModel {
   final double monthlyIncome;
@@ -118,6 +119,9 @@ class ReminderItemModel {
   final String subtitle;
   final String? id;
 
+  /// Full reminder from /utils-reminders/my-reminders, used on tap.
+  final SmartReminderModel? reminder;
+
   const ReminderItemModel({
     this.icon,
     this.svgPath,
@@ -126,5 +130,6 @@ class ReminderItemModel {
     required this.title,
     required this.subtitle,
     this.id,
+    this.reminder,
   }) : assert(icon != null || svgPath != null, 'Provide either icon or svgPath');
 }

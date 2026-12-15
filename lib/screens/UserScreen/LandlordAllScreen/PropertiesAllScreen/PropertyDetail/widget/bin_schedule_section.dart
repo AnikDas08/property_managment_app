@@ -148,9 +148,6 @@ class _BinEditCard extends StatelessWidget {
                       .toList(),
                   onChanged: (v) {
                     bin.frequency = v ?? '';
-                    if (bin.frequency == 'Not set') {
-                      bin.day = '';
-                    }
                     onChanged();
                   },
                 ),

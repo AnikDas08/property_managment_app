@@ -103,6 +103,10 @@ class AssetRecordDialogs {
                 DetailRow(
                   label: 'Status',
                   value: record.isRecorded ? 'Active' : 'Inactive',
+                ),
+                DetailRow(
+                  label: 'Note',
+                  value: record.note.isEmpty ? '-' : record.note,
                   isLast: true,
                 ),
               ],
@@ -301,6 +305,18 @@ class _AssetFormDialog extends StatelessWidget {
                   label: 'Expiry Date / Battery Due',
                   date: controller.formExpiryDate.value,
                   onDateChanged: (d) => controller.formExpiryDate.value = d,
+                ),
+                SizedBox(height: 8.h),
+                CustomTextFormField(
+                  fromTitle: 'Note',
+                  textController: controller.noteController,
+                  maxLine: 3,
+                  minLines: 2,
+                  hintText: CustomText(
+                    title: 'Add note...',
+                    textColor: ConstColor.bodyColor,
+                    textSize: 14.sp,
+                  ),
                 ),
               ],
               SizedBox(height: 16.h),

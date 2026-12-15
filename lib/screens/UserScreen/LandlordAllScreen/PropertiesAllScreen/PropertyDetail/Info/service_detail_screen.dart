@@ -11,7 +11,6 @@ import '../../../../../../widget/GlobalAppBar/global_app_bar.dart';
 import '../../../../../../widget/text/custom_text.dart';
 import '../../../HomeTabAllScreen/Finance/payment_record_detail_screen.dart';
 import '../controller/property_detail_controller.dart';
-import '../model/bin_schedule_model.dart';
 import '../model/service_model.dart';
 import '../widget/bin_schedule_section.dart';
 
@@ -200,7 +199,7 @@ class ServiceDetailScreen extends GetView<PropertyDetailController> {
               if (data.type == ServiceType.council) ...[
                 SizedBox(height: 14.h),
                 BinScheduleViewSection(
-                  bins: BinScheduleModel.parse(data.fieldValue('bins')),
+                  bins: controller.binCollections.toList(),
                   onTap: controller.openServiceEdit,
                 ),
               ],

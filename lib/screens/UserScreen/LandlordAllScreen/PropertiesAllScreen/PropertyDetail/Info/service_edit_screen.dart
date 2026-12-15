@@ -84,20 +84,11 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
                 ],
               ),
               SizedBox(height: 16.h),
-              ...controller.editingFields.map((field) {
-                if (service.type == ServiceType.council && field.key == 'bins') {
-                  return Obx(() {
-                    final bins = controller.editingBins.toList();
-                    return Padding(
-                      padding: EdgeInsets.only(top: 6.h),
-                      child: BinScheduleEditSection(
-                        bins: bins,
-                        onChanged: () => controller.editingBins.refresh(),
-                      ),
-                    );
-                  });
-                }
-
+              // Council: the Bins section is shown last, after the photo.
+              ...controller.editingFields
+                  .where((field) => !(service.type == ServiceType.council &&
+                      field.key == 'bins'))
+                  .map((field) {
                 if (field.dropdownOptions != null) {
                   final matching = field.dropdownOptions!.firstWhereOrNull(
                     (o) =>
@@ -342,6 +333,17 @@ class _ServiceEditScreenState extends State<ServiceEditScreen> {
                     ],
                   ),
                 ),
+              if (service.type == ServiceType.council &&
+                  controller.editingFields.any((f) => f.key == 'bins')) ...[
+                SizedBox(height: 16.h),
+                Obx(() {
+                  final bins = controller.editingBins.toList();
+                  return BinScheduleEditSection(
+                    bins: bins,
+                    onChanged: () => controller.editingBins.refresh(),
+                  );
+                }),
+              ],
               SizedBox(height: 20.h),
               CustomElevatedButton(
                 onPressed: controller.isSavingService.value ? null : _onSave,

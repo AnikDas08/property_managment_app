@@ -1,4 +1,5 @@
 // lib/screens/UserScreen/LandlordAllScreen/PropertyDetail/controller/property_detail_controller.dart
+import '../../../../../../service/bin/bin_collection_api.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -62,6 +63,13 @@ class PropertyDetailController extends GetxController {
   final Rx<Map<String, dynamic>?> flatUtilitiesData = Rx<Map<String, dynamic>?>(null);
   final RxList<ServiceFieldModel> editingFields = <ServiceFieldModel>[].obs;
   final RxList<BinScheduleModel> editingBins = BinScheduleModel.defaults().obs;
+  /// Bins as they were when editing started; used to find which bins changed.
+  List<BinScheduleModel> _originalBins = BinScheduleModel.defaults();
+
+  /// Saved bins from GET /bin-collections?propertyId=... (source of truth).
+  final RxList<BinScheduleModel> binCollections =
+      BinScheduleModel.defaults().obs;
+  final RxBool isLoadingBins = false.obs;
   final Rx<String?> editingPhotoPath = Rx<String?>(null);
   final RxList<String> editingPhotoPaths = <String>[].obs;
   final isSavingService = false.obs;
@@ -188,7 +196,11 @@ class PropertyDetailController extends GetxController {
         final data = response['data'] as Map<String, dynamic>? ?? {};
 
         final newProp = PropertyModel.fromJson(data);
+        if (property.value?.id != newProp.id) {
+          binCollections.value = BinScheduleModel.defaults();
+        }
         property.value = newProp;
+        fetchBinCollections();
         propertyPhotos.value = newProp.photoUrls;
         floorPlans.value = newProp.floorPlanUrls;
         property.refresh();
@@ -1933,7 +1945,7 @@ class PropertyDetailController extends GetxController {
     if (service == null) return;
     editingFields.value = service.fields.map((f) => f.copy()).toList();
     if (service.type == ServiceType.council) {
-      editingBins.value = BinScheduleModel.parse(service.fieldValue('bins'));
+      _startBinEditing();
     }
     editingPhotoPaths.value = service.photos
         .where((p) => !p.startsWith('assets/'))
@@ -1944,8 +1956,7 @@ class PropertyDetailController extends GetxController {
 
   /// Open Bins schedule screen from the Records tab.
   void openBinsFromRecords() {
-    final councilService = services.firstWhereOrNull((s) => s.type == ServiceType.council);
-    editingBins.value = BinScheduleModel.parse(councilService?.fieldValue('bins'));
+    _startBinEditing();
     Get.toNamed(AppRoutes.binsScheduleScreen);
   }
 
@@ -2099,9 +2110,115 @@ class PropertyDetailController extends GetxController {
     }
   }
 
+  // ── Bin collections ──────────────────────────────────────────────
+
+  /// GET /bin-collections?propertyId=...
+  Future<void> fetchBinCollections() async {
+    final propId = property.value?.id ?? '';
+    if (propId.isEmpty) return;
+    isLoadingBins.value = true;
+    try {
+      final bins = await BinCollectionApi.fetch(propId);
+      if (bins != null) binCollections.value = bins;
+    } finally {
+      isLoadingBins.value = false;
+    }
+  }
+
+  /// Fill the edit form from the saved bins, then refresh from the API.
+  /// If the user has not touched anything yet, the fresh data replaces it.
+  void _startBinEditing() {
+    editingBins.value = binCollections.map((b) => b.copy()).toList();
+    _originalBins = binCollections.map((b) => b.copy()).toList();
+    fetchBinCollections().then((_) {
+      if (_changedBins().isEmpty) {
+        editingBins.value = binCollections.map((b) => b.copy()).toList();
+        _originalBins = binCollections.map((b) => b.copy()).toList();
+      }
+    });
+  }
+
+  List<BinScheduleModel> _changedBins() =>
+      BinCollectionApi.changed(_originalBins, editingBins);
+
+  /// True when any Council field (other than bins) or the photo changed.
+  bool _councilDetailsChanged(ServiceModel current) {
+    for (final f in editingFields) {
+      if (f.key == 'bins') continue;
+      final orig = current.fields.firstWhereOrNull((x) => x.key == f.key);
+      if ((orig?.value ?? '').trim() != f.value.trim()) return true;
+    }
+    final origPhotos =
+        current.photos.where((p) => !p.startsWith('assets/')).toList();
+    if (origPhotos.length != editingPhotoPaths.length) return true;
+    for (var i = 0; i < origPhotos.length; i++) {
+      if (origPhotos[i] != editingPhotoPaths[i]) return true;
+    }
+    return false;
+  }
+
+  Future<String?> _saveBinCollections(
+    String propertyId,
+    List<BinScheduleModel> bins,
+  ) =>
+      BinCollectionApi.save(propertyId, bins);
+
+  /// Only bins changed: hit the bin API only, then update the local Council.
+  Future<void> _saveBinsOnly(
+    ServiceModel current,
+    String propertyId,
+    List<BinScheduleModel> changedBins,
+  ) async {
+    if (isSavingService.value) return;
+    isSavingService.value = true;
+    try {
+      final error = await _saveBinCollections(propertyId, changedBins);
+      if (error != null) {
+        AppSnackBar.error(error);
+        return;
+      }
+      binCollections.value = editingBins.map((b) => b.copy()).toList();
+      _originalBins = editingBins.map((b) => b.copy()).toList();
+      fetchBinCollections();
+      Get.back();
+      AppSnackBar.success('Bin collections updated successfully');
+    } finally {
+      isSavingService.value = false;
+    }
+  }
+
   Future<void> saveServiceEdit() async {
     final current = selectedService.value;
     if (current == null) return;
+
+    // Council: decide which API(s) to hit.
+    //  - only bins changed    → POST /bin-collections only
+    //  - only council changed → PATCH /properties/:id/council only
+    //  - both changed         → both
+    List<BinScheduleModel> changedBins = const [];
+    if (current.type == ServiceType.council) {
+      final propId = property.value?.id ?? '';
+      if (propId.isEmpty) {
+        AppSnackBar.error('Property details not found');
+        return;
+      }
+      changedBins = _changedBins();
+      final partial = changedBins.firstWhereOrNull((b) => b.isPartial);
+      if (partial != null) {
+        AppSnackBar.error(
+            'Please select both frequency and day for ${partial.type.label}');
+        return;
+      }
+      final councilChanged = _councilDetailsChanged(current);
+      if (!councilChanged && changedBins.isEmpty) {
+        AppSnackBar.message('No changes to save');
+        return;
+      }
+      if (!councilChanged) {
+        await _saveBinsOnly(current, propId, changedBins);
+        return;
+      }
+    }
 
     final isPropertyLevel = current.type == ServiceType.council ||
         current.type == ServiceType.parking;
@@ -2160,13 +2277,8 @@ class PropertyDetailController extends GetxController {
       }
 
       if (current.type == ServiceType.council) {
-        final encodedBins = BinScheduleModel.encodeToString(editingBins);
-        for (final f in editingFields) {
-          if (f.key == 'bins') {
-            f.value = encodedBins;
-          }
-        }
-        bodyData['bins'] = encodedBins;
+        // Bins are saved through /bin-collections, not the council API.
+        bodyData.remove('bins');
 
         if (bodyData['taxBand'] != null) {
           final tb = bodyData['taxBand']
@@ -2308,11 +2420,26 @@ class PropertyDetailController extends GetxController {
         }
         selectedService.value = updated;
 
+        // 1b. Council + bins both changed → also save the changed bins.
+        String? binError;
+        if (current.type == ServiceType.council && changedBins.isNotEmpty) {
+          binError = await _saveBinCollections(prop!.id, changedBins);
+          if (binError == null) {
+            binCollections.value = editingBins.map((b) => b.copy()).toList();
+            _originalBins = editingBins.map((b) => b.copy()).toList();
+            fetchBinCollections();
+          }
+        }
+
         // 2. Go back to previous detail screen
         Get.back();
 
         // 3. Show success snackbar on the previous screen
-        AppSnackBar.success(message);
+        if (binError != null) {
+          AppSnackBar.error('Council saved, but bins failed: $binError');
+        } else {
+          AppSnackBar.success(message);
+        }
 
         // 4. Refresh data from API in background
         if (isPropertyLevel) {

@@ -35,7 +35,7 @@ class BinScheduleModel {
     required this.type,
     this.frequency = '',
     this.day = '',
-    this.reminderEnabled = true,
+    this.reminderEnabled = false,
   });
 
   final BinColorType type;
@@ -47,7 +47,6 @@ class BinScheduleModel {
     'Weekly',
     'Fortnightly',
     'Monthly',
-    'Not set',
   ];
 
   static const List<String> dayOptions = [
@@ -60,8 +59,10 @@ class BinScheduleModel {
     'Sunday',
   ];
 
-  bool get isConfigured =>
-      frequency.isNotEmpty && frequency != 'Not set' && day.isNotEmpty;
+  bool get isConfigured => frequency.isNotEmpty && day.isNotEmpty;
+
+  /// Only one of frequency / day picked.
+  bool get isPartial => (frequency.isEmpty) != (day.isEmpty);
 
   /// Returns the day 1 day before [day] for Smart Reminder display.
   String get reminderDayLabel {
@@ -83,6 +84,40 @@ class BinScheduleModel {
   static List<BinScheduleModel> defaults() => BinColorType.values
       .map((t) => BinScheduleModel(type: t))
       .toList();
+
+  /// Builds the 5 bins from GET /bin-collections?propertyId=...
+  /// Item: { name: blue, reminderType: fortnightly, day: mon, isReminder: true }
+  /// Bins missing from the response stay unselected.
+  static List<BinScheduleModel> fromApiList(dynamic data) {
+    final result = defaults();
+    if (data is! List) return result;
+    for (final item in data) {
+      if (item is! Map) continue;
+      final name = item['name']?.toString().toLowerCase().trim() ?? '';
+      final bin = result.where((b) => b.type.name == name).firstOrNull;
+      if (bin == null) continue;
+      final freq = item['reminderType']?.toString().toLowerCase().trim() ?? '';
+      bin.frequency = frequencyOptions
+              .where((f) => f.toLowerCase() == freq)
+              .firstOrNull ??
+          '';
+      final day = item['day']?.toString().toLowerCase().trim() ?? '';
+      bin.day = day.length >= 3
+          ? (dayOptions
+                  .where((d) => d.toLowerCase().startsWith(day.substring(0, 3)))
+                  .firstOrNull ??
+              '')
+          : '';
+      bin.reminderEnabled = item['isReminder'] == true;
+    }
+    return result;
+  }
+
+  /// Monday → mon (API format).
+  String get apiDay {
+    final d = day.trim().toLowerCase();
+    return d.length >= 3 ? d.substring(0, 3) : d;
+  }
 
   /// Encodes all configured bins into a single string compatible with
   /// the existing `council.bins` string field on the backend.
@@ -112,7 +147,7 @@ class BinScheduleModel {
           if (match.type.name == colorStr) {
             match.frequency = item['frequency']?.toString() ?? '';
             match.day = item['day']?.toString() ?? '';
-            match.reminderEnabled = item['reminderEnabled'] != false;
+            match.reminderEnabled = item['reminderEnabled'] == true;
           }
         }
       }

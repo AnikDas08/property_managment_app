@@ -123,6 +123,14 @@ class TenantActiveTenancyController extends GetxController {
     });
   }
 
+  void onComplianceTap() {
+    Get.toNamed(AppRoutes.tenantComplianceScreen, arguments: propertyId.value);
+  }
+
+  void onBinsTap() {
+    Get.toNamed(AppRoutes.tenantBinsScreen, arguments: propertyId.value);
+  }
+
   void onInventoryTap() {
     Get.toNamed(AppRoutes.tenantInventoryListScreen, arguments: flatId.value);
   }

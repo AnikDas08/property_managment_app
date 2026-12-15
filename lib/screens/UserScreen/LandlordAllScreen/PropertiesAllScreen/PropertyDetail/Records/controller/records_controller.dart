@@ -45,6 +45,10 @@ class RecordsController extends GetxController {
       <ComplianceType, List<CertificateFileModel>>{}.obs;
   final Map<String, ({String? fileName, String? expiryDateLabel, bool? smartReminderEnabled})>
       _localCertMeta = {};
+  /// Smart Reminder state per compliance type, from the GET response's
+  /// top-level `isReminder`.
+  final Map<ComplianceType, bool> _typeReminder = {};
+  final RxSet<ComplianceType> togglingReminder = <ComplianceType>{}.obs;
   final RxList<OtherDocumentModel> otherDocuments = <OtherDocumentModel>[].obs;
   final Rx<ComplianceType?> selectedComplianceType = Rx<ComplianceType?>(null);
   final Rx<CertificateFileModel?> selectedCertificate =
@@ -156,6 +160,10 @@ class RecordsController extends GetxController {
   void _extractAndStoreComplianceData(ComplianceType type, dynamic resData) {
     dynamic typeData;
 
+    if (resData is Map<String, dynamic> && resData['isReminder'] is bool) {
+      _typeReminder[type] = resData['isReminder'] as bool;
+    }
+
     if (resData is List) {
       typeData = resData;
     } else if (resData is Map<String, dynamic>) {
@@ -173,9 +181,11 @@ class RecordsController extends GetxController {
           }
         }
 
-        // Fallback: If only one map entry exists in resData, that is our requested type's data
-        if (typeData == null && resData.length == 1) {
-          typeData = resData.values.first;
+        // Fallback: If only one map entry exists (ignoring isReminder) in resData, that is our requested type's data
+        final dataEntries =
+            resData.entries.where((e) => e.key != 'isReminder').toList();
+        if (typeData == null && dataEntries.length == 1) {
+          typeData = dataEntries.first.value;
         }
       }
     }
@@ -220,6 +230,14 @@ class RecordsController extends GetxController {
     // If items exist but none is marked current, mark the first one as current
     if (certList.isNotEmpty && !certList.any((c) => c.isCurrent)) {
       certList[0] = certList.first.copyWith(isCurrent: true);
+    }
+
+    // The type-level isReminder drives the Smart Reminder switch.
+    final typeReminder = _typeReminder[type];
+    if (typeReminder != null) {
+      for (var i = 0; i < certList.length; i++) {
+        certList[i] = certList[i].copyWith(smartReminderEnabled: typeReminder);
+      }
     }
 
     complianceCerts[type] = certList;
@@ -305,7 +323,9 @@ class RecordsController extends GetxController {
     }
 
     String? expiryDateLabel;
-    final serverExpiry = mapData?['expiryDate']?.toString().trim();
+    final serverExpiry = (mapData?['expiryDate'] ?? mapData?['reminderDate'])
+        ?.toString()
+        .trim();
     if (serverExpiry != null && serverExpiry.isNotEmpty) {
       final dt = DateTime.tryParse(serverExpiry);
       expiryDateLabel = dt != null
@@ -320,9 +340,7 @@ class RecordsController extends GetxController {
     if (localMeta?.expiryDateLabel != null) {
       expiryDateLabel = localMeta!.expiryDateLabel;
     }
-    final reminderEnabled = localMeta?.smartReminderEnabled ??
-        (mapData?['smartReminder'] == true ||
-            (expiryDateLabel != null && expiryDateLabel.isNotEmpty));
+    final reminderEnabled = mapData?['isReminder'] == true;
 
     return CertificateFileModel(
       id: id ?? fileUrl,
@@ -440,11 +458,10 @@ class RecordsController extends GetxController {
     DateTime? initialExpiryDate,
     bool initialReminderEnabled = true,
     bool isEdit = false,
+    bool requireDate = false,
   }) async {
     final nameCtrl = TextEditingController(text: initialFileName);
     final Rx<DateTime?> pickedExpiry = Rx<DateTime?>(initialExpiryDate);
-    final RxBool reminderEnabled =
-        (type != ComplianceType.otherDocuments && initialReminderEnabled).obs;
 
     final res = await Get.dialog<
         ({String fileName, DateTime? expiryDate, bool reminderEnabled})>(
@@ -458,10 +475,6 @@ class RecordsController extends GetxController {
             padding: EdgeInsets.all(18.r),
             child: Obx(() {
               final exp = pickedExpiry.value;
-              final reminderOn = reminderEnabled.value;
-              final reminderDate = (exp != null && reminderOn)
-                  ? DateTime(exp.year, exp.month - 1, exp.day)
-                  : null;
 
               return Column(
                 mainAxisSize: MainAxisSize.min,
@@ -507,85 +520,15 @@ class RecordsController extends GetxController {
                       textSize: 14.sp,
                     ),
                   ),
+                  // Smart Reminder on/off lives in the switch beside
+                  // CURRENT CERTIFICATE, so this dialog only takes the date.
                   if (type != ComplianceType.otherDocuments) ...[
-                    SizedBox(height: 10.h),
-                    Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 12.w,
-                        vertical: 6.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: ConstColor.screenBackground,
-                        borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(color: ConstColor.dividerColor),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                CustomText(
-                                  title: 'Set Smart Reminder',
-                                  textSize: 13.sp,
-                                  fontWeight: FontWeight.w600,
-                                  textColor: ConstColor.titleColor,
-                                ),
-                                CustomText(
-                                  title: 'Alert 1 month before expiry',
-                                  textSize: 11.sp,
-                                  textColor: ConstColor.bodyColor,
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch.adaptive(
-                            value: reminderOn,
-                            activeTrackColor: ConstColor.primaryColor,
-                            onChanged: (v) => reminderEnabled.value = v,
-                          ),
-                        ],
-                      ),
+                    SizedBox(height: 12.h),
+                    CustomDateField(
+                      label: 'Certificate Expiry Date',
+                      date: exp,
+                      onDateChanged: (d) => pickedExpiry.value = d,
                     ),
-                    if (reminderOn) ...[
-                      SizedBox(height: 12.h),
-                      CustomDateField(
-                        label: 'Certificate Expiry Date',
-                        date: exp,
-                        onDateChanged: (d) => pickedExpiry.value = d,
-                      ),
-                      SizedBox(height: 8.h),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 10.w, vertical: 8.h),
-                        decoration: BoxDecoration(
-                          color: ConstColor.infoBg,
-                          borderRadius: BorderRadius.circular(10.r),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.alarm_on_outlined,
-                              size: 15.sp,
-                              color: ConstColor.primaryColor,
-                            ),
-                            SizedBox(width: 8.w),
-                            Expanded(
-                              child: CustomText(
-                                title: reminderDate != null
-                                    ? 'Smart Reminder: 1 month before (${DateInputFormatter.formatDisplay(reminderDate)})'
-                                    : 'Enter expiry date to schedule reminder.',
-                                textSize: 11.sp,
-                                fontWeight: FontWeight.w500,
-                                textColor: ConstColor.primaryColor,
-                                maxLine: 2,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
                   ],
                   SizedBox(height: 16.h),
                   Row(
@@ -614,8 +557,7 @@ class RecordsController extends GetxController {
                               AppSnackBar.error('Please enter document name');
                               return;
                             }
-                            if (reminderEnabled.value &&
-                                pickedExpiry.value == null) {
+                            if (requireDate && pickedExpiry.value == null) {
                               AppSnackBar.error(
                                   'Please enter expiry date (DD/MM/YYYY)');
                               return;
@@ -623,10 +565,12 @@ class RecordsController extends GetxController {
                             Get.back(
                               result: (
                                 fileName: editedName,
-                                expiryDate: reminderEnabled.value
+                                expiryDate: type != ComplianceType.otherDocuments
                                     ? pickedExpiry.value
                                     : null,
-                                reminderEnabled: reminderEnabled.value,
+                                // Unchanged here; the switch beside CURRENT
+                                // CERTIFICATE controls it.
+                                reminderEnabled: initialReminderEnabled,
                               ),
                             );
                           },
@@ -662,8 +606,7 @@ class RecordsController extends GetxController {
       type,
       initialFileName: cert.fileName,
       initialExpiryDate: initialDate,
-      initialReminderEnabled:
-          cert.smartReminderEnabled || initialDate != null,
+      initialReminderEnabled: cert.smartReminderEnabled,
       isEdit: true,
     );
     if (res == null) return;
@@ -698,21 +641,49 @@ class RecordsController extends GetxController {
     CertificateFileModel cert,
     bool enabled,
   ) async {
-    final key = cert.fileUrl ?? cert.id;
-    _localCertMeta[key] = (
-      fileName: cert.fileName,
-      expiryDateLabel: cert.expiryDateLabel,
-      smartReminderEnabled: enabled,
-    );
-
-    final list = List<CertificateFileModel>.of(certsFor(type));
-    final idx =
-        list.indexWhere((c) => c.id == cert.id && c.fileUrl == cert.fileUrl);
-    if (idx != -1) {
-      list[idx] = list[idx].copyWith(smartReminderEnabled: enabled);
-      complianceCerts[type] = list;
-      complianceCerts.refresh();
+    final propId = currentPropertyId;
+    if (propId == null || propId.isEmpty) {
+      AppSnackBar.error('Property details not found');
+      return;
     }
+    if (togglingReminder.contains(type)) return;
+
+    final previous = _typeReminder[type] ?? cert.smartReminderEnabled;
+    _setTypeReminder(type, enabled); // optimistic
+    togglingReminder.add(type);
+    try {
+      final response = await ApiServices.instance.postServices(
+        url: AppApiUrl.instance.utilsRemindersToggleByType,
+        body: {
+          'type': type.apiKey,
+          'isReminder': enabled,
+          'propertyId': propId,
+        },
+      );
+      final ok = response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 201);
+      if (!ok) {
+        _setTypeReminder(type, previous);
+        AppSnackBar.error(response?['message']?.toString() ??
+            'Could not update Smart Reminder');
+      }
+    } catch (e) {
+      errorLog("toggleCurrentCertReminder", e);
+      _setTypeReminder(type, previous);
+      AppSnackBar.error('Could not update Smart Reminder');
+    } finally {
+      togglingReminder.remove(type);
+    }
+  }
+
+  void _setTypeReminder(ComplianceType type, bool enabled) {
+    _typeReminder[type] = enabled;
+    complianceCerts[type] = certsFor(type)
+        .map((c) => c.copyWith(smartReminderEnabled: enabled))
+        .toList();
+    complianceCerts.refresh();
   }
 
   void updateCurrentCertExpiry(
@@ -766,6 +737,22 @@ class RecordsController extends GetxController {
       }
 
       if (isUploadingCompliance.value) return;
+
+      // Every compliance type except Other Documents needs a date after the
+      // file is picked; it is sent to the backend as `reminderDate`.
+      String uploadFileName = file.name;
+      DateTime? reminderDate;
+      if (type != ComplianceType.otherDocuments) {
+        final res = await _promptComplianceDialog(
+          type,
+          initialFileName: file.name,
+          requireDate: true,
+        );
+        if (res == null) return; // user cancelled
+        reminderDate = res.expiryDate;
+        uploadFileName = _withExtension(res.fileName, file.name);
+      }
+
       isUploadingCompliance.value = true;
 
       final url = "${AppApiUrl.instance.properties}/$propId/compliance";
@@ -773,6 +760,7 @@ class RecordsController extends GetxController {
       final body = {
         'data': jsonEncode({
           'complianceType': type.apiKey,
+          if (reminderDate != null) 'reminderDate': _apiDate(reminderDate),
         }),
       };
 
@@ -780,7 +768,7 @@ class RecordsController extends GetxController {
         {
           'name': 'certificateUrl',
           'image': path,
-          'fileName': file.name,
+          'fileName': uploadFileName,
         }
       ];
 
@@ -842,6 +830,18 @@ class RecordsController extends GetxController {
     } finally {
       isUploadingCompliance.value = false;
     }
+  }
+
+  /// YYYY-MM-DD, the date format the backend already expects.
+  String _apiDate(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  /// Keeps the original file extension when the user renames the document.
+  String _withExtension(String name, String original) {
+    final dot = original.lastIndexOf('.');
+    if (dot == -1) return name;
+    final ext = original.substring(dot);
+    return name.toLowerCase().endsWith(ext.toLowerCase()) ? name : '$name$ext';
   }
 
   Future<void> pickAndUploadOtherDocument(
