@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/app_role.dart';
 import '../../utils/log_print.dart';
+import '../SocketService/socket_service.dart';
 
 class StorageKey {
   StorageKey._privateConstructor();
@@ -239,6 +240,7 @@ class StorageServices {
   // ==================== Logout ====================
   Future<void> logout() async {
     try {
+      SocketService.disconnect();
       token = "";
       refreshToken = "";
       myRole = "";

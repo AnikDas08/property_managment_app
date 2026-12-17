@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:imusa04_landlord_app/service/bin/bin_collection_api.dart';
+import 'package:imusa04_landlord_app/screens/UserScreen/LandlordAllScreen/PropertiesAllScreen/PropertyDetail/model/bin_schedule_model.dart';
 import 'package:get/get.dart';
 import 'package:imusa04_landlord_app/constant/app_api_url.dart';
 import 'package:imusa04_landlord_app/constant/const_string.dart';
@@ -111,9 +113,19 @@ class TenantServicesMetersController extends GetxController {
         futures.add(Future.value(null));
       }
 
+      // Bins come from /bin-collections (not the old council.bins text).
+      futures.add(propertyId.value.isNotEmpty
+          ? BinCollectionApi.fetch(propertyId.value)
+          : Future.value(null));
+
       final results = await Future.wait(futures);
       final utilitiesResp = results[0];
       final councilParkingResp = results[1];
+      final bins = results[2] as List<BinScheduleModel>?;
+      final configuredBins = (bins ?? const <BinScheduleModel>[])
+          .where((b) => b.isConfigured)
+          .map((b) => '${b.type.label}: ${b.frequency} · ${b.day}')
+          .join('\n');
 
       final List<ServiceMeterCategoryModel> list = [];
 
@@ -230,7 +242,7 @@ class TenantServicesMetersController extends GetxController {
                 ServiceMeterDetailRowModel(label: ConstString.authorityLabel, value: council['authority']?.toString() ?? '-'),
                 ServiceMeterDetailRowModel(label: ConstString.taxBandLabel, value: council['taxBand']?.toString() ?? '-'),
                 ServiceMeterDetailRowModel(label: ConstString.reference, value: council['reference']?.toString() ?? '-'),
-                ServiceMeterDetailRowModel(label: ConstString.binsLabel, value: council['bins']?.toString() ?? '-'),
+                ServiceMeterDetailRowModel(label: ConstString.binsLabel, value: configuredBins.isNotEmpty ? configuredBins : '-'),
                 ServiceMeterDetailRowModel(label: ConstString.contactLabel, value: council['contact']?.toString() ?? '-'),
               ],
             ));

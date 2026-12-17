@@ -86,7 +86,7 @@ class TenantServicesMetersDetailsScreen
                                     fontWeight: FontWeight.w700,
                                     textColor: ConstColor.titleColor,
                                     textAlign: TextAlign.right,
-                                    maxLine: 3,
+                                    maxLine: 6, // Bins can list up to 5 lines
                                   ),
                                 ),
                               ],

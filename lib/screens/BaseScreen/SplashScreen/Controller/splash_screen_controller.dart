@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 import '../../../../routes/app_routes/app_routes.dart';
+import '../../../../service/SocketService/socket_service.dart';
 import '../../../../service/storage/storage_services.dart';
 
 class SplashScreenController extends GetxController {
@@ -20,6 +21,7 @@ class SplashScreenController extends GetxController {
           : await StorageServices.instance.getToken();
 
       if (token.isNotEmpty) {
+        SocketService.connect();
         Get.offAllNamed(AppRoutes.navBar);
       } else if (await StorageServices.instance.getAppFirstTime()) {
         // First launch after install: show onboarding once.

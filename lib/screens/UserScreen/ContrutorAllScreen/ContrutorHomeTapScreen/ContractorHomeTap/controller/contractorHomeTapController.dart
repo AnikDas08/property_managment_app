@@ -7,6 +7,7 @@ import 'package:imusa04_landlord_app/screens/BaseScreen/NavBar/controller/navbar
 import 'package:imusa04_landlord_app/screens/UserScreen/ContrutorAllScreen/ContrutorJobTap/ContrutorJobTapScreen/controller/contrutorJobTapController.dart';
 import 'package:imusa04_landlord_app/service/api/api_service.dart';
 import 'package:imusa04_landlord_app/utils/log_print.dart';
+import '../../../../../BaseScreen/NotificationScreen/controller/notification_controller.dart';
 
 
 class ContractorHomeTapController extends GetxController {
@@ -50,7 +51,10 @@ class ContractorHomeTapController extends GetxController {
             contractorImage.value = contractorInfo['profileImage'] ?? '';
           }
 
-          unreadNotificationsCount.value = data['unreadNotificationsCount'] ?? 0;
+          // Badge comes only from GET /notifications meta.unreadCount —
+          // the dashboard's unreadNotificationsCount is not used (it
+          // briefly showed a wrong "9+").
+          NotificationController.refreshBadge();
 
           // Parse next schedule
           final nextSchedule = data['nextSchedule'];

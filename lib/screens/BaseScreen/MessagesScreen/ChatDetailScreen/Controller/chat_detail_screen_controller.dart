@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../../constant/app_api_url.dart';
+import '../../../../../service/SocketService/socket_service.dart';
 import '../../../../../service/api/api_service.dart';
 import '../../../../../service/storage/storage_services.dart';
 import '../../../../../utils/log_print.dart';
@@ -30,6 +31,70 @@ class ChatDetailScreenController extends GetxController {
         ? Get.arguments as ConversationModel
         : const ConversationModel(id: '', title: 'Chat', subtitleLines: []);
     _loadCurrentUserId().then((_) => fetchMessages());
+    SocketService.onUserEvent(SocketEvents.newMessage, _onSocketMessage);
+  }
+
+  /// `newMessage::<userId>` — the event is per user, not per chat, so keep
+  /// only messages for this conversation.
+  void _onSocketMessage(dynamic data) {
+    debugPrint('💬 Socket newMessage: $data');
+    final json = socketMap(data, const ['message', 'data']);
+    if (json == null) return;
+
+    final chatId = _chatIdOf(json);
+    if (chatId.isNotEmpty && chatId != conversation.id) return;
+    if (chatId.isEmpty) {
+      // Unknown shape: just reload this chat.
+      fetchMessages();
+      return;
+    }
+
+    final msg = ChatMessageModel.fromJson(
+      json,
+      currentUserId: currentUserId.value,
+      peerId: conversation.peerId,
+    );
+    if (msg.id.isNotEmpty && messages.any((m) => m.id == msg.id)) return;
+    if (msg.isMe) {
+      // Our own send: replace the local fallback bubble if there is one.
+      final i = messages.indexWhere(
+        (m) => m.id.isEmpty && m.isMe && m.text == msg.text,
+      );
+      if (i >= 0) {
+        messages[i] = msg;
+        return;
+      }
+    }
+
+    messages.insert(0, msg);
+    _stickToBottom();
+    if (!msg.isMe) _markReadOnServer();
+  }
+
+  /// A message that arrives over the socket is still unread on the server.
+  /// Opening a chat (GET /messages/:chatId) marks it read, so call it again
+  /// quietly. Kept in [pendingMarkRead] so the list waits for it on back.
+  static Future<void>? pendingMarkRead;
+
+  void _markReadOnServer() {
+    final chatId = conversation.id;
+    if (chatId.isEmpty) return;
+    final previous = pendingMarkRead ?? Future<void>.value();
+    pendingMarkRead = previous.then((_) async {
+      try {
+        await ApiServices.instance.getServices(
+          AppApiUrl.instance.messagesByChatId(chatId),
+        );
+      } catch (e) {
+        errorLog('_markReadOnServer', e);
+      }
+    });
+  }
+
+  static String _chatIdOf(Map<String, dynamic> json) {
+    final chat = json['chatId'] ?? json['chat'];
+    if (chat is Map) return (chat['_id'] ?? chat['id'] ?? '').toString();
+    return chat?.toString() ?? '';
   }
 
   Future<void> _loadCurrentUserId() async {
@@ -207,7 +272,10 @@ class ChatDetailScreenController extends GetxController {
             peerId: conversation.peerId,
             forceIsMe: true,
           );
-          messages.insert(0, sent);
+          // The socket echo may have added it already.
+          if (sent.id.isEmpty || !messages.any((m) => m.id == sent.id)) {
+            messages.insert(0, sent);
+          }
           _stickToBottom();
           _syncChatListPreview(
             preview: sent.text.trim().isNotEmpty ? sent.text : preview,
@@ -246,8 +314,9 @@ class ChatDetailScreenController extends GetxController {
 
   @override
   void onClose() {
+    SocketService.offUserEvent(SocketEvents.newMessage, _onSocketMessage);
     if (Get.isRegistered<MessagesListScreenController>()) {
-      Get.find<MessagesListScreenController>().fetchChats();
+      Get.find<MessagesListScreenController>().refreshAfterChat(conversation.id);
     }
     messageController.dispose();
     scrollController.dispose();

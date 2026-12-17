@@ -216,7 +216,7 @@ String _getDomain() {
   const String localServer = "http://10.10.13.21:5000"; // 🟡 local Server
 
   try {
-    return localServer; // switch to liveServer for production
+    return liveServer; // switch to localServer for local testing
   } catch (e) {
     errorLog("_getDomain", e);
     return liveServer;

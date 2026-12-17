@@ -94,11 +94,7 @@ class HomeController extends GetxController {
     }
   }
 
-  void refreshUnreadCount() {
-    if (Get.isRegistered<NotificationController>()) {
-      unreadNotificationCount.value = Get.find<NotificationController>().unreadCount;
-    }
-  }
+  void refreshUnreadCount() => NotificationController.refreshBadge();
 
   void onAttentionItemTap(AttentionItemModel item) {
     switch (item.kind) {
@@ -161,8 +157,10 @@ class HomeController extends GetxController {
         final data = response['data'] as Map<String, dynamic>?;
         if (data != null) {
           // 1. Unread notifications count
-          unreadNotificationCount.value =
-              (data['unreadNotificationsCount'] as num?)?.toInt() ?? 0;
+          // Badge comes only from GET /notifications meta.unreadCount —
+          // the dashboard's unreadNotificationsCount is not used (it
+          // briefly showed a wrong "9+").
+          NotificationController.refreshBadge();
 
           // 2. Income overview
           if (data['incomeOverview'] != null) {

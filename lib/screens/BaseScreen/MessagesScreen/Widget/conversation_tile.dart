@@ -139,7 +139,14 @@ class ConversationModel {
         : null;
 
     final communicationType = json['communicationType']?.toString();
-    final tag = _tagForType(communicationType);
+    // Tag = the other person's role (e.g. Landlord for a tenant). The chat's
+    // communicationType is only the category, so use it as a fallback.
+    final peerRole = peer?['role']?.toString();
+    final tag = _tagForType(
+      peerRole != null && peerRole.trim().isNotEmpty
+          ? peerRole
+          : communicationType,
+    );
 
     final unread = (json['unreadCount'] as num?)?.toInt() ?? 0;
 
@@ -154,7 +161,7 @@ class ConversationModel {
       communicationType: communicationType,
       referenceId: json['referenceId']?.toString(),
       peerId: peer?['_id']?.toString() ?? peer?['id']?.toString(),
-      peerRole: peer?['role']?.toString(),
+      peerRole: peerRole,
       lastMessageAt: lastMessageAt,
       isGroup: participants.length > 1,
       rawData: json,
@@ -164,6 +171,8 @@ class ConversationModel {
   static String? _tagForType(String? type) {
     if (type == null || type.isEmpty) return null;
     switch (type.toLowerCase()) {
+      case 'landlord':
+        return 'Landlord';
       case 'tenant':
         return 'Tenant';
       case 'contractor':

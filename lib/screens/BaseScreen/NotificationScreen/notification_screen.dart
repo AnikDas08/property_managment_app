@@ -35,7 +35,7 @@ class NotificationScreen extends GetView<NotificationController> {
           Obx(
             () => _NotificationTabBar(
               selectedIndex: controller.selectedTabIndex.value,
-              unreadCount: controller.unreadCount,
+              unreadCount: controller.metaUnreadCount.value,
               onChanged: controller.selectTab,
             ),
           ),

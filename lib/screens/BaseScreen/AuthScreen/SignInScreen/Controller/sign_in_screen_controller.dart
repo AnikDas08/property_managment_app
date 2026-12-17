@@ -6,6 +6,7 @@ import '../../../../../service/api/non_auth_api.dart';
 import '../../../../../service/storage/storage_services.dart';
 import '../../../../../utils/app_role.dart';
 import '../../../../../widget/app_snack_bar/app_snack_bar.dart';
+import '../../../../../service/SocketService/socket_service.dart';
 
 class SignInScreenController extends GetxController {
   final formKey = GlobalKey<FormState>();
@@ -47,6 +48,8 @@ class SignInScreenController extends GetxController {
           await _storage.setLogDedData(userData);
           selectedUserRole = appUserTypeFromString(role);
           
+          SocketService.connect();
+
           AppSnackBar.success(data["message"] ?? "Login successfully");
           
           Get.offAllNamed(AppRoutes.navBar);

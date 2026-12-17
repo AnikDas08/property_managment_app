@@ -5,6 +5,7 @@ import '../../../../../../service/api/api_service.dart';
 import '../../../../../../utils/log_print.dart';
 import '../../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../../screens/BaseScreen/NavBar/controller/navbar_controller.dart';
+import '../../../../../BaseScreen/NotificationScreen/controller/notification_controller.dart';
 
 class TenantMainHomeController extends GetxController {
   final isLoading = false.obs;
@@ -51,8 +52,10 @@ class TenantMainHomeController extends GetxController {
           }
 
           // 2. Unread notifications count
-          unreadNotificationsCount.value =
-              (data['unreadNotificationsCount'] as num?)?.toInt() ?? 0;
+          // Badge comes only from GET /notifications meta.unreadCount —
+          // the dashboard's unreadNotificationsCount is not used (it
+          // briefly showed a wrong "9+").
+          NotificationController.refreshBadge();
 
           // 3. Active Tenancy
           final activeTenancy = data['activeTenancy'] as Map<String, dynamic>?;
