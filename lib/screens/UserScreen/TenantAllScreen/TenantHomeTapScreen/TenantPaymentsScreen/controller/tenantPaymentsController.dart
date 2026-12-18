@@ -5,6 +5,7 @@ import 'package:imusa04_landlord_app/service/api/api_service.dart';
 import 'package:imusa04_landlord_app/utils/log_print.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:app_links/app_links.dart';
+import 'package:imusa04_landlord_app/utils/currency_utils.dart';
 
 class TenantPaymentRecordModel {
   final String id;
@@ -102,12 +103,12 @@ class TenantPaymentsController extends GetxController {
   final isLoading = false.obs;
   final RxInt selectedTab = 0.obs; // 0: Rent, 1: Extra charges, 2: Maintenance
 
-  final RxString rentBalance = '\$0'.obs;
+  final RxString rentBalance = '£0'.obs;
   final RxString billOutstandingLabel = 'Settled'.obs;
   final RxString nextPaymentDueDate = ''.obs;
   final RxString nextRentDueId = ''.obs;
   final RxBool hasOutstanding = false.obs;
-  final RxString currencySymbol = '\$'.obs;
+  final RxString currencySymbol = kGbp.obs;
 
   final RxList<TenantPaymentRecordModel> records = <TenantPaymentRecordModel>[].obs;
   
@@ -169,9 +170,9 @@ class TenantPaymentsController extends GetxController {
         if (data != null) {
           // Summary
           final summary = data['summary'] as Map<String, dynamic>?;
-          String symbol = '\$';
+          String symbol = kGbp;
           if (summary != null) {
-            symbol = summary['currencySymbol']?.toString() ?? '\$';
+            symbol = toGbp(summary['currencySymbol']?.toString() ?? kGbp);
             currencySymbol.value = symbol;
 
             final totalDue = (summary['totalDue'] as num?)?.toDouble() ?? 0.0;

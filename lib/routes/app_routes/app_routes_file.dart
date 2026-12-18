@@ -412,6 +412,8 @@ List<GetPage> appRouteFile = <GetPage>[
   // app_routes_file.dar
   GetPage(name: AppRoutes.unitDetailScreen, page: () => const UnitDetailScreen()),
   GetPage(name: AppRoutes.addUnitScreen, page: () => const AddUnitScreen(), binding: BindingsBuilder(() => Get.put(UnitDetailController())),),
+  // Same form in edit mode; UnitDetailController is already alive from the unit detail screen.
+  GetPage(name: AppRoutes.editUnitScreen, page: () => const AddUnitScreen()),
   GetPage(name: AppRoutes.keysAccessScreen, page: () => const KeysAccessScreen()),
   GetPage(name: AppRoutes.addKeySetScreen, page: () => const KeySetFormScreen()),
   GetPage(name: AppRoutes.editKeySetScreen, page: () => const KeySetFormScreen()),

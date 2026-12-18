@@ -12,6 +12,7 @@ import '../../../DrawerAllScreen/SmartReminders/model/smart_reminder_model.dart'
 import '../../Finance/controller/finance_controller.dart';
 import '../../Maintenance/controller/maintenance_controller.dart';
 import '../model/home_dashboard_model.dart';
+import 'package:imusa04_landlord_app/utils/currency_utils.dart';
 
 class HomeController extends GetxController {
   final isLoading = false.obs;
@@ -193,9 +194,9 @@ class HomeController extends GetxController {
                   title: (overdueRent['title'] ??
                           '${overdueRent['count'] ?? 0} overdue rent')
                       .toString(),
-                  subtitle: (overdueRent['subtitle'] ??
+                  subtitle: toGbp((overdueRent['subtitle'] ??
                           '${overdueRent['formattedAmount'] ?? ''} to collect')
-                      .toString(),
+                      .toString()),
                   actionRoute: overdueRent['actionRoute']?.toString(),
                 ),
               );

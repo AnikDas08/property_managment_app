@@ -1,3 +1,5 @@
+import 'package:imusa04_landlord_app/utils/currency_utils.dart';
+
 class TenantModel {
   final String id;
   final String name;
@@ -293,7 +295,7 @@ class PropertyModel {
       monthlyRent: rent,
       unitsCountOverride: totalUnits,
       occupiedUnitsCountOverride: occupiedUnits,
-      formattedMonthlyRent: json['formattedMonthlyRent']?.toString(),
+      formattedMonthlyRent: toGbpOrNull(json['formattedMonthlyRent']?.toString()),
       formattedOccupancyRate: json['formattedOccupancyRate']?.toString(),
       occupancyBadge: json['occupancyBadge']?.toString() ??
           json['occupancyStatus']?.toString(),

@@ -106,11 +106,24 @@ class KeysAccessScreen extends GetView<UnitDetailController> {
                         ),
                         SizedBox(width: 10.w),
                         Expanded(
-                          child: CustomText(
-                            title: k.keyType,
-                            textSize: 13.sp,
-                            fontWeight: FontWeight.w600,
-                            textColor: ConstColor.titleColor,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CustomText(
+                                title: k.keyType,
+                                textSize: 13.sp,
+                                fontWeight: FontWeight.w600,
+                                textColor: ConstColor.titleColor,
+                              ),
+                              if (k.heldBy.trim().isNotEmpty) ...[
+                                SizedBox(height: 2.h),
+                                CustomText(
+                                  title: 'Held by ${_capitalize(k.heldBy.trim())}',
+                                  textSize: 11.sp,
+                                  textColor: ConstColor.bodyColor,
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                         Icon(
@@ -130,3 +143,7 @@ class KeysAccessScreen extends GetView<UnitDetailController> {
     );
   }
 }
+
+/// "tenant" → "Tenant", "landlord" → "Landlord".
+String _capitalize(String v) =>
+    v.isEmpty ? v : v[0].toUpperCase() + v.substring(1);

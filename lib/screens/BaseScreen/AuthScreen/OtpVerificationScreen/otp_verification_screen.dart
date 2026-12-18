@@ -75,10 +75,13 @@ class OtpVerificationScreen extends StatelessWidget {
                         GestureDetector(
                           onTap: controller.onResendCode,
                           child: CustomText(
-                            title: controller.secondsRemaining.value > 0
-                                ? "${ConstString.resendCode} · 00:${controller.secondsRemaining.value.toString().padLeft(2, '0')}"
-                                : ConstString.resendCode,
-                            textColor: controller.secondsRemaining.value > 0
+                            title: controller.isResending.value
+                                ? "Sending…"
+                                : controller.secondsRemaining.value > 0
+                                    ? "${ConstString.resendCode} · ${controller.countdownText}"
+                                    : ConstString.resendCode,
+                            textColor: controller.isResending.value ||
+                                    controller.secondsRemaining.value > 0
                                 ? ConstColor.bodyColor
                                 : ConstColor.primaryColor,
                             textSize: 13.sp,

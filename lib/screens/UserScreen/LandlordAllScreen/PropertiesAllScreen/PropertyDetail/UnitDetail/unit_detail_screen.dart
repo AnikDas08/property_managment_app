@@ -200,11 +200,40 @@ class _OverviewTab extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CustomText(
-                      title: unit.name,
-                      textSize: 18.sp,
-                      fontWeight: FontWeight.w700,
-                      textColor: ConstColor.titleColor,
+                    Row(
+                      children: [
+                        Expanded(
+                          child: CustomText(
+                            title: unit.name,
+                            textSize: 18.sp,
+                            fontWeight: FontWeight.w700,
+                            textColor: ConstColor.titleColor,
+                          ),
+                        ),
+                        GestureDetector(
+                          onTap: controller.openEditUnit,
+                          child: Container(
+                            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                            decoration: BoxDecoration(
+                              color: ConstColor.primaryColor.withAlpha(20),
+                              borderRadius: BorderRadius.circular(8.r),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.edit_outlined, size: 14.sp, color: ConstColor.primaryColor),
+                                SizedBox(width: 4.w),
+                                CustomText(
+                                  title: 'Edit',
+                                  textSize: 12.sp,
+                                  fontWeight: FontWeight.w600,
+                                  textColor: ConstColor.primaryColor,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     SizedBox(height: 2.h),
                     CustomText(

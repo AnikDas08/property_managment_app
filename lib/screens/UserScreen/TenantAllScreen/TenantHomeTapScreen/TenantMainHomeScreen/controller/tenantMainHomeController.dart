@@ -6,6 +6,7 @@ import '../../../../../../utils/log_print.dart';
 import '../../../../../../routes/app_routes/app_routes.dart';
 import '../../../../../../screens/BaseScreen/NavBar/controller/navbar_controller.dart';
 import '../../../../../BaseScreen/NotificationScreen/controller/notification_controller.dart';
+import 'package:imusa04_landlord_app/utils/currency_utils.dart';
 
 class TenantMainHomeController extends GetxController {
   final isLoading = false.obs;
@@ -71,17 +72,17 @@ class TenantMainHomeController extends GetxController {
           // 4. Next Rent Due
           final nextRentDue = data['nextRentDue'] as Map<String, dynamic>?;
           if (nextRentDue != null) {
-            rentAmount.value = (nextRentDue['amountFormatted'] ??
-                    '\$${nextRentDue['amount'] ?? 0}')
-                .toString();
+            rentAmount.value = toGbp((nextRentDue['amountFormatted'] ??
+                    '£${nextRentDue['amount'] ?? 0}')
+                .toString());
             rentDueDate.value = (nextRentDue['dueDateFormatted'] ?? '').toString();
             final lastPaidText = nextRentDue['lastPaidText'];
             final lastPaidAmount = nextRentDue['lastPaidAmount'];
             final lastPaidDate = nextRentDue['lastPaidDate'];
             if (lastPaidText != null) {
-              lastPaidInfo.value = 'Last paid: $lastPaidText';
+              lastPaidInfo.value = 'Last paid: ${toGbp(lastPaidText.toString())}';
             } else if (lastPaidAmount != null && lastPaidDate != null) {
-              lastPaidInfo.value = 'Last paid: \$$lastPaidAmount on $lastPaidDate';
+              lastPaidInfo.value = 'Last paid: £$lastPaidAmount on $lastPaidDate';
             } else {
               lastPaidInfo.value = 'No recent payment recorded';
             }
@@ -97,9 +98,9 @@ class TenantMainHomeController extends GetxController {
                 pendingChargeTitle.value = (firstItem['title'] ?? '').toString();
                 pendingChargeDueDate.value =
                     (firstItem['dueDateFormatted'] ?? '').toString();
-                pendingChargeAmount.value = (firstItem['amountFormatted'] ??
-                        '\$${firstItem['amount'] ?? 0}')
-                    .toString();
+                pendingChargeAmount.value = toGbp((firstItem['amountFormatted'] ??
+                        '£${firstItem['amount'] ?? 0}')
+                    .toString());
                 hasPendingCharge.value = true;
               }
             } else {

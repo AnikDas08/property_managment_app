@@ -53,7 +53,7 @@ class AboutScreen extends StatelessWidget {
                     ),
                     SizedBox(height: 16.h),
                     CustomText(
-                      title: "Landlord HQ",
+                      title: "26HQ",
                       textSize: 22.sp,
                       fontWeight: FontWeight.w700,
                       textColor: ConstColor.titleColor,
@@ -137,7 +137,7 @@ class AboutScreen extends StatelessWidget {
                     ),
                     SizedBox(height: 40.h),
                     CustomText(
-                      title: "© 2025 Landlord HQ Ltd. All rights reserved.",
+                      title: "© 2025 26HQ Ltd. All rights reserved.",
                       textSize: 12.sp,
                       fontWeight: FontWeight.w400,
                       textColor: ConstColor.bodyColor,

@@ -19,6 +19,7 @@ class AppApiUrl {
   final String singIn = "/auth/login";
   final String forgotPassword = "/auth/forget-password";
   final String forgotVerifyOtp = "/auth/verify-email";
+  final String resendOtp = "/auth/resend-otp";
   final String resetPassword = "/auth/reset-password";
 
   // ==================== Home Screen ====================

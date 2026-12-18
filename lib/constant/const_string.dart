@@ -1,5 +1,5 @@
 class ConstString {
-  static const splashTitle = 'Landlord HQ';
+  static const splashTitle = '26HQ';
   static const skip = 'Skip';
   static const next = 'Next';
   static const getStarted = 'Get Started';
@@ -10,7 +10,7 @@ class ConstString {
   static const onboardingTitle3 = 'Never Miss Important Things';
   static const onboardingSubTitle3 ='Smart reminders for certificates, inspections, rent, and more.';
   static const signInTitle = 'Welcome Back!';
-  static const signInSubtitle = 'Sign in to continue to Landlord HQ';
+  static const signInSubtitle = 'Sign in to continue to 26HQ';
   static const emailOrPhone = 'Email or Phone';
   static const password = 'Password';
   static const forgotPassword = 'Forgot Password?';
@@ -30,7 +30,7 @@ class ConstString {
   static const resendCode = 'Resend code';
   static const verify = 'Verify';
   static const createNewPasswordTitle = 'Create New Password';
-  static const createNewPasswordSubtitle = "Choose a strong password you haven't used on Landlord HQ before.";
+  static const createNewPasswordSubtitle = "Choose a strong password you haven't used on 26HQ before.";
   static const newPassword = 'New password';
   static const confirmPassword = 'Confirm password';
   static const updatePassword = 'Update Password';

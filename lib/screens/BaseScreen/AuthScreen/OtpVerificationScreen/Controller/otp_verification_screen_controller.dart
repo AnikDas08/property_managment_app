@@ -11,7 +11,17 @@ import '../../../../../widget/app_snack_bar/app_snack_bar.dart';
 class OtpVerificationScreenController extends GetxController {
   final otpController = TextEditingController();
   final RxBool isLoading = false.obs;
-  final RxInt secondsRemaining = 59.obs;
+  /// Resend cooldown: 2.5 minutes.
+  static const int resendCooldownSeconds = 150;
+  final RxInt secondsRemaining = resendCooldownSeconds.obs;
+
+  /// `02:30` style countdown text.
+  String get countdownText {
+    final s = secondsRemaining.value;
+    final m = (s ~/ 60).toString().padLeft(2, '0');
+    final sec = (s % 60).toString().padLeft(2, '0');
+    return '$m:$sec';
+  }
   Timer? _timer;
 
   late final String email;
@@ -30,7 +40,7 @@ class OtpVerificationScreenController extends GetxController {
   }
 
   void _startTimer() {
-    secondsRemaining.value = 59;
+    secondsRemaining.value = resendCooldownSeconds;
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (secondsRemaining.value == 0) {
@@ -108,29 +118,50 @@ class OtpVerificationScreenController extends GetxController {
     }
   }
 
-  void onResendCode() async {
-    if (secondsRemaining.value > 0) return;
-    otpController.clear();
-    
-    // Resend OTP logic depending on the purpose
+  final RxBool isResending = false.obs;
+
+  /// POST /auth/resend-otp {email} — same for sign up and reset password.
+  /// The countdown restarts only when the server accepted the request.
+  Future<void> onResendCode() async {
+    if (secondsRemaining.value > 0 || isResending.value) return;
+    if (email.isEmpty) {
+      AppSnackBar.error("Email not found. Please go back and try again.");
+      return;
+    }
+
+    isResending.value = true;
     try {
-      isLoading.value = true;
-      if (purpose == 'signUp') {
-        // usually it's resend-otp or we can just ignore it for now or call signup again, but we leave it as TODO or call forgetPassword
-      } else if (purpose == 'resetPassword') {
-        final response = await _api.post(
-          AppApiUrl.instance.forgotPassword,
-          data: {"email": email},
+      final response = await _api.post(
+        AppApiUrl.instance.resendOtp,
+        data: {"email": email},
+      );
+      final data = response.data;
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          data is Map &&
+          data["success"] == true) {
+        otpController.clear();
+        _startTimer();
+        AppSnackBar.success(
+          data["message"]?.toString() ?? "A new code has been sent to your email.",
         );
-        if (response.statusCode == 200 || response.statusCode == 201) {
-          AppSnackBar.success("A password reset OTP has been sent to your email.");
-        }
+      } else {
+        AppSnackBar.error(
+          (data is Map ? data["message"]?.toString() : null) ??
+              "Failed to resend code",
+        );
       }
-      _startTimer();
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      AppSnackBar.error(
+        e.response == null
+            ? "Network error. Please check your connection."
+            : (data is Map ? data["message"]?.toString() : null) ??
+                "Failed to resend code",
+      );
     } catch (e) {
       AppSnackBar.error("Failed to resend code");
     } finally {
-      isLoading.value = false;
+      isResending.value = false;
     }
   }
 

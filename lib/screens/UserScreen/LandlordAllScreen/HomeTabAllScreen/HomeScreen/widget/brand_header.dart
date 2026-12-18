@@ -1,9 +1,7 @@
 // lib/common_widget/appbar/brand_header.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../../../constant/const_color.dart';
-import '../../../../../../constant/const_icons.dart';
 import '../../../../../../widget/text/custom_text.dart';
 
 /// GlobalAppBar centerWidget — reused across every role's main tab screens.
@@ -18,21 +16,12 @@ class BrandHeader extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          width: 32.r,
-          height: 32.r,
-          decoration: BoxDecoration(
-            color: ConstColor.primaryColor,
-            borderRadius: BorderRadius.circular(8.r),
-          ),
-          child: Center(
-            child: SvgPicture.asset(
-              ConstIcons.homeTabIcon,
-              width: 18.sp,
-              height: 18.sp,
-              colorFilter: const ColorFilter.mode(Colors.white, BlendMode.srcIn),
-            ),
-          ),
+        // App icon (26HQ logo) — 44×44, margins cropped so the logo reads larger.
+        Image.asset(
+          'assets/images/app_launcher_icon.png',
+          width: 44.r,
+          height: 44.r,
+          fit: BoxFit.contain,
         ),
         SizedBox(width: 8.w),
         Column(

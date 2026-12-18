@@ -88,6 +88,7 @@ class AppRoutes {
   static const roomItemsScreen = '/roomItemsScreen';
   static const unitDetailScreen = '/unitDetailScreen';
   static const addUnitScreen = '/addUnitScreen';
+  static const editUnitScreen = '/editUnitScreen';
   static const keysAccessScreen = '/keysAccessScreen';
   static const addKeySetScreen = '/addKeySetScreen';
   static const editKeySetScreen = '/editKeySetScreen';

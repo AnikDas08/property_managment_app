@@ -69,7 +69,7 @@ class TenantActiveTenancyController extends GetxController {
               flatLayoutDetail.value = '$beds Beds · $baths Baths';
 
               final rent = flat['rentPerMonth'] ?? data['rentAmount'] ?? 0;
-              monthlyRentDetail.value = '\$$rent /month';
+              monthlyRentDetail.value = '£$rent /month';
             } else {
               propertyTitle.value = propName;
             }
@@ -77,7 +77,7 @@ class TenantActiveTenancyController extends GetxController {
 
           // Lease / Tenancy details
           final deposit = data['securityDeposit'] ?? data['advanceRent'] ?? 0;
-          tenancyDepositDetail.value = '\$$deposit';
+          tenancyDepositDetail.value = '£$deposit';
 
           final scheme = data['depositProtectionScheme']?.toString() ?? '';
           if (scheme.isNotEmpty) {

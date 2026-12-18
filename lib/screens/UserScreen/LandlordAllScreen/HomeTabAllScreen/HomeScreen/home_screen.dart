@@ -33,7 +33,7 @@ class HomeScreen extends GetView<HomeController> {
           ),
         ),
         centerWidget: BrandHeader(
-          title: ConstString.splashTitle,
+          title: ConstString.landlord,
           tagline: ConstString.homeAppTagline,
         ),
         actions: [
@@ -151,9 +151,8 @@ class _IncomeOverviewCard extends StatelessWidget {
                 ),
                 SizedBox(height: 6.h),
                 CustomText(
-                  title: data.formattedMonthlyIncome.isNotEmpty
-                      ? data.formattedMonthlyIncome
-                      : '${data.currency}${data.monthlyIncome.toStringAsFixed(0).replaceAllMapped(RegExp(r"(\d{1,3})(?=(\d{3})+(?!\d))"), (Match m) => "${m[1]},")}',
+                  // Always £ — server's formatted string/currency comes as "$".
+                  title: _formatGbp(data.monthlyIncome),
                   textSize: 30.sp,
                   fontWeight: FontWeight.w800,
                   textColor: Colors.white,
@@ -351,9 +350,8 @@ class _LegendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displayAmount = (formattedAmount != null && formattedAmount!.isNotEmpty)
-        ? formattedAmount!
-        : '£${amount.toStringAsFixed(0)}';
+    // Always £ — server's formatted amounts come with "$".
+    final displayAmount = _formatGbp(amount);
 
     return Row(
       children: [
@@ -576,3 +574,12 @@ class _AttentionTile extends StatelessWidget {
 }
 
 typedef _ReminderTile = HomeReminderTile;
+
+/// Formats an amount as GBP, e.g. 12500 → "£12,500".
+String _formatGbp(double amount) {
+  final digits = amount.toStringAsFixed(0).replaceAllMapped(
+        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+        (Match m) => '${m[1]},',
+      );
+  return '£$digits';
+}

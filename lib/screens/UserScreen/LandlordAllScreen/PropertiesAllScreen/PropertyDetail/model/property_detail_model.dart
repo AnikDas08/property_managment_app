@@ -1,5 +1,6 @@
 // lib/screens/UserScreen/LandlordAllScreen/PropertyDetail/model/property_detail_model.dart
 import 'package:flutter/material.dart';
+import 'package:imusa04_landlord_app/utils/currency_utils.dart';
 
 class UnitDetailModel {
   final String id;
@@ -94,8 +95,8 @@ class UnitDetailModel {
       photoUrl: photo,
       tenantId: tenantId,
       status: json['status']?.toString(),
-      formattedRent: json['formattedRentPerMonth']?.toString() ??
-          json['formattedRent']?.toString(),
+      formattedRent: toGbpOrNull(json['formattedRentPerMonth']?.toString() ??
+          json['formattedRent']?.toString()),
       beds: beds,
       baths: baths,
       sqft: sqft,
@@ -249,7 +250,7 @@ class PropertyTenantModel {
       emergencyContact: emergency,
       address: address,
       status: status,
-      formattedRent: json['formattedRent']?.toString(),
+      formattedRent: toGbpOrNull(json['formattedRent']?.toString()),
       leaseStartDate: json['leaseStartDate'] != null
           ? DateTime.tryParse(json['leaseStartDate'].toString())
           : null,

@@ -19,9 +19,18 @@ class AddUnitScreen extends GetView<UnitDetailController> {
 
   @override
   Widget build(BuildContext context) {
+    // Captured once so the form doesn't flip back to "add" while popping after save.
+    final isEdit = controller.isEditingUnit;
+    final unitTypes = [
+      ...UnitDetailController.unitTypeOptions,
+      if (!UnitDetailController.unitTypeOptions
+          .contains(controller.formUnitTypeStr.value))
+        controller.formUnitTypeStr.value,
+    ];
+
     return Scaffold(
       backgroundColor: ConstColor.screenBackground,
-      appBar: GlobalAppBar(title: ConstString.addUnit),
+      appBar: GlobalAppBar(title: isEdit ? 'Edit unit' : ConstString.addUnit),
       body: SafeArea(
         child: Obx(
           () => ListView(
@@ -105,7 +114,7 @@ class AddUnitScreen extends GetView<UnitDetailController> {
                   ),
                 ),
                 SizedBox(height: 14.h),
-              ] else ...[
+              ] else if (!isEdit) ...[
                 CustomDropdownField<PropertyModel>(
                   label: 'Property',
                   value: controller.selectedProperty.value,
@@ -123,7 +132,8 @@ class AddUnitScreen extends GetView<UnitDetailController> {
                 ),
                 SizedBox(height: 12.h),
               ],
-              if (controller.formPhotoPaths.isNotEmpty) ...[
+              // Photos are managed in the unit's Photos tab when editing.
+              if (!isEdit && controller.formPhotoPaths.isNotEmpty) ...[
                 SizedBox(
                   height: 80.h,
                   child: ListView.separated(
@@ -166,7 +176,7 @@ class AddUnitScreen extends GetView<UnitDetailController> {
                 ),
                 SizedBox(height: 10.h),
               ],
-              GestureDetector(
+              if (!isEdit) GestureDetector(
                 onTap: () => controller.addUnitPhoto(forForm: true),
                 child: Container(
                   width: double.infinity,
@@ -202,7 +212,7 @@ class AddUnitScreen extends GetView<UnitDetailController> {
                   ),
                 ),
               ),
-              SizedBox(height: 16.h),
+              if (!isEdit) SizedBox(height: 16.h),
               CustomTextFormField(
                 fromTitle: 'Unit name',
                 textController: controller.unitNameController,
@@ -271,29 +281,9 @@ class AddUnitScreen extends GetView<UnitDetailController> {
               Row(
                 children: [
                   Expanded(
-                    child: CustomDropdownField<int>(
-                      label: 'Floor',
-                      value: controller.formFloorNumber.value,
-                      hintText: 'Select floor',
-                      items: List.generate(
-                        21,
-                        (i) => DropdownMenuItem(
-                          value: i,
-                          child: CustomText(
-                            title: i == 0
-                                ? 'Ground (0)'
-                                : (i == 1
-                                    ? '1st Floor (1)'
-                                    : (i == 2
-                                        ? '2nd Floor (2)'
-                                        : (i == 3
-                                            ? '3rd Floor (3)'
-                                            : '$i-th Floor ($i)'))),
-                            textSize: 14.sp,
-                          ),
-                        ),
-                      ),
-                      onChanged: (v) => controller.formFloorNumber.value = v,
+                    child: CustomTextFormField(
+                      fromTitle: 'Floor',
+                      textController: controller.floorController,
                     ),
                   ),
                   SizedBox(width: 12.w),
@@ -301,11 +291,6 @@ class AddUnitScreen extends GetView<UnitDetailController> {
                     child: CustomTextFormField(
                       fromTitle: 'Floor note',
                       textController: controller.floorNoteController,
-                      hintText: CustomText(
-                        title: 'e.g. Third floor, east facing',
-                        textColor: ConstColor.bodyColor,
-                        textSize: 14.sp,
-                      ),
                     ),
                   ),
                 ],
@@ -315,16 +300,7 @@ class AddUnitScreen extends GetView<UnitDetailController> {
                 label: 'Unit type',
                 value: controller.formUnitTypeStr.value,
                 hintText: 'Select unit type',
-                items: const [
-                  'Apartment',
-                  'Flat',
-                  'Studio',
-                  'Room',
-                  'Maisonette',
-                  'Penthouse',
-                  'Duplex',
-                  'Other',
-                ]
+                items: unitTypes
                     .map((t) => DropdownMenuItem(
                           value: t,
                           child: CustomText(title: t, textSize: 14.sp),
@@ -362,7 +338,7 @@ class AddUnitScreen extends GetView<UnitDetailController> {
                 child: CustomText(
                   title: controller.isSubmittingUnit.value
                       ? ConstString.saving
-                      : 'Save unit',
+                      : (isEdit ? 'Save changes' : 'Save unit'),
                   textColor: Colors.white,
                   textSize: 14.sp,
                   fontWeight: FontWeight.w600,

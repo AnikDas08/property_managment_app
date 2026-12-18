@@ -160,7 +160,7 @@ class ProfileScreenController extends GetxController {
           Icons.info_outline_rounded,
           selectedUserRole == AppUserType.landlord
               ? 'About'
-              : 'About Landlord HQ',
+              : 'About 26HQ',
           route: AppRoutes.aboutScreen,
         ),
         _item(

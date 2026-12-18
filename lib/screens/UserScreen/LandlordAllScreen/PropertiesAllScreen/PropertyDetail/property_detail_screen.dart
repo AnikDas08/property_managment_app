@@ -39,15 +39,7 @@ class PropertyDetailScreen extends GetView<PropertyDetailController> {
         backgroundColor: ConstColor.screenBackground,
         appBar: GlobalAppBar(
           title: property.name,
-          actions: controller.selectedTabIndex.value == 0
-              ? [
-                  AppBarTextAction(
-                    label: ConstString.addUnit,
-                    icon: Icons.add_rounded,
-                    onTap: controller.openAddUnit,
-                  ),
-                ]
-              : null,
+          // Top "Add unit" removed — the "Add" button beside "Flats & Units" does the same.
         ),
         body: Column(
           children: [
@@ -166,14 +158,9 @@ class _OverviewTab extends StatelessWidget {
           ),
           SizedBox(height: 14.h),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // "Flats & Units" title removed — only the Add button, on the right.
+            mainAxisAlignment: MainAxisAlignment.end,
             children: [
-              CustomText(
-                title: 'Flats & Units',
-                textSize: 15.sp,
-                fontWeight: FontWeight.w700,
-                textColor: ConstColor.titleColor,
-              ),
               GestureDetector(
                 onTap: controller.openAddUnit,
                 child: Container(
@@ -188,7 +175,7 @@ class _OverviewTab extends StatelessWidget {
                       Icon(Icons.add_rounded, size: 16.sp, color: ConstColor.primaryColor),
                       SizedBox(width: 4.w),
                       CustomText(
-                        title: 'Add Flat',
+                        title: 'Add',
                         textSize: 12.sp,
                         fontWeight: FontWeight.w600,
                         textColor: ConstColor.primaryColor,

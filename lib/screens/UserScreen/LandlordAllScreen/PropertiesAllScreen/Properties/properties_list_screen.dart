@@ -407,7 +407,7 @@ class _PropertyCard extends StatelessWidget {
                           ),
                           SizedBox(width: 8.w),
                           CustomText(
-                            title: ConstString.addUnit,
+                            title: ConstString.addLabel,
                             textSize: 13.sp,
                           ),
                         ],

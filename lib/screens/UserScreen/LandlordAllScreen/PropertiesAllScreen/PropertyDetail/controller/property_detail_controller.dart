@@ -32,6 +32,7 @@ import '../UnitDetail/controller/unit_detail_controller.dart';
 import '../model/bin_schedule_model.dart';
 import '../model/property_detail_model.dart';
 import '../model/service_model.dart';
+import 'package:imusa04_landlord_app/utils/currency_utils.dart';
 
 class PropertyDetailController extends GetxController {
   final Rx<PropertyModel?> property = Rx<PropertyModel?>(null);
@@ -241,7 +242,7 @@ class PropertyDetailController extends GetxController {
           statsTotalRent.value =
               (stats['totalRent'] as num?)?.toDouble() ?? 0.0;
           statsFormattedTotalRent.value =
-              stats['formattedTotalRent']?.toString() ?? '';
+              toGbp(stats['formattedTotalRent']?.toString() ?? '');
         } else {
           statsTotalUnits.value = loadedFlats.length;
           statsOccupied.value =

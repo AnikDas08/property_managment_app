@@ -31,7 +31,8 @@ class UnitDetailController extends GetxController {
   final bedsController = TextEditingController();
   final bathsController = TextEditingController();
   final sqftController = TextEditingController();
-  final Rx<int?> formFloorNumber = Rx<int?>(null);
+  /// Free-text floor (e.g. "3", "Ground"); see [_floorValue].
+  final floorController = TextEditingController();
   final floorNoteController = TextEditingController();
   final RxString formUnitTypeStr = 'Apartment'.obs;
   final RxString formFurnishedStr = 'furnished'.obs;
@@ -39,6 +40,26 @@ class UnitDetailController extends GetxController {
   final RxInt formCoverIndex = 0.obs;
   final canSubmitUnitRx = false.obs;
   final isSubmittingUnit = false.obs;
+
+  /// Unit type dropdown options (shared by add + edit).
+  static const List<String> unitTypeOptions = [
+    'Apartment',
+    'Flat',
+    'Studio',
+    'Room',
+    'Maisonette',
+    'Penthouse',
+    'Duplex',
+    'House',
+    'Other',
+  ];
+
+  /// Non-empty while the add-unit form is used to edit an existing flat.
+  final RxString editingUnitId = ''.obs;
+  bool get isEditingUnit => editingUnitId.value.isNotEmpty;
+
+  /// Raw GET /flats/:id data, used to prefill the edit form.
+  Map<String, dynamic> _flatRaw = const {};
 
   // Legacy enum fields kept for backwards compatibility
   final Rx<String?> formFloor = Rx<String?>(null);
@@ -197,6 +218,7 @@ class UnitDetailController extends GetxController {
       if (response == null || response['success'] != true) return;
       final data = response['data'];
       if (data is! Map<String, dynamic>) return;
+      _flatRaw = data;
 
       final photos = (data['flatPhotos'] as List<dynamic>? ?? [])
           .map((e) => e.toString())
@@ -622,12 +644,13 @@ class UnitDetailController extends GetxController {
       propertyId.value = '';
       _checkCurrentProperty();
     }
+    editingUnitId.value = '';
     unitNameController.clear();
     rentController.clear();
     bedsController.clear();
     bathsController.clear();
     sqftController.clear();
-    formFloorNumber.value = null;
+    floorController.clear();
     floorNoteController.clear();
     formUnitTypeStr.value = 'Apartment';
     formFurnishedStr.value = 'furnished';
@@ -636,7 +659,114 @@ class UnitDetailController extends GetxController {
     fetchPropertiesForDropdown();
   }
 
+  /// Typed floor for the API: a whole number is sent as a number (same as the
+  /// old dropdown, so the backend keeps accepting it); anything else as text.
+  /// Empty → null (field left out of the request).
+  Object? _floorValue() {
+    final t = floorController.text.trim();
+    if (t.isEmpty) return null;
+    return int.tryParse(t) ?? t;
+  }
+
+  /// Opens the add-unit form in edit mode, prefilled with this flat's data.
+  void openEditUnit() {
+    final u = unit.value;
+    if (u == null || u.id.isEmpty) return;
+    final raw = _flatRaw;
+
+    String text(dynamic v) {
+      if (v == null) return '';
+      if (v is num) return v == v.truncate() ? v.toInt().toString() : v.toString();
+      return v.toString();
+    }
+
+    editingUnitId.value = u.id;
+    unitNameController.text = text(raw['unitName'] ?? u.name);
+    rentController.text = text(raw['rentPerMonth'] ?? u.monthlyRent);
+    bedsController.text = text(raw['beds']);
+    bathsController.text = text(raw['baths']);
+    sqftController.text = text(raw['sqft']);
+    floorController.text = text(raw['floor']);
+    floorNoteController.text = raw['floorNote']?.toString() ?? '';
+    final type = raw['unitType']?.toString() ?? '';
+    formUnitTypeStr.value = type.isNotEmpty ? type : 'Apartment';
+    formFurnishedStr.value = switch (_mapFurnished(raw['furnished']?.toString())) {
+      FurnishedOption.unfurnished => 'unfurnished',
+      FurnishedOption.partFurnished => 'part_furnished',
+      _ => 'furnished',
+    };
+    formPhotoPaths.clear();
+    formCoverIndex.value = 0;
+    _validateUnitForm();
+    Get.toNamed(AppRoutes.editUnitScreen);
+  }
+
+  /// PATCH /flats/:id — same multipart `data` format as create.
+  Future<void> _submitEditUnit() async {
+    final flatId = editingUnitId.value;
+    if (unitNameController.text.trim().isEmpty) {
+      AppSnackBar.error('Please enter unit name');
+      return;
+    }
+    if (rentController.text.trim().isEmpty) {
+      AppSnackBar.error('Please enter rent per month');
+      return;
+    }
+    if (isSubmittingUnit.value) return;
+    isSubmittingUnit.value = true;
+
+    try {
+      final Map<String, dynamic> flatData = {
+        "unitName": unitNameController.text.trim(),
+        "rentPerMonth": num.tryParse(rentController.text.trim()) ?? 0,
+        if (bedsController.text.trim().isNotEmpty)
+          "beds": int.tryParse(bedsController.text.trim()) ?? 0,
+        if (bathsController.text.trim().isNotEmpty)
+          "baths": int.tryParse(bathsController.text.trim()) ?? 0,
+        if (sqftController.text.trim().isNotEmpty)
+          "sqft": int.tryParse(sqftController.text.trim()) ?? 0,
+        if (_floorValue() != null) "floor": _floorValue(),
+        "floorNote": floorNoteController.text.trim(),
+        "unitType": formUnitTypeStr.value,
+        "furnished": formFurnishedStr.value,
+      };
+
+      final response = await ApiServices.instance.multipartImage(
+        AppApiUrl.instance.flatById(flatId),
+        method: "PATCH",
+        body: {'data': jsonEncode(flatData)},
+      );
+
+      if (response != null &&
+          (response['success'] == true ||
+              response['statusCode'] == 200 ||
+              response['statusCode'] == 201)) {
+        final message =
+            response['message']?.toString() ?? 'Flat updated successfully';
+        editingUnitId.value = '';
+        Get.back();
+        AppSnackBar.success(message);
+
+        await fetchFlatDetails(flatId, propertyName: unit.value?.propertyName ?? '');
+        if (Get.isRegistered<PropertyDetailController>()) {
+          Get.find<PropertyDetailController>().fetchFloors();
+        }
+        if (Get.isRegistered<PropertiesController>()) {
+          Get.find<PropertiesController>().fetchProperties();
+        }
+      } else if (response != null && response['message'] != null) {
+        AppSnackBar.error(response['message'].toString());
+      }
+    } catch (e) {
+      errorLog("submitEditUnit", e);
+      AppSnackBar.error('Failed to update flat');
+    } finally {
+      isSubmittingUnit.value = false;
+    }
+  }
+
   Future<void> submitAddUnit() async {
+    if (isEditingUnit) return _submitEditUnit();
     final targetPropertyId = selectedProperty.value?.id ?? propertyId.value;
     if (targetPropertyId.isEmpty) {
       AppSnackBar.error('Please select a property');
@@ -665,8 +795,7 @@ class UnitDetailController extends GetxController {
           "baths": int.tryParse(bathsController.text.trim()) ?? 0,
         if (sqftController.text.trim().isNotEmpty)
           "sqft": int.tryParse(sqftController.text.trim()) ?? 0,
-        if (formFloorNumber.value != null)
-          "floor": formFloorNumber.value!,
+        if (_floorValue() != null) "floor": _floorValue(),
         if (floorNoteController.text.trim().isNotEmpty)
           "floorNote": floorNoteController.text.trim(),
         "unitType": formUnitTypeStr.value,
@@ -806,6 +935,7 @@ class UnitDetailController extends GetxController {
     bathsController.dispose();
     sqftController.dispose();
     floorNoteController.dispose();
+    floorController.dispose();
     keyTypeController.dispose();
     keyQuantityController.dispose();
     keyLocationController.dispose();

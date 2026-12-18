@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:imusa04_landlord_app/constant/app_api_url.dart';
 import 'package:imusa04_landlord_app/service/api/api_service.dart';
 import 'package:imusa04_landlord_app/utils/log_print.dart';
+import 'package:imusa04_landlord_app/utils/currency_utils.dart';
 
 class EarningsSummary {
   final double totalEarnings;
@@ -73,16 +74,16 @@ class EarningsPayoutsController extends GetxController {
           // Summary Parsing
           if (data['summary'] != null && data['summary'] is Map<String, dynamic>) {
             final sMap = data['summary'] as Map<String, dynamic>;
-            final symbol = sMap['currencySymbol']?.toString() ?? '£';
+            final symbol = toGbp(sMap['currencySymbol']?.toString() ?? kGbp);
 
             final double tot = double.tryParse(sMap['totalEarnings']?.toString() ?? '0') ?? 0.0;
-            final String fmtTot = sMap['formattedTotalEarnings']?.toString() ?? '$symbol$tot';
+            final String fmtTot = toGbp(sMap['formattedTotalEarnings']?.toString() ?? '$symbol$tot');
 
             final double thisMonth = double.tryParse(sMap['thisMonthEarnings']?.toString() ?? '0') ?? 0.0;
-            final String fmtMonth = sMap['formattedThisMonthEarnings']?.toString() ?? '$symbol$thisMonth';
+            final String fmtMonth = toGbp(sMap['formattedThisMonthEarnings']?.toString() ?? '$symbol$thisMonth');
 
             final double pending = double.tryParse(sMap['pendingPayouts']?.toString() ?? '0') ?? 0.0;
-            final String fmtPending = sMap['formattedPendingPayouts']?.toString() ?? '$symbol$pending';
+            final String fmtPending = toGbp(sMap['formattedPendingPayouts']?.toString() ?? '$symbol$pending');
 
             final int paidJobs = int.tryParse(sMap['totalPaidJobs']?.toString() ?? '0') ?? 0;
 
@@ -104,11 +105,11 @@ class EarningsPayoutsController extends GetxController {
             earnings.value = list.map((json) {
               final Map<String, dynamic> tMap = json as Map<String, dynamic>;
 
-              final String symbol = tMap['currencySymbol']?.toString() ?? summary.value.currencySymbol;
+              final String symbol = toGbp(tMap['currencySymbol']?.toString() ?? summary.value.currencySymbol);
               final String titleStr = tMap['title']?.toString() ?? tMap['issueTitle']?.toString() ?? 'Job Payout';
               final String jId = tMap['jobId']?.toString() ?? '';
               final String dateStr = tMap['dateFormatted']?.toString() ?? _formatDate(tMap['paidAt']?.toString() ?? tMap['date']?.toString());
-              final String amtStr = tMap['formattedAmount']?.toString() ?? '+$symbol${tMap['amount'] ?? 0}';
+              final String amtStr = toGbp(tMap['formattedAmount']?.toString() ?? '+$symbol${tMap['amount'] ?? 0}');
 
               final propObj = tMap['property'] as Map<String, dynamic>?;
               final String propName = propObj?['propertyName']?.toString() ?? '';
