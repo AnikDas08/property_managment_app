@@ -322,14 +322,10 @@ class PropertyDetailController extends GetxController {
       nidPhoto = null;
     }
 
-    String nidFileName = 'NID Document';
+    // No static placeholders: anything the tenant hasn't provided stays empty.
+    String nidFileName = '';
     if (nidPhoto != null && nidPhoto.isNotEmpty) {
-      final nameFromPath = nidPhoto.split('/').last.split('\\').last;
-      if (nameFromPath.isNotEmpty) {
-        nidFileName = nameFromPath;
-      }
-    } else {
-      nidFileName = 'NID Proof.jpg';
+      nidFileName = nidPhoto.split('/').last.split('\\').last;
     }
 
     selectedTenant.value = TenantDetailModel(
@@ -340,26 +336,28 @@ class PropertyDetailController extends GetxController {
       unitLabel: tenant.unitLabel,
       flatId: _resolveTenantFlatId(tenant),
       propertyName: property.value?.name ?? '',
-      dateOfBirth: tenant.dateOfBirth ?? '18 Apr 1992',
-      nid: tenant.nidNumber ??
-          (tenant.rawData?['nid']?.toString() ?? '4859217360'),
-      email: tenant.email,
-      phone: tenant.phone ?? '',
-      emergencyContact: tenant.emergencyContact ?? '',
-      address: tenant.address ??
-          (tenant.unitLabel.isNotEmpty
-              ? '${tenant.unitLabel}, ${property.value?.address ?? ''}'
-              : (property.value?.address ?? '')),
+      dateOfBirth: _formatDob(_clean(tenant.dateOfBirth)),
+      nid: _clean(tenant.nidNumber),
+      email: _clean(tenant.email),
+      phone: _clean(tenant.phone),
+      emergencyContact: _clean(tenant.emergencyContact),
+      address: _clean(tenant.address),
       nidProofFileName: nidFileName,
       nidPhoto: nidPhoto,
       depositSummary: tenant.securityDeposit != null
-          ? 'Deposited £${tenant.securityDeposit!.toStringAsFixed(0)} · ${tenant.depositProtectionScheme ?? 'Protected'}'
-          : 'Deposited £${tenant.rent.toStringAsFixed(0)} · Protected',
-      keysSummary: 'Assigned to ${tenant.name}',
+          ? [
+              'Deposited £${tenant.securityDeposit!.toStringAsFixed(0)}',
+              if (_clean(tenant.depositProtectionScheme).isNotEmpty)
+                _clean(tenant.depositProtectionScheme),
+            ].join(' · ')
+          : '',
+      keysSummary: '',
       buildingInfoSummary:
           '${property.value?.name ?? ''} · ${tenant.unitLabel}',
       documentsCount: 0,
-      latestNoteSummary: tenant.personalMessage ?? 'Tenant lease active.',
+      latestNoteSummary: _clean(tenant.personalMessage).isEmpty
+          ? null
+          : _clean(tenant.personalMessage),
       latestNoteDateLabel: tenant.leaseStartDate != null
           ? PropertiesController.formatDate(tenant.leaseStartDate!)
           : '',
@@ -399,6 +397,19 @@ class PropertyDetailController extends GetxController {
       documents: const [],
     );
     Get.toNamed(AppRoutes.tenantDetailsScreen);
+  }
+
+  /// null / "" / "null" → "" (shown as an empty value, never a placeholder).
+  static String _clean(String? v) {
+    final t = v?.trim() ?? '';
+    return t.toLowerCase() == 'null' ? '' : t;
+  }
+
+  /// ISO date → "Apr 18, 1992"; other text is shown as-is.
+  static String _formatDob(String raw) {
+    if (raw.isEmpty) return '';
+    final d = DateTime.tryParse(raw);
+    return d == null ? raw : PropertiesController.formatDate(d.toLocal());
   }
 
   String? _resolveTenantFlatId(PropertyTenantModel tenant) {
