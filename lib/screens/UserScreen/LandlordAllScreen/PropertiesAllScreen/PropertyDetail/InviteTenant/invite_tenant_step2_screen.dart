@@ -80,22 +80,12 @@ class InviteTenantStep2Screen extends GetView<PropertyDetailController> {
                 textController: controller.securityDepositController,
                 keyboardType: TextInputType.number,
                 numeric: true,
-                hintText: CustomText(
-                  title: controller.inviteRent.value.isNotEmpty ? '£${controller.inviteRent.value}' : '£1,200',
-                  textColor: ConstColor.bodyColor,
-                  textSize: 14.sp,
-                ),
               ),
               CustomTextFormField(
                 fromTitle: ConstString.advanceRentLabel,
                 textController: controller.advanceRentController,
                 keyboardType: TextInputType.number,
                 numeric: true,
-                hintText: CustomText(
-                  title: controller.inviteRent.value.isNotEmpty ? '£${controller.inviteRent.value}' : '£1,200',
-                  textColor: ConstColor.bodyColor,
-                  textSize: 14.sp,
-                ),
               ),
               CustomDropdownField<DepositScheme>(
                 label: ConstString.depositProtectionScheme,
