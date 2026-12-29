@@ -240,6 +240,19 @@ class _PropertyDetailHeaderCard extends StatelessWidget {
       ),
       child: Column(
         children: [
+          // Shown only for HMO properties.
+          if (property.isHmo) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: CustomStatusChip(
+                label: ConstString.hmoProperty,
+                icon: Icons.meeting_room_outlined,
+                color: ConstColor.primaryColor,
+                backgroundColor: ConstColor.primaryColor.withAlpha(20),
+              ),
+            ),
+            SizedBox(height: 10.h),
+          ],
           Row(
             children: [
               ClipRRect(

@@ -237,6 +237,7 @@ class ConstString {
   static const selectType = 'Select type';
   static const selectTypeOptional = 'Select type (optional)';
   static const hmoLabel = 'HMO (House in Multiple Occupation)';
+  static const hmoProperty = 'HMO property';
   static const hmoHelper = 'Select if this property is let as separate rooms or to multiple households.';
   static const yearBuilt = 'Year built';
   static const yearBuiltHint = 'e.g. 1985';

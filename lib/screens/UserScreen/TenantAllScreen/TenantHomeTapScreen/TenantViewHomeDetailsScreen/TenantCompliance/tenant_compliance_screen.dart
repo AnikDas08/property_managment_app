@@ -75,7 +75,10 @@ class _TenantComplianceScreenState extends State<TenantComplianceScreen> {
                   () => ListView(
                     padding: EdgeInsets.symmetric(
                         horizontal: 16.w, vertical: 20.h),
-                    children: ComplianceType.values.map((type) {
+                    // Tenants don't see Landlord Insurance.
+                    children: ComplianceType.values
+                        .where((t) => t != ComplianceType.landlordInsurance)
+                        .map((type) {
                       final certs = controller.certsFor(type);
                       final current = controller.currentCertFor(type);
                       String subtitle = 'No document uploaded';

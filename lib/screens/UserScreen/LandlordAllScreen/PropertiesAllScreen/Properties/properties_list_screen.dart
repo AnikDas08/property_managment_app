@@ -337,6 +337,16 @@ class _PropertyCard extends StatelessWidget {
                         maxLine: 1,
                       ),
                       SizedBox(height: 4.h),
+                      // HMO chip sits above the occupancy chip; no gap when not HMO.
+                      if (data.isHmo) ...[
+                        CustomStatusChip(
+                          label: ConstString.hmoProperty,
+                          icon: Icons.meeting_room_outlined,
+                          color: ConstColor.primaryColor,
+                          backgroundColor: ConstColor.primaryColor.withAlpha(20),
+                        ),
+                        SizedBox(height: 4.h),
+                      ],
                       (data.occupancyBadge != null && data.occupancyBadge!.isNotEmpty)
                           ? CustomStatusChip(
                               label: data.occupancyBadge!,

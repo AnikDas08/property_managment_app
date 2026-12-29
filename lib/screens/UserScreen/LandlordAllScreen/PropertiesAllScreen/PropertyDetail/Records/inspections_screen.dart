@@ -47,67 +47,100 @@ class InspectionsScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Obx(
-        () => ListView.separated(
-          padding: EdgeInsets.all(16.r),
-          itemCount: controller.inspections.length,
-          separatorBuilder: (_, __) => SizedBox(height: 10.h),
-          itemBuilder: (context, index) {
-            final r = controller.inspections[index];
-            return GestureDetector(
-              onTap: () => controller.openReport(r),
-              child: Container(
-                padding: EdgeInsets.all(12.r),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14.r),
-                  border: Border.all(color: ConstColor.titleColor.withAlpha(30))
-                ),
-                child: Row(
+      body: Obx(() {
+        if (controller.isLoading.value && controller.inspections.isEmpty) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        return RefreshIndicator(
+          onRefresh: controller.fetchInspections,
+          child: controller.inspections.isEmpty
+              ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.all(24.r),
                   children: [
-                    Icon(
-                      r.isCommunal
-                          ? Icons.apartment_rounded
-                          : Icons.door_front_door_outlined,
-                      size: 20.sp,
-                      color: ConstColor.primaryColor,
+                    SizedBox(height: 80.h),
+                    Icon(Icons.fact_check_outlined, size: 40.sp, color: ConstColor.bodyColor),
+                    SizedBox(height: 10.h),
+                    CustomText(
+                      title: 'No inspections yet',
+                      textSize: 14.sp,
+                      fontWeight: FontWeight.w600,
+                      textColor: ConstColor.titleColor,
+                      textAlign: TextAlign.center,
                     ),
-                    SizedBox(width: 10.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          CustomText(
-                            title: r.areaLabel,
-                            textSize: 13.sp,
-                            fontWeight: FontWeight.w700,
-                            textColor: ConstColor.titleColor,
-                          ),
-                          CustomText(
-                            title: r.typeLabel,
-                            textSize: 12.sp,
-                            textColor: ConstColor.bodyColor,
-                          ),
-                          CustomText(
-                            title: r.dateLabel,
-                            textSize: 11.sp,
-                            textColor: ConstColor.bodyColor,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      size: 18.sp,
-                      color: ConstColor.bodyColor,
+                    SizedBox(height: 4.h),
+                    CustomText(
+                      title: 'Tap Conduct to record a flat or communal area inspection.',
+                      textSize: 12.sp,
+                      textColor: ConstColor.bodyColor,
+                      textAlign: TextAlign.center,
+                      maxLine: 2,
                     ),
                   ],
+                )
+              : ListView.separated(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.all(16.r),
+                  itemCount: controller.inspections.length,
+                  separatorBuilder: (_, _) => SizedBox(height: 10.h),
+                  itemBuilder: (context, index) {
+                    final r = controller.inspections[index];
+                    return GestureDetector(
+                      onTap: () => controller.openReport(r),
+                      child: Container(
+                        padding: EdgeInsets.all(12.r),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14.r),
+                          border: Border.all(color: ConstColor.titleColor.withAlpha(30)),
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              r.isCommunal ? Icons.apartment_rounded : Icons.door_front_door_outlined,
+                              size: 20.sp,
+                              color: ConstColor.primaryColor,
+                            ),
+                            SizedBox(width: 10.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  CustomText(
+                                    title: r.areaLabel,
+                                    textSize: 13.sp,
+                                    fontWeight: FontWeight.w700,
+                                    textColor: ConstColor.titleColor,
+                                  ),
+                                  CustomText(
+                                    title: r.summaryLabel,
+                                    textSize: 12.sp,
+                                    textColor: r.defectCount > 0
+                                        ? ConstColor.errorColor
+                                        : ConstColor.bodyColor,
+                                  ),
+                                  if (r.dateLabel.isNotEmpty)
+                                    CustomText(
+                                      title: r.dateLabel,
+                                      textSize: 11.sp,
+                                      textColor: ConstColor.bodyColor,
+                                    ),
+                                ],
+                              ),
+                            ),
+                            Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18.sp,
+                              color: ConstColor.bodyColor,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 ),
-              ),
-            );
-          },
-        ),
-      ),
+        );
+      }),
     );
   }
 }

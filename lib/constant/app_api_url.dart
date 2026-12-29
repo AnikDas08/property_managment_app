@@ -115,6 +115,14 @@ class AppApiUrl {
 
   String flatKey(String flatId, String keyId) => "$flats/$flatId/keys/$keyId";
 
+  // ==================== Inspections ====================
+  final String inspections = "/inspections";
+
+  String inspectionById(String id) => "$inspections/$id";
+
+  /// Room checklist pre-filled from the flat's Inventory rooms.
+  String inspectionTemplate(String flatId) => "$inspections/template/flat/$flatId";
+
   // ==================== Inventory ====================
   final String inventoryRooms = "/inventory/rooms";
   final String inventoryItems = "/inventory/items";
